@@ -1,0 +1,1081 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>AP Lit Semester 1 Final — Study Guide</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Source+Serif+4:ital,wght@0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f7f8fb; --panel:#ffffff; --text:#1c2230; --muted:#5a6478; --line:#e2e6ee;
+  --accent:#2f5fb3; --accent-soft:#e8eefa; --accent-ink:#1f4790;
+  --good:#1f7a4d; --bad:#b3261e; --code:#f1f3f8;
+}
+body.dark{
+  --bg:#12151c; --panel:#1a1f29; --text:#e6e9f0; --muted:#a2abbd; --line:#2c3442;
+  --accent:#7aa2ec; --accent-soft:#233150; --accent-ink:#a9c3f5;
+  --good:#5cc592; --bad:#f08a82; --code:#222937;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:Inter,system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.6;font-size:16px}
+a{color:var(--accent)}
+/* layout */
+nav{position:fixed;top:0;left:0;bottom:0;width:250px;background:var(--panel);border-right:1px solid var(--line);overflow-y:auto;padding:22px 16px}
+nav h1{font-family:"Source Serif 4",serif;font-size:21px;margin:0 0 2px;line-height:1.25}
+nav .sub{color:var(--muted);font-size:13px;margin-bottom:16px}
+nav a{display:block;padding:7px 10px;border-radius:7px;color:var(--text);text-decoration:none;font-size:14.5px}
+nav a:hover{background:var(--accent-soft)}
+nav a.active{background:var(--accent-soft);color:var(--accent-ink);font-weight:600}
+nav .grp{font-size:11.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);margin:14px 10px 4px;font-weight:600}
+.toggle{margin-top:18px;width:100%;padding:9px;border:1px solid var(--line);background:var(--bg);color:var(--text);border-radius:8px;cursor:pointer;font:inherit;font-size:14px}
+main{margin-left:250px;padding:34px 44px 80px;max-width:1080px}
+/* sections */
+section.unit{background:var(--panel);border:1px solid var(--line);border-radius:14px;margin-bottom:22px;scroll-margin-top:16px}
+section.unit>header{display:flex;align-items:center;justify-content:space-between;padding:18px 24px;cursor:pointer;user-select:none}
+section.unit>header h2{margin:0;font-family:"Source Serif 4",serif;font-size:25px;font-weight:600}
+section.unit>header .tag{font-size:12.5px;color:var(--muted);margin-top:2px}
+section.unit>header .chev{transition:transform .2s;color:var(--muted);font-size:18px}
+section.unit.closed>header .chev{transform:rotate(-90deg)}
+section.unit .body{padding:2px 24px 22px;border-top:1px solid var(--line)}
+section.unit.closed .body{display:none}
+h3{font-size:18.5px;margin:26px 0 8px;color:var(--accent-ink)}
+h4{font-size:15.5px;margin:18px 0 6px}
+p{margin:8px 0}
+ul,ol{margin:6px 0 10px;padding-left:22px}
+li{margin:3px 0}
+.lead{font-size:16.5px}
+.card{border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin:12px 0;background:var(--bg)}
+.callout{border-left:4px solid var(--accent);background:var(--accent-soft);padding:12px 16px;border-radius:0 10px 10px 0;margin:14px 0}
+.callout b:first-child{color:var(--accent-ink)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+@media(max-width:1000px){.grid3{grid-template-columns:1fr 1fr}}
+@media(max-width:760px){nav{position:static;width:auto;border-right:0;border-bottom:1px solid var(--line)}main{margin-left:0;padding:20px 16px}.grid2,.grid3{grid-template-columns:1fr}}
+table{width:100%;border-collapse:collapse;margin:10px 0 14px;font-size:15px}
+th,td{border:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:var(--accent-soft);color:var(--accent-ink);font-weight:600}
+td:first-child{font-weight:600;white-space:nowrap}
+td.wrap{white-space:normal}
+.ex{font-family:"Source Serif 4",serif;font-style:italic}
+.wrong{color:var(--bad)}
+.right{color:var(--good)}
+.term{font-weight:600}
+.quote{font-family:"Source Serif 4",serif;font-size:16.5px;border-left:3px solid var(--line);padding:4px 14px;margin:10px 0;color:var(--text)}
+.small{font-size:13.5px;color:var(--muted)}
+.pill{display:inline-block;font-size:12px;padding:2px 9px;border-radius:99px;background:var(--accent-soft);color:var(--accent-ink);font-weight:600;margin-right:4px}
+.pnum{font-weight:700;color:var(--accent-ink);font-size:14px}
+.card .wrong,.card .right{margin:4px 0}
+.vocab{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:10px;margin:10px 0}
+.vocab div{border:1px solid var(--line);border-radius:9px;padding:10px 12px;background:var(--bg);font-size:15px}
+.vocab b{display:block;color:var(--accent-ink);margin-bottom:2px}
+/* quiz */
+#quiz .qbox{border:1px solid var(--line);border-radius:12px;padding:20px;background:var(--bg)}
+#quiz .qtext{font-size:17px;font-weight:500;margin-bottom:12px}
+#quiz .opt{display:block;width:100%;text-align:left;padding:11px 14px;margin:7px 0;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--text);font:inherit;cursor:pointer}
+#quiz .opt:hover:not(:disabled){border-color:var(--accent)}
+#quiz .opt.correct{border-color:var(--good);background:color-mix(in srgb,var(--good) 14%,var(--panel))}
+#quiz .opt.incorrect{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--panel))}
+#quiz .explain{margin-top:10px;font-size:14.5px;color:var(--muted)}
+.btn{padding:10px 18px;border-radius:9px;border:0;background:var(--accent);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+body.dark .btn{color:#10151f}
+.btn.ghost{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+.stats{display:flex;gap:14px;flex-wrap:wrap;margin:12px 0}
+.stat{border:1px solid var(--line);border-radius:10px;padding:10px 16px;background:var(--bg);min-width:120px}
+.stat .n{font-size:22px;font-weight:700;color:var(--accent-ink)}
+.stat .l{font-size:12.5px;color:var(--muted)}
+.qmeta{display:flex;justify-content:space-between;color:var(--muted);font-size:13.5px;margin-bottom:8px}
+select{font:inherit;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--text)}
+</style>
+</head>
+<body>
+
+<nav id="nav">
+  <h1>AP Lit Final</h1>
+  <div class="sub">Semester 1 · Ms. Black · 4 units</div>
+  <a href="#overview">What's on the final</a>
+  <div class="grp">Part 1 · Grammar</div>
+  <a href="#grammar">Grammar (Quill)</a>
+  <a href="#proof">Proofreading texts #1–20</a>
+  <a href="#writing">Writing rules &amp; no-nos</a>
+  <div class="grp">Part 1 · Lecture material</div>
+  <a href="#poetry">Unit I · Poetry</a>
+  <a href="#short">Unit II · Shorter Works</a>
+  <a href="#didls">DIDLS (full lecture)</a>
+  <a href="#pp">Unit III · Pride &amp; Prejudice</a>
+  <a href="#medea">Unit IV · Medea</a>
+  <a href="#critical">Critical approaches</a>
+  <div class="grp">Part 2 · Essay</div>
+  <a href="#essay">Medea essay prep</a>
+  <div class="grp">Practice</div>
+  <a href="#quiz">Practice quiz</a>
+  <button class="toggle" id="darkBtn">☾ Dark mode</button>
+  <button class="toggle" id="collapseBtn">Collapse all sections</button>
+</nav>
+
+<main>
+
+<!-- ============ OVERVIEW ============ -->
+<section class="unit" id="overview">
+<header><div><h2>What's on the final</h2><div class="tag">From the "AP Lit Final" slide in the Medea unit</div></div><span class="chev">▾</span></header>
+<div class="body">
+<div class="grid2">
+  <div class="card">
+    <h4 style="margin-top:0">Part 1 · Multiple choice (20 pts)</h4>
+    <ul>
+      <li><b>100 questions</b></li>
+      <li>Two areas: <b>grammar (Quill)</b> and <b>lecture material</b></li>
+      <li><b>No cheat sheet.</b> (Accommodation cheat sheets had to be approved by Mon. Dec 14.)</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h4 style="margin-top:0">Part 2 · Essay (10 pts), optional</h4>
+    <ul>
+      <li>Replaces your <b>lowest</b> essay grade</li>
+      <li>A <b>"longer works of fiction"</b> prompt (AP FRQ 3 style)</li>
+      <li>You <b>must use Medea</b></li>
+      <li>You may use <b>your copy of the play</b> and nothing else</li>
+      <li>Bring your annotated Medea and a blue or black <b>pen</b> (not a pencil)</li>
+    </ul>
+  </div>
+</div>
+<div class="callout"><b>How to use this guide.</b> The MCQ tests terms and ideas from the lectures, so the definitions and charts here are what to know cold. The grammar section covers every Quill skill from the semester, and all 20 proofreading texts have their own section. Finish with the practice quiz at the bottom. Pride &amp; Prejudice vocab lists are left out, as you asked.</div>
+<h3>Quick map of the semester</h3>
+<table>
+<tr><th>Unit</th><th>Main lecture topics</th><th>Grammar that unit</th></tr>
+<tr><td>I · Poetry</td><td class="wrap">Speaker vs. poet, theme, shift/volta, stanza types, meter, thematic statements, tone vs. mood, shifts &amp; contrasts, metaphor types, sound devices</td><td class="wrap">Semicolons, punctuation marks, Oxford comma, relative clauses (that/which), appositives</td></tr>
+<tr><td>II · Shorter Works</td><td class="wrap">DIDLS, narrative perspective/distance, unreliable narrator, stream of consciousness, characterization, setting, protagonist/antagonist, POV, agency, symbols, theme vs. thesis</td><td class="wrap">Appositives, participial phrases, dangling participles, plurals vs. possessives, parallel structure</td></tr>
+<tr><td>III · Pride &amp; Prejudice</td><td class="wrap">Setting &amp; context, the full DIDLS lecture series, figurative language, irony, syntax, tropes, character types, essay introductions</td><td class="wrap">Parallel structure, Quill Blocks A (complex sentences) &amp; B (relative clauses)</td></tr>
+<tr><td>IV · Medea</td><td class="wrap">Greek tragedy vocab, Aristotle's <i>Poetics</i>, catharsis, Athenian women, critical approaches (New Criticism, archetypal, gender)</td><td class="wrap">Quill Blocks C (appositives), D (participial phrases), E &amp; F</td></tr>
+</table>
+</div>
+</section>
+
+<!-- ============ GRAMMAR ============ -->
+<section class="unit" id="grammar">
+<header><div><h2>Grammar (Quill)</h2><div class="tag">Every grammar mini-lecture from the semester</div></div><span class="chev">▾</span></header>
+<div class="body">
+
+<h3>1. Punctuation marks</h3>
+<table>
+<tr><th>Mark</th><th>Rule</th><th>Example</th></tr>
+<tr><td>Oxford comma ,</td><td class="wrap">Goes before the final "and" in a list. Technically a style choice, but preferred.</td><td class="ex wrap">I bought apples, pears, and peaches from the store.</td></tr>
+<tr><td>Semicolon ;</td><td class="wrap">Replaces a period between two <b>related independent clauses</b>. Also separates list items that already have commas.</td><td class="ex wrap">That kid is so lazy; he doesn't even brush his teeth.</td></tr>
+<tr><td>Colon :</td><td class="wrap">Goes before a list or a quoted line. Only after an <b>independent clause</b>, <b>never right after a verb</b>. Don't capitalize the first word after it.</td><td class="ex wrap">Ms. Black has three favorite authors: Jane Austen, James Baldwin, and Leigh Bardugo.</td></tr>
+<tr><td>Hyphen -</td><td class="wrap">Joins two words that describe a noun. The smallest dash.</td><td class="ex wrap">The self-effacing student made a joke at her own expense.</td></tr>
+<tr><td>Em dash —</td><td class="wrap">An "aside" that adds relevant info; can often replace parentheses. The longest dash.</td><td class="ex wrap">I like to arrive on time—unlike my sister—when I make a date with friends.</td></tr>
+<tr><td>Parentheses ( )</td><td class="wrap">Used almost only for author and page citations in academic writing.</td><td class="ex wrap">"I like peanut butter-and-jelly sandwiches" (Spaht 28).</td></tr>
+<tr><td>Ellipses …</td><td class="wrap">Shows you cut part of a quote. <b>Never</b> for dramatic effect.</td><td class="ex wrap">"I like … sandwiches" (Spaht 28).</td></tr>
+</table>
+<div class="card"><b>Why the Oxford comma matters:</b><br>
+<span class="wrong ex">They partied all night long with the divas, Barack Obama and Jesus.</span> → sounds like Obama and Jesus <i>are</i> the divas.<br>
+<span class="right ex">They partied all night long with the divas, Barack Obama, and Jesus.</span></div>
+
+<h3>2. Semicolons (two uses)</h3>
+<ol>
+<li><b>Between two independent clauses:</b> <span class="ex">Janet went to the store; she bought bacon, eggs, and ham.</span></li>
+<li><b>Between list items that contain commas</b> (often after a colon): <span class="ex">Jamie went on vacation to several locations: Buenos Aires, Argentina; Santiago, Chile; and Acapulco, Mexico.</span></li>
+</ol>
+
+<h3>3. Parallel structure</h3>
+<p>Items in a series should take the <b>same grammatical form</b>. Skipping it makes sentences confusing and sounds "sloppy."</p>
+<p class="ex">The mad scientist likes researching, experimenting, and concocting. <span class="right">(all -ing)</span></p>
+<p><span class="wrong ex">The wicked witch likes to cackle, plotting, and is a saboteur.</span> Three correct fixes:</p>
+<ol>
+<li><b>Infinitive:</b> <span class="ex">likes to cackle, to plot, and to sabotage.</span></li>
+<li><b>Gerund:</b> <span class="ex">likes cackling, plotting, and sabotaging.</span></li>
+<li><b>Noun:</b> <span class="ex">is a cackler, a plotter, and a saboteur.</span></li>
+</ol>
+
+<h3>4. Relative clauses: <i>that</i> vs. <i>which</i> (Quill Block B)</h3>
+<p>Relative clauses usually start with <b>that, which,</b> or <b>who</b>.</p>
+<div class="grid2">
+<div class="card"><b>Use THAT</b> when the clause tells you <i>which one</i> you mean. Removing it would change the meaning. <b>No commas.</b> (This is a restrictive clause.)<br><span class="ex">I have read every book that is in the library at least three times.</span></div>
+<div class="card"><b>Use WHICH</b> when the clause just adds extra description. You could remove it and the meaning stays the same. <b>Set it off with commas.</b> (This is a nonrestrictive clause.)<br><span class="ex">The book in the glass case, which I found in a used bookstore, is worth millions.</span></div>
+</div>
+
+<h3>5. Appositive phrases (Quill Block C)</h3>
+<p>An appositive renames or explains <b>who or what</b> a noun is. It sits next to the noun and has <b>commas on both sides</b>.</p>
+<p class="ex">Zeus, a Greek god, lives on Mount Olympus.<br>Hydra, a monster with nine heads, was defeated by Hercules.</p>
+<p><b>Combining sentences:</b> "Greek myths explained the origin of the world." + "Greek myths are ancient stories about Greek gods." →</p>
+<ul><li class="ex">Greek myths, ancient stories about the Greek gods, explained the origin of the world.</li>
+<li class="ex">Greek myths, which explained the origin of the Greek world, are ancient stories about the Greek gods.</li></ul>
+<div class="callout"><b>Big takeaway:</b> always use commas to set off independent clauses, subordinate clauses, and appositive phrases.</div>
+
+<h3>6. Participial phrases (Quill Block D) &amp; dangling participles</h3>
+<p>Like appositives, participial phrases describe a subject. <b>An appositive says what or who something IS. A participial phrase says what it's DOING.</b> They often come before the subject.</p>
+<div class="grid2">
+<div class="card"><span class="pill">Participial</span><br><span class="ex">Shaking from nerves and the cold spray of salt water, he walked the plank.</span></div>
+<div class="card"><span class="pill">Appositive</span><br><span class="ex">The sailor, a young man of only 15, walked the plank to his watery grave.</span></div>
+</div>
+<p>Other examples from class: <span class="ex">Quiet and demure, Cinderella was beloved by almost everyone she met.</span> · <span class="ex">A talented visionary, Jane Austen wrote several novels about contemporary social relationships in the Regency Era.</span></p>
+<h4>Dangling participle (dangling or misplaced modifier)</h4>
+<p>This is the most common error: <b>subject/object confusion</b>. Whatever comes right after the comma has to be the thing doing the action.</p>
+<p><span class="wrong ex">Enjoying a cocktail and chatting with the bartender, the evening passes slowly.</span> → now the <i>evening</i> is drinking.<br>
+<span class="wrong ex">A talented visionary, the books Jane Austen wrote were extraordinary.</span> → now the <i>books</i> are the visionary.<br>
+<span class="right ex">A talented visionary, Jane Austen wrote extraordinary books.</span></p>
+
+<h3>7. Complex sentences (Quill Block A)</h3>
+<p>A complex sentence has <b>one independent clause plus at least one dependent (subordinate) clause</b>. The dependent clause starts with a subordinating conjunction like <i>because, although, while, when, since, if, after, before, unless</i>.</p>
+<ul>
+<li><b>Dependent clause first → use a comma:</b> <span class="ex">Although Darcy is proud, he changes.</span></li>
+<li><b>Independent clause first → usually no comma:</b> <span class="ex">Darcy changes because Elizabeth rejects him.</span></li>
+<li>A dependent clause alone is a <b>fragment</b>: <span class="wrong ex">Because Jason left her.</span></li>
+</ul>
+<p class="small">The complex-sentence rules come from standard grammar, since the slides only named the block. Quill Blocks E and F were assigned during Medea, but the slides don't say what they covered, so check Quill for those two.</p>
+
+<h3>8. Plurals vs. possessives</h3>
+<p>From Strunk &amp; White's <i>The Elements of Style</i>:</p>
+<ul>
+<li>Make a singular noun possessive with <b>'s</b>, <b>whatever the final consonant</b>: <span class="ex">Charles's friend · Burns's poem · the witch's malice</span></li>
+<li><b>Exceptions:</b> ancient proper names ending in -es or -is, plus <i>Jesus'</i>. These are often rephrased: <span class="ex">Isis' temple = the temple of Isis · Moses' laws = the laws of Moses</span></li>
+<li>Possessive pronouns <b>hers, its, theirs, yours, ours</b> never take an apostrophe.</li>
+<li>Most common error, <b>its vs. it's</b>: <span class="ex">It's a wise dog that scratches its own fleas.</span> (<i>it's</i> = it is)</li>
+<li>Plural = more than one (bartenders). Possessive = ownership (the bartender's friend). Plural possessive = the bartenders' friend.</li>
+</ul>
+
+<h3>9. Common spelling &amp; mechanics errors</h3>
+<ul>
+<li>"i" before "e" except after "c" (rec<b>ei</b>ve, bel<b>ie</b>ve)</li>
+<li>Use apostrophes for contractions, though avoid contractions in formal essays</li>
+<li>Capitalize proper nouns and the first word of a sentence (<i>Egyptians, Atlantic, Greek, March</i>)</li>
+<li>Commas and periods go <b>inside</b> quotation marks (American style). The exception is when a sentence ends with a parenthetical citation.</li>
+<li>Put titles of <b>poems and short stories in quotation marks</b>. <i>Italicize</i> novels and plays (<i>Pride and Prejudice</i>, <i>Medea</i>).</li>
+</ul>
+
+</div>
+</section>
+
+<!-- ============ PROOFREADING ============ -->
+<section class="unit" id="proof">
+<header><div><h2>Proofreading texts #1–20</h2><div class="tag">Every Monday copyediting sentence from the year, in order</div></div><span class="chev">▾</span></header>
+<div class="body">
+<p>Each week you copied a "blooper" sentence exactly, then fixed it with editing marks for <b>spelling, capitalization, punctuation, grammar, and context/accuracy</b>. Red shows the original, and green shows a corrected version.</p>
+<div class="callout"><b>Note:</b> The originals are copied exactly from the slides. The corrections are mine, since the slides don't include an answer key, so other correct versions are possible.</div>
+<h3>Unit I · Poetry</h3>
+<div class="card"><div class="pnum">#1</div><p class="wrong ex">I'm watching Jaws just sitting here like these guys walked into the shark's house! They're in his fridge! What did they expect of course he's gonna try to eat them.</p><p class="right ex">I'm watching <i>Jaws</i>, just sitting here like, these guys walked into the shark's house! They're in his fridge! What did they expect? Of course he's going to try to eat them.</p><p class="small"><b>Fixes:</b> Italicize the movie title, add commas, split the run-on with a question mark, and change "gonna" to "going to."</p></div>
+<div class="card"><div class="pnum">#2</div><p class="wrong ex">the other day i looked in the mirror and i thought to myself wow you are truly cooking today</p><p class="right ex">The other day, I looked in the mirror and thought to myself, "Wow, you are truly cooking today."</p><p class="small"><b>Fixes:</b> Capitalize "The" and every "I," add commas, put the thought in quotation marks, and cut the repeated "i."</p></div>
+<h3>Unit II · Shorter Works</h3>
+<div class="card"><div class="pnum">#3</div><p class="wrong ex">sometimes i wish life were a musical but then i remember i'm a really bad singer therefore that would probably be bad for me</p><p class="right ex">Sometimes I wish life were a musical, but then I remember I'm a really bad singer; therefore, that would probably be bad for me.</p><p class="small"><b>Fixes:</b> Capitalize, add a comma before "but," and use a semicolon before "therefore" with a comma after it.</p></div>
+<div class="card"><div class="pnum">#4</div><p class="wrong ex">How Dima and the Georgians leave out soda at room temperature and also don't fully close the cap, you're ruining the point of soda which is difficult to do.</p><p class="right ex">When Dima and the Georgians leave soda out at room temperature and don't fully close the cap, they ruin the point of soda, which is difficult to do.</p><p class="small"><b>Fixes:</b> "How" becomes "When," fix the pronoun shift ("you're" becomes "they"), and add a comma before the nonrestrictive "which."</p></div>
+<div class="card"><div class="pnum">#5</div><p class="wrong ex">I dont flat out say it was me the person who puts the money under the pillow however also I feel weird saying there's a tooth fairy?</p><p class="right ex">I don't flat-out say it was me, the person who puts the money under the pillow; however, I also feel weird saying there's a tooth fairy.</p><p class="small"><b>Fixes:</b> Add the apostrophe in "don't," hyphenate "flat-out," set off the appositive with a comma, use a semicolon before "however," and end with a period, since this isn't a question.</p></div>
+<div class="card"><div class="pnum">#6</div><p class="wrong ex">The primary reason i'd want to go to Hogwarts the Harry Potter school is because I wanna be at one of those banquets where the food just pops up on the table. I haaaaaate cooking.</p><p class="right ex">The primary reason I'd want to go to Hogwarts, the Harry Potter school, is that I want to be at one of those banquets where the food just pops up on the table. I hate cooking.</p><p class="small"><b>Fixes:</b> Capitalize "I'd," set off the appositive with commas, change "the reason … is because" to "is that," and fix "wanna" and "haaaaaate."</p></div>
+<div class="card"><div class="pnum">#7</div><p class="wrong ex">While he was enjoying a cocktale and chatting with the bartenders friend, the evening passed plesantly.</p><p class="right ex">While he was enjoying a cocktail and chatting with the bartender's friend, the evening passed pleasantly.</p><p class="small"><b>Fixes:</b> Fix the spelling ("cocktail," "pleasantly") and add the possessive apostrophe ("bartender's").</p></div>
+<div class="card"><div class="pnum">#8</div><p class="wrong ex">before you marry a person you should first make them use a computer with slow internet to see whom they really are.</p><p class="right ex">Before you marry a person, you should first make them use a computer with slow internet to see who they really are.</p><p class="small"><b>Fixes:</b> Capitalize, add a comma after the opening dependent clause, and use "who" because it's the subject of "they are."</p></div>
+<h3>Unit III · Pride &amp; Prejudice</h3>
+<div class="card"><div class="pnum">#9</div><p class="wrong ex">Ancient egypt was inhabited by mummies, and they all wrote and were reading in hydraulics. They lived in the Sarah Dessert and traveled by Camelot.</p><p class="right ex">Ancient Egypt was inhabited by Egyptians, and they wrote in hieroglyphics. They lived near the Sahara Desert and traveled by camel.</p><p class="small"><b>Fixes:</b> Capitalize "Egypt." Fix the wrong words (hydraulics becomes hieroglyphics, Sarah Dessert becomes Sahara Desert, Camelot becomes camel), fix the faulty parallelism ("wrote and were reading"), and fix the context (mummies didn't live there).</p></div>
+<div class="card"><div class="pnum">#10</div><p class="wrong ex">Christopher Columbus was a fantastic navigator who discovered America while cursing about the atlantic. His ships were called the Nina, the Pinta, and the Santa Fe.</p><p class="right ex">Christopher Columbus was a fantastic navigator who discovered America while cruising about the Atlantic. His ships were called the Niña, the Pinta, and the Santa María.</p><p class="small"><b>Fixes:</b> "Cursing" becomes "cruising," capitalize "Atlantic," and fix the ship's name (Santa María).</p></div>
+<div class="card"><div class="pnum">#11</div><p class="wrong ex">David was a Hebrew king skilled at playing the liar. Solomon had three hundred wives and seven hundred porcupines. Another book in the Bible is Philippines.</p><p class="right ex">David was a Hebrew king skilled at playing the lyre. Solomon had seven hundred wives and three hundred concubines. Another book in the Bible is Philippians.</p><p class="small"><b>Fixes:</b> Liar becomes lyre, porcupines becomes concubines, and Philippines becomes Philippians. (In the Bible, Solomon had 700 wives and 300 concubines.)</p></div>
+<div class="card"><div class="pnum">#12</div><p class="wrong ex">One myth says that the mother of Achilles dipped him in the River Sticks. Achilles has one weakness, which was his weak ankle. Homer is given credit for both The Iliad and The Oddity.</p><p class="right ex">One myth says that the mother of Achilles dipped him in the River Styx. Achilles had one weakness, which was his heel. Homer is given credit for both <i>The Iliad</i> and <i>The Odyssey</i>.</p><p class="small"><b>Fixes:</b> Sticks becomes Styx, fix the tense shift ("has … was"), weak ankle becomes heel, Oddity becomes Odyssey, and italicize the epics.</p></div>
+<div class="card"><div class="pnum">#13</div><p class="wrong ex">Socrates was a famous greek teacher who went around giving people advice. They killed him. Socrates died from an overdose of wedlock.</p><p class="right ex">Socrates was a famous Greek teacher who went around giving people advice. The Athenians sentenced him to death, and he died from drinking hemlock.</p><p class="small"><b>Fixes:</b> Capitalize "Greek," give the vague "They" a clear antecedent, and change wedlock to hemlock.</p></div>
+<div class="card"><div class="pnum">#14</div><p class="wrong ex">Shakespeare was born in the year 1564, supposedly on his birthday. He wrote tragedies, comedies, and hysterectomies, all in Islamic pentameter.</p><p class="right ex">Shakespeare was born in the year 1564, supposedly on April 23. He wrote tragedies, comedies, and histories, all in iambic pentameter.</p><p class="small"><b>Fixes:</b> Fix the context (everyone is born on their birthday), and change hysterectomies to histories and Islamic to iambic.</p></div>
+<div class="card"><div class="pnum">#15</div><p class="wrong ex">Then came the Middle Ages, when everyone was middle aged. King Arthur lived in the Age of Shivery with brave knights on prancing horses and beautiful women.</p><p class="right ex">Then came the Middle Ages. King Arthur lived in the Age of Chivalry with brave knights on prancing horses and with beautiful women.</p><p class="small"><b>Fixes:</b> Fix the context ("Middle Ages" doesn't mean everyone was middle-aged), change Shivery to Chivalry, and fix the misplaced modifier (the women weren't on the horses).</p></div>
+<div class="card"><div class="pnum">#16</div><p class="wrong ex">Joan of Arc was burnt to a steak and was cannonized by Bernard Shaw. And victims of the blue-bonnet plague grew boots on their necks.</p><p class="right ex">Joan of Arc was burned at the stake and was canonized by the Catholic Church. Victims of the bubonic plague grew boils on their necks.</p><p class="small"><b>Fixes:</b> Steak becomes stake and cannonized becomes canonized. She was canonized by the Church, not Shaw (who wrote the play <i>Saint Joan</i>). Blue-bonnet becomes bubonic, boots becomes boils, and don't start a sentence with "And."</p></div>
+<div class="card"><div class="pnum">#17</div><p class="wrong ex">The pyramids are a range of mountains between France and Spain. The egyptians built the pyramids in the shape of a huge triangular cube.</p><p class="right ex">The Pyrenees are a range of mountains between France and Spain. The Egyptians built the pyramids in the shape of huge square-based pyramids.</p><p class="small"><b>Fixes:</b> Pyramids becomes Pyrenees, capitalize "Egyptians," and fix the contradiction (a cube can't be triangular).</p></div>
+<div class="card"><div class="pnum">#18</div><p class="wrong ex">In the Olympic Games, Greeks ran races, jumped, hurled the biscuits, and threw the java. The reward to the victor was a coral wreath.</p><p class="right ex">In the Olympic Games, Greeks ran races, jumped, hurled the discus, and threw the javelin. The reward to the victor was an olive wreath.</p><p class="small"><b>Fixes:</b> Biscuits becomes discus, java becomes javelin, and coral becomes olive (ancient Olympic victors were crowned with olive).</p></div>
+<h3>Unit IV · Medea</h3>
+<div class="card"><div class="pnum">#19</div><p class="wrong ex">Julius Caesar extinguished himself on the battlefields of Gaul. The ides of march murdered him because they thought he was going to be made king.</p><p class="right ex">Julius Caesar distinguished himself on the battlefields of Gaul. On the Ides of March, Roman senators murdered him because they thought he was going to be made king.</p><p class="small"><b>Fixes:</b> Extinguished becomes distinguished. Capitalize "Ides of March." A date can't murder anyone, so the senators need to be the subject.</p></div>
+<div class="card"><div class="pnum">#20</div><p class="wrong ex">Writing at the same time as Shakespere was Miguel Cervantes. He wrote Donkey Hote. The next great author was John Milton who wrote Paradise Found.</p><p class="right ex">Writing at the same time as Shakespeare was Miguel de Cervantes. He wrote <i>Don Quixote</i>. The next great author was John Milton, who wrote <i>Paradise Lost</i>.</p><p class="small"><b>Fixes:</b> Fix the spelling of Shakespeare. Donkey Hote becomes <i>Don Quixote</i> and Paradise Found becomes <i>Paradise Lost</i>. Add a comma before the nonrestrictive "who" and italicize the book titles.</p></div>
+</div>
+</section>
+
+<!-- ============ WRITING RULES ============ -->
+<section class="unit" id="writing">
+<header><div><h2>Writing rules &amp; big no-nos</h2><div class="tag">Ms. Black's style rules, repeated all semester</div></div><span class="chev">▾</span></header>
+<div class="body">
+<h3>Big no-nos in writing</h3>
+<div class="grid2">
+<ul>
+<li>Writing <b>"In this quote."</b> In a poem it's a <b>line</b>, not a quote.</li>
+<li>Using <b>"the reader," "you," or "I."</b> It's unspecific.</li>
+<li><b>Floating quotes.</b> Always introduce a quotation.</li>
+<li>Putting commas and periods <b>outside</b> quotation marks</li>
+<li>Underlining or italicizing <b>poems or short stories</b>. Use quotation marks.</li>
+<li>Putting "scare quotes" around sarcastic remarks. Only quote quoted material.</li>
+</ul>
+<ul>
+<li><b>Confusing the speaker and the author</b></li>
+<li>Using <b>no commas</b> at all</li>
+<li><b>Deadwood</b>: restating yourself, or filler like "really," "very," "don't"</li>
+<li><b>Stating the obvious</b> ("poems don't literally have rooms")</li>
+<li><b>Complimenting the poem or author</b>. We know they did a good job.</li>
+<li><b>Pointing out the device</b> instead of analyzing it (see below)</li>
+</ul>
+</div>
+<div class="card"><b>Don't:</b> <span class="ex">The poet uses imagery when he writes, "The pig flew through the fluffy clouds."</span><br>
+<b>Do:</b> <span class="ex">The poet's use of the words "flew" and "fluffy" depicts a feeling of lightness, sending the message that pigs, too, are deserving of heaven and goodness.</span></div>
+
+<h3>SAD: Seek And Destroy</h3>
+<p>Fine in a first draft, but remove these before you submit:</p>
+<ul><li><b>you / us / we</b></li><li><b>Contractions</b> (isn't, wasn't, didn't)</li><li><b>Hyperbolic emphasizers</b> before adjectives (very, extremely, too)</li><li>The word <b>"get"</b></li></ul>
+<p><span class="wrong ex">…illuminating that you can't always get what you want, which is an extremely important lesson.</span><br>
+<span class="right ex">…illuminating that one cannot achieve every desire, which is a revolutionary lesson.</span></p>
+
+<h3>Avoid clichés &amp; over-generalities</h3>
+<p>"Those who speak broadly often have not thought deeply about their topic."</p>
+<div class="grid2">
+<div class="card"><b>Clichés:</b> Throughout history · In modern society · In this day and age · In the current climate · From the dawn of man · Around the world</div>
+<div class="card"><b>Over-generalities:</b> always · never · "the importance of X" · incredibly · very · many · truly · "Gender roles in society have an impact"</div>
+</div>
+<p>Also avoid <b>generalizing</b> theses like "Collins uses literary elements to convey the speaker's relationship to poetry." That's as empty as "water is wet."</p>
+
+<h3>Tense</h3>
+<ul>
+<li><b>Present tense for events in the work:</b> <span class="ex">When Heathcliff arrives, Catherine is already at death's door.</span></li>
+<li><b>Past tense for historical context:</b> <span class="ex">In the 1800s, people did not often marry for love.</span></li>
+</ul>
+
+<h3>Dump "the reader"</h3>
+<p>Writing "the reader is meant to see…" is usually a stand-in for <i>your own</i> interpretation, and it oversimplifies. It assumes one meaning every reader should take, and one motive for the author. Instead ask: <b>how do these choices affect the story and its characters, and how does that reflect a human experience?</b></p>
+
+<h3>Topic sentences must be claims</h3>
+<p>A topic sentence isn't an observation or a transition:</p>
+<p><span class="wrong ex">Heathcliff, upset at Catherine choosing Edgar over him, decides to get revenge.</span> (observation)<br>
+<span class="right ex">Heathcliff, upset at Catherine choosing Edgar over him, pursues revenge, signifying the turning point of his character.</span></p>
+<p><span class="wrong ex">In the beginning of the novel, Heathcliff is first introduced as a poor orphan.</span> (transition)<br>
+<span class="right ex">Heathcliff is first introduced as a poor orphan, symbolizing a sympathetic archetype that will later change.</span></p>
+
+<h3>Other writing habits from feedback</h3>
+<ul>
+<li>Integrate <b>small pieces of evidence</b> as you analyze. Avoid big chunky quotes.</li>
+<li>Don't make <b>logical leaps</b>. Unpack what the evidence means before you connect it to theme.</li>
+<li>Use active, directional <b>transitions</b>. Three composition-workshop ideas: <b>direction, movement, bridging</b>.</li>
+<li>Writer's voice challenge: skip "to be" verbs and pick stronger ones.</li>
+<li>Not every poem has a "moral lesson." Sometimes the goal is just to <b>feel</b>.</li>
+<li>Cite quotes of <b>five words or more</b>. Shorter quotes in quotation marks don't need a citation. No line citations in timed essays.</li>
+<li>Grammar and mechanics errors that get in the way of communication <b>cap you below the 4th evidence/commentary point</b>.</li>
+</ul>
+</div>
+</section>
+
+<!-- ============ POETRY ============ -->
+<section class="unit" id="poetry">
+<header><div><h2>Unit I · Poetry</h2><div class="tag">August–September</div></div><span class="chev">▾</span></header>
+<div class="body">
+
+<h3>Key words</h3>
+<div class="vocab">
+<div><b>Theme</b>An abstract idea or concept based on the human experience: love, identity, facade, conformity.</div>
+<div><b>Poet / Author</b>The person who wrote the work; "the mastermind."</div>
+<div><b>Speaker</b>The narrator of the poem. <i>Not always the same as the author.</i></div>
+<div><b>Shift (volta)</b>The "turn" of thought or argument.</div>
+<div><b>Stanza</b>A separated "paragraph" of a poem.</div>
+<div><b>Meter</b>A pattern of unstressed and stressed syllables in a line or lines of poetry.</div>
+<div><b>Couplet</b>Two linked lines.</div>
+<div><b>Tercet</b>A three-line stanza.</div>
+<div><b>Quatrain</b>A four-line stanza.</div>
+</div>
+
+<h3>General rules for reading poetry</h3>
+<ol>
+<li><b>Confusion is okay.</b> Read a poem many times. Don't expect to "get it" the first time.</li>
+<li><b>Focus on punctuation.</b> Read as if the line breaks don't exist. Line breaks are mostly there for meter and rhythm.</li>
+<li><b>When in doubt: tone.</b> Find the "vibe" and ask what creates it.</li>
+</ol>
+<h4>Three first steps for analyzing a poem</h4>
+<ol><li><b>Summarize objectively.</b> What's the subject? Is there a story?</li><li><b>Find the tone.</b> Narrow your feelings down to descriptive adjectives.</li><li><b>Mark the shift.</b> Where does the tone or meaning change? Look for a realization.</li></ol>
+<p class="small">Literal summaries should be specific: "This poem is from the perspective of a dog who gives instructions on the controlling ways it is forced to live" beats "it's about being human."</p>
+
+<h3>Tone vs. mood</h3>
+<div class="grid2">
+<div class="card"><b>Tone</b>: the emotional coloring of a work; a direct reflection of the speaker's attitude. (Technically, <i>tone</i> is the poet's emotion and <i>attitude</i> is the speaker's.)</div>
+<div class="card"><b>Mood</b>: the feeling the reader experiences as a result of tone. Your mood guides you to the tone. They're not always the same: a satirical poem can have a lofty, humorous tone and a somber, reflective mood.</div>
+</div>
+
+<h3>Shifts and contrasts</h3>
+<p>A <b>shift</b> emphasizes contrast and transitions into a new idea or tone. Signals:</p>
+<ul><li>A transition word (but, however, even though, so, now)</li><li>A less common punctuation mark</li><li>A change in syntax or flow (short sentences become long, or the reverse)</li><li>A change in structure (new stanza or paragraph, or a new speaker in longer works)</li></ul>
+<table>
+<tr><th></th><th>Signal</th><th>Effect</th></tr>
+<tr><td>Shift</td><td class="wrap">Contrasting transition words · punctuation · structural changes · change in the connotation of words</td><td class="wrap">Provides a revelation · gives new insight and understanding · signals a change in perspective, tone, or attitude</td></tr>
+<tr><td>Contrast</td><td class="wrap">Back-and-forth movement between elements · frequent changes in speaker, imagery, or POV · contrasting words (I/we, then/now) or images</td><td class="wrap">Shows values in tension or debate · highlights each side's positives and negatives · emphasizes ideas · prompts reflection</td></tr>
+</table>
+
+<h3>Metaphor (and what it is NOT)</h3>
+<ul>
+<li><b>Metaphor</b>: a comparison, often <b>implicit</b>. A <b>simile</b> makes it explicit with "like" or "as."</li>
+<li>A metaphor is <b>not a description</b>: "The test was difficult" ✗ · "The test was a beast" ✓</li>
+<li>A metaphor is <b>not a symbol</b>. A metaphor compares two unlike things. A symbol <i>represents</i> something: "The test marks her success in life" is a symbol, not a metaphor.</li>
+<li><b>Descriptive metaphor</b>: a metaphor with descriptive words: <span class="ex">"The test was an enraged beast, ready to strike and kill."</span></li>
+<li><b>Extended metaphor</b>: a metaphor that runs past a few lines. Examples: "How to Be a Dog," "The Card Tables," "Chicago Bulls Fan."</li>
+</ul>
+
+<h3>Sound devices</h3>
+<div class="vocab">
+<div><b>Alliteration</b>The <i>first</i> sound is the same: "I heard the hero humming"</div>
+<div><b>Assonance</b>The same <i>vowel</i> sound: "Among the thrum I hear the sun"</div>
+<div><b>Consonance</b>The same <i>consonant</i> sound: "A reminder of her reverence forever"</div>
+</div>
+
+<h3>Thematic statements</h3>
+<p>Your <b>unique interpretation of a theme</b> a work engages with. Put simply: <b>what does the poem say about [theme]?</b> It is <b>not the whole thesis</b>. Write it first, then build the thesis around it.</p>
+<div class="card">
+<b>Thematic statement:</b> <span class="ex">people rarely understand poems for beauty and enlightenment, but rather for the feeling of thinking they are enlightened.</span><br><br>
+<b>Full thesis:</b> <span class="ex">Billy Collins objectifies poems using comparative imagery in his poem "Introduction to Poetry," revealing that people rarely understand poems for beauty and enlightenment, but rather for the feeling of thinking they are enlightened.</span>
+</div>
+<p>If your essay keeps repeating the same idea, your thematic statement probably needs more complexity.</p>
+
+<h3>Paragraph structure</h3>
+<ol><li>Claim/topic sentence (your thematic statement)</li><li>Lead-in + evidence</li><li>Analysis of evidence (break apart words and lines)</li><li>Evaluation (connect back to justify your claim)</li><li>Repeat evidence + analysis as needed</li></ol>
+
+</div>
+</section>
+
+<!-- ============ SHORT WORKS ============ -->
+<section class="unit" id="short">
+<header><div><h2>Unit II · Shorter Works</h2><div class="tag">September–October · short stories</div></div><span class="chev">▾</span></header>
+<div class="body">
+
+<h3>Narration</h3>
+<div class="vocab">
+<div><b>Narrator</b>The person telling the story in first or third person. <i>Not the author.</i> (Bella Swan narrates <i>Twilight</i>; Stephenie Meyer wrote it.)</div>
+<div><b>Tone</b>The attitude of the narrator, character, or speaker toward an idea, other characters, or a situation.</div>
+<div><b>Narrative perspective</b>A narrator's unique view, shaped by background, past experiences, values, and beliefs, plus closeness to the characters, setting, and events.</div>
+<div><b>Narrative distance</b>How close the narrator is to the story's characters, settings, and events.</div>
+<div><b>Unreliable narrator</b>Has only partial information, tells the story through bias (Harry Potter), or deliberately deceives (<i>Lolita</i>).</div>
+<div><b>Stream of consciousness</b>A character's thoughts told as a continuous flow or monologue (Woolf, Faulkner, Kerouac, Joyce; Kincaid's "Girl").</div>
+</div>
+<p><b>Four ways a narrator can be close or distant:</b> physical location (native to the setting?) · place in time (did it happen long ago or now?) · relationship to characters (friend, enemy, stranger) · emotional proximity (do they have a stake?)</p>
+<p class="small">Example: Harry is close to Dumbledore, so he forgives Dumbledore's questionable actions. He sees Snape as an enemy, so Snape's actions read as suspicious.</p>
+
+<h3>Characterization</h3>
+<p>Characters often <b>represent values</b>. We understand them through their speech, actions, and how others describe them.</p>
+<div class="grid2">
+<div class="card"><b>Direct characterization</b>: the narrator describes the character outright.</div>
+<div class="card"><b>Indirect characterization</b>: the character is revealed through <b>dialogue, actions, and what other characters think</b> of them.</div>
+</div>
+<ul>
+<li><b>Speech</b>: what characters say and how; the tool is dialogue.</li>
+<li><b>Actions</b>: "Action is character" (F. Scott Fitzgerald). When words and actions conflict, which speaks louder? Actions reveal desires, values, and decisions.</li>
+<li><b>Descriptions</b>: psychological state, attitude, mood, and appearance ("icy blue eyes" matters as much as "a vein popped on their forehead").</li>
+<li><b>Perspective</b>: how a character understands the world, shaped by events, relationships, background, biases, and personality.</li>
+<li><b>Motivation</b>: what the character wants and needs. It can reveal background and perspective.</li>
+</ul>
+
+<h3>More literary terms</h3>
+<div class="vocab">
+<div><b>Protagonist</b>The person the story is <i>about</i>. Not the same as a hero.</div>
+<div><b>Antagonist</b>The person in conflict with the protagonist. Not the same as a villain. (In <i>The Iliad</i>, Achilles is the protagonist and Hektor the antagonist; both are honorable.)</div>
+<div><b>Point of view</b>The perspective (visual, interpretive, biased) a text uses to present its plot, e.g. <i>Percy Jackson</i> is told from Percy's POV.</div>
+<div><b>Agency</b>The power or control a character has over their story. Do they "do things," or does the story control them? (Sansa vs. Arya)</div>
+</div>
+
+<h3>Setting</h3>
+<p>The time and place where a story occurs. It <b>often represents values</b> important to the story. It can also be a period ("the Pandemic"). Elements: time of year · time of day · weather/climate · geographic location · surroundings/landscape · lighting · culture.</p>
+<p>A setting can occasionally be a <b>character</b> (the house in <i>The Haunting of Hill House</i>). Test: does it have agency, make choices, or show emotion?</p>
+
+<h3>Symbols</h3>
+<p>A <b>concrete object</b> that stands for an <b>abstract idea or value</b>. Characters and settings can be symbols too. Meaning depends on context and culture.</p>
+<table>
+<tr><th>Category</th><th>Common symbols</th></tr>
+<tr><td>Objects</td><td class="wrap">Apple: knowledge, temptation · Candle: light, truth · Fire: destruction, danger · Mask: deception · Water: renewal, life</td></tr>
+<tr><td>Places</td><td class="wrap">City: vitality, labor, corruption · East: renewal · River: life, freedom · Road: choice, journey · West: new frontier</td></tr>
+<tr><td>Time</td><td class="wrap">Early morning: rebirth, turning points · Evening: old age, death · Midnight: death, end of a cycle</td></tr>
+<tr><td>Weather</td><td class="wrap">Fog/mist: mystery, uncertainty · Wind/storm: hostility, danger · Rain/snow: rebirth, turning points</td></tr>
+<tr><td>Numbers</td><td class="wrap">Three: trinity · Seven: fortune · Twelve: fulfillment, complete cycle · Forty: penance, purification</td></tr>
+<tr><td>Animals</td><td class="wrap">Lamb: innocence, sacrifice · Owl: wisdom</td></tr>
+</table>
+
+<h3>Theme vs. thematic statement vs. thesis</h3>
+<table>
+<tr><th>Term</th><th>Definition</th><th>Example</th></tr>
+<tr><td>Abstract idea / topic</td><td class="wrap">Usually a <b>single word</b> that leads to an interpretation</td><td class="wrap">ambition, love, identity</td></tr>
+<tr><td>Theme</td><td class="wrap">The abstract idea or central insight about life the author reveals; usually implied, and <b>always comments on human nature</b></td><td class="wrap ex">✗ "The complexities of ambition" → ✓ "Excessive ambition can bring about a person's downfall."</td></tr>
+<tr><td>Thematic statement</td><td class="wrap">A statement of the theme. It's <b>not one word</b> and is the foundation of your interpretation</td><td class="wrap ex">Individuals, regardless of their gender, can and should be allowed to live for themselves.</td></tr>
+<tr><td>Thesis</td><td class="wrap">A justifiable claim that <b>directly answers a prompt</b>: author + elements + thematic statement</td><td class="wrap ex">In "The Story of an Hour," Kate Chopin uses profound dialogue and imagery that evokes newness and rebirth to reveal that Mrs. Mallard is ready and willing to become independent after her husband's early death, showing that living for oneself is a necessity of life.</td></tr>
+</table>
+<div class="card"><b>Thesis revision practice ("Hills Like White Elephants"):</b><br>
+#1 <span class="ex">The title symbolizes the woman's pregnancy.</span> → just an observation; no elements, no theme.<br>
+#2 <span class="ex">Hemingway uses imagery and dialogue to show the importance of clear communication.</span> → "the importance of" is an over-generality.<br>
+#3 <span class="ex">…contrasting dialogue, the symbolism of licorice, and the setting of a train station to represent a turning point in the man and girl's relationship.</span> → strong elements, but still needs a thematic statement about human experience.</div>
+
+<h3>Asking analytical questions about evidence</h3>
+<ol><li>Is there a story behind this evidence?</li><li>What does my audience need to know about where it came from?</li><li>What historical situation was it created in?</li><li>Why does it matter to my argument?</li><li>Why is it important in some ways but not others?</li><li>How does it change or evolve my argument?</li></ol>
+</div>
+</section>
+
+<!-- ============ DIDLS ============ -->
+<section class="unit" id="didls">
+<header><div><h2>DIDLS: the full lecture</h2><div class="tag">Taught in Unit II, then in depth during P&amp;P, then reviewed before finals</div></div><span class="chev">▾</span></header>
+<div class="body">
+<table>
+<tr><th>Letter</th><th>Element</th><th>Short definition</th></tr>
+<tr><td>D</td><td>Diction</td><td class="wrap">Word choice</td></tr>
+<tr><td>I</td><td>Imagery</td><td class="wrap">Descriptions that appeal to the senses</td></tr>
+<tr><td>D</td><td>Details</td><td class="wrap">Facts included or omitted</td></tr>
+<tr><td>L</td><td>Language</td><td class="wrap">Characteristics of the body of language (literal vs. figurative, formal vs. informal)</td></tr>
+<tr><td>S</td><td>Syntax</td><td class="wrap">How sentences are constructed</td></tr>
+</table>
+
+<h3>D · Diction</h3>
+<p>The words a writer chooses to convey meaning. Look for single words or short phrases with stronger <b>connotation</b>. <b>Diction is NEVER the entire sentence.</b> Look for patterns and repetition. Good diction is <b>clear, concrete, and exact</b>, so avoid "pretty," "nice," "bad."</p>
+<h4>Five ways to describe diction</h4>
+<ol><li><b>Monosyllabic</b> or <b>polysyllabic</b></li><li><b>Colloquial, informal, formal,</b> or <b>old-fashioned</b></li><li><b>Denotative</b> (literal dictionary meaning) or <b>connotative</b> (associations and feelings)</li><li><b>Concrete</b> (physical, sensory) or <b>abstract</b> (ideas)</li><li><b>Euphonious</b> (pleasant-sounding) or <b>cacophonous</b> (harsh-sounding)</li></ol>
+<h4>Levels of diction</h4>
+<div class="vocab">
+<div><b>High / formal</b>Elevated tone; free of slang, idioms, colloquialisms, and contractions; polysyllabic words, sophisticated syntax, elegant word choice (Mr. Darcy).</div>
+<div><b>Neutral</b>Standard language without elaborate words; may include contractions (most midterm papers).</div>
+<div><b>Informal / low</b>Everyday, relaxed, conversational; simple words, idioms, slang, jargon, contractions (closer to Mrs. Bennet).</div>
+</div>
+
+<h3>I · Imagery</h3>
+<p>Language that evokes a picture or concrete sensation of a person, thing, place, or experience.</p>
+<div class="vocab">
+<div><b>Visual</b>Sight</div><div><b>Auditory</b>Hearing, sounds</div><div><b>Tactile</b>Touch, warmth/cold, texture</div><div><b>Olfactory</b>Smell</div><div><b>Gustatory</b>Taste, eating, drinking</div>
+</div>
+<p>Other categories: natural, mechanical, decayed/rotten, nautical, morbid, domestic, etc.</p>
+
+<h3>D · Details</h3>
+<p>The facts <b>included OR omitted</b> by the writer. They reveal the writer's attitude (tone). Ask: what types of details appear, and what do they have in common? How would the passage change if they were different?</p>
+<p class="small">Class example: Lizzy is described as not particularly handsome by English standards of the time. Why include that? The Bingley sisters' details ("twenty thousand pounds," "spending more than they ought," a fortune "acquired by trade") reveal their pride and the social hierarchy.</p>
+
+<h3>L · Language</h3>
+<div class="grid2">
+<div class="card"><b>Literal</b>: words mean exactly what they say. <span class="ex">The car is blue. He caught the football.</span></div>
+<div class="card"><b>Figurative</b>: implied meaning; you do the work. <span class="ex">I've got your back. It's raining cats and dogs.</span></div>
+</div>
+<h4>Figurative language you know</h4>
+<div class="vocab">
+<div><b>Metaphor / simile</b>A direct comparison of unlike things (implicit / explicit with "like" or "as").</div>
+<div><b>Analogy</b>Comparing two things that have at least one thing in common (the Hunger Games example).</div>
+<div><b>Symbol</b>Something that represents something else (the Mockingjay).</div>
+<div><b>Allusion</b>An indirect or direct reference to well-known art, history, tradition, etc.</div>
+<div><b>Personification</b>Giving human qualities to nonhuman objects.</div>
+<div><b>Hyperbole</b>Deliberate exaggeration for effect (calling Heathcliff a goblin).</div>
+</div>
+<h4>Figurative language you probably didn't know</h4>
+<div class="vocab">
+<div><b>Conceit</b>An <b>extended metaphor</b> comparing two unlike objects with powerful effect ("howled, not like a man but like a savage beast being goaded to death").</div>
+<div><b>Metonymy</b>Replaces the name of a thing with something <b>closely associated</b> with it ("Uncle Sam wants you" = the U.S. government; "Go Hawks!").</div>
+<div><b>Synecdoche</b>A <b>part represents the whole</b> ("Check out my new wheels!" = car).</div>
+</div>
+<h4>Irony (three types)</h4>
+<table>
+<tr><th>Type</th><th>Definition</th><th>Examples from class</th></tr>
+<tr><td>Dramatic</td><td class="wrap">The audience or other characters know something a character doesn't. Always creates suspense and tension.</td><td class="wrap">Horror movies where we know the killer; Polonius behind the curtain; Lady Catherine accidentally uniting Darcy and Elizabeth</td></tr>
+<tr><td>Situational</td><td class="wrap">Events turn out the opposite of what was expected</td><td class="wrap">A traffic cop gets a parking ticket; Heathcliff saves Hareton from falling</td></tr>
+<tr><td>Verbal</td><td class="wrap">Words state the opposite of what's meant (sarcasm)</td><td class="wrap">"Duke is the best team ever" said by a UNC fan; Heathcliff calling little Cathy an "angel"</td></tr>
+</table>
+
+<h3>S · Syntax</h3>
+<p>How a sentence is arranged: <b>order, grammar, and punctuation</b>. Ask:</p>
+<ol><li>Does the sentence length fit the subject matter?</li><li>What variety of sentence lengths is present?</li><li>Are ideas arranged in a special way for a purpose?</li><li>Which words or phrases are emphasized by their position?</li></ol>
+<div class="grid2">
+<table>
+<tr><th colspan="2">Sentence length</th></tr>
+<tr><td>Telegraphic</td><td>Shorter than 5 words</td></tr>
+<tr><td>Short</td><td>About 5 words</td></tr>
+<tr><td>Medium</td><td>About 18 words</td></tr>
+<tr><td>Long</td><td>More than 30 words, long and involved</td></tr>
+</table>
+<table>
+<tr><th colspan="2">Sentence function</th></tr>
+<tr><td>Declarative</td><td>Makes a statement</td></tr>
+<tr><td>Imperative</td><td>Gives a command</td></tr>
+<tr><td>Interrogative</td><td>Asks a question</td></tr>
+<tr><td>Exclamatory</td><td>Makes an exclamation</td></tr>
+</table>
+</div>
+<p class="small">Class example: the opening of Dickens's <i>A Tale of Two Cities</i> ("It was the best of times, it was the worst of times…"). A long sentence built on parallel, contrasting clauses and repetition.</p>
+</div>
+</section>
+
+<!-- ============ PRIDE & PREJUDICE ============ -->
+<section class="unit" id="pp">
+<header><div><h2>Unit III · Pride &amp; Prejudice</h2><div class="tag">Longer works of fiction · Oct–Nov · (vocab lists skipped)</div></div><span class="chev">▾</span></header>
+<div class="body">
+
+<h3>The basics</h3>
+<ul>
+<li><b>Jane Austen</b> (1775–1817), English novelist of the <b>Regency Era</b>. Published 1813; the original working title was <b><i>First Impressions</i></b>.</li>
+<li>Famous first line: <span class="ex">"It is a truth universally acknowledged, that a single man in possession of a good fortune, must be in want of a wife."</span> It sets an <b>ironic, comic tone</b>. Really it's the families with daughters who "want" a rich husband, which says a lot about gender roles and money.</li>
+<li>C.S. Lewis: <span class="ex">"Between Jane Austen and us, but not between her and Shakespeare, Chaucer, Alfred, Virgil, Homer, or the Pharaohs, comes the birth of the machines."</span> (The Industrial Revolution separates her world from ours.)</li>
+<li>Assignments: weekly <b>dialectical journals</b> (quote + your own analysis, for close reading), a character chart, a mid-novel Socratic seminar, a timed essay, and the TTEC–IQ novel review.</li>
+</ul>
+
+<h3>Plot (five-part structure)</h3>
+<table>
+<tr><td>Exposition</td><td class="wrap">The Bennets: a middle-aged couple with five unmarried daughters. Two rich bachelors (Bingley and Darcy) arrive at Netherfield.</td></tr>
+<tr><td>Rising action</td><td class="wrap">Lizzy and Darcy are at odds. His first proposal is rejected, then his <b>letter</b> (explaining Wickham and Jane) shifts their perspectives for good.</td></tr>
+<tr><td>Climax</td><td class="wrap"><b>Lydia</b> runs off with Wickham, threatening the whole family's reputation. <b>Lady Catherine de Bourgh</b> confronts Lizzy about Darcy.</td></tr>
+<tr><td>Falling action</td><td class="wrap">Lydia is saved from ruin (secretly, by Darcy), and so is the family.</td></tr>
+<tr><td>Resolution</td><td class="wrap">Several marriages, two of them happy (Elizabeth and Darcy, Jane and Bingley).</td></tr>
+</table>
+
+<h3>Characters</h3>
+<table>
+<tr><th>Character</th><th>Role</th></tr>
+<tr><td>Elizabeth (Lizzy) Bennet</td><td class="wrap">Protagonist and the narrative's point of view. Witty, intelligent, independent. Her flaw is <b>prejudice</b> from first impressions. Dynamic.</td></tr>
+<tr><td>Mr. Fitzwilliam Darcy</td><td class="wrap">Antagonist(?) turned protagonist. Proud, formal, honorable. Changes. <b>Villain to hero</b>.</td></tr>
+<tr><td>Jane Bennet</td><td class="wrap">Elizabeth's gentle older sister, who thinks well of everyone. Loves Bingley.</td></tr>
+<tr><td>Mr. Bingley</td><td class="wrap">Darcy's best friend. Sweet and easygoing ("loves both the country and the city").</td></tr>
+<tr><td>Mr. Wickham</td><td class="wrap">Ward of Darcy's father. Charming liar who elopes with Lydia. <b>Darcy's foil</b>.</td></tr>
+<tr><td>Charlotte Lucas</td><td class="wrap">Elizabeth's practical best friend. Marries Mr. Collins for security. (Class debate: was Elizabeth or Charlotte right about Mr. Collins?)</td></tr>
+<tr><td>Mr. Collins</td><td class="wrap">Pompous clergyman who will inherit Longbourn. Proposes to Lizzy, then marries Charlotte. A <b>flat</b> character.</td></tr>
+<tr><td>Mr. &amp; Mrs. Bennet</td><td class="wrap">He is sarcastic and detached. She is anxious, silly, and obsessed with marrying off her daughters (low diction).</td></tr>
+<tr><td>Lydia Bennet</td><td class="wrap">Youngest, reckless; elopes with Wickham.</td></tr>
+<tr><td>Lady Catherine de Bourgh</td><td class="wrap">Darcy's snobbish aunt. Her attempt to stop the match is what accidentally brings Darcy and Lizzy together (<b>dramatic irony</b>).</td></tr>
+<tr><td>Mr. &amp; Mrs. Gardiner</td><td class="wrap">Lizzy's sensible uncle and aunt. He lives "by trade" but is well-bred, which challenges class snobbery.</td></tr>
+<tr><td>Caroline Bingley &amp; Mrs. Hurst</td><td class="wrap">Bingley's proud sisters. Their fortune came from trade, which they'd rather forget.</td></tr>
+</table>
+
+<h3>Setting &amp; context (big lecture)</h3>
+<p>Setting is the time and place, but writers also use setting to reflect <b>historical, cultural, and social values</b>.</p>
+<div class="callout"><b>A story has three contexts:</b> when it was <b>written</b>, when it is <b>set</b>, and when it is <b>read</b>. Apply the context of the <b>story's setting</b> when interpreting. Your own context is not the story's.</div>
+<p><b>Atmosphere</b>: how the author describes the setting.</p>
+<table>
+<tr><th>Context</th><th>Aspects / examples</th></tr>
+<tr><td>Social</td><td class="wrap">Events, occasions, class, living and working conditions, weddings/funerals/celebrations, relationships, interactions, occupations, habitats</td></tr>
+<tr><td>Cultural</td><td class="wrap">Religion and beliefs, shared stories, traditions and customs, manners, identity, holidays, rituals, ceremonies, race, gender, nationality, food, dress, legends and folklore</td></tr>
+<tr><td>Historical</td><td class="wrap">Historical events, innovations and discoveries, conventions, the historical meanings of words, wars, movements, political events, technologies, language choices</td></tr>
+</table>
+<h4>Types of setting</h4>
+<table>
+<tr><th>Type</th><th>Considerations</th><th>Key questions</th></tr>
+<tr><td>Physical</td><td class="wrap">Inside/outside, real/imaginary, location, time of day or season</td><td class="wrap">What values does the location embody? What does the weather reveal? How does nature reflect a character?</td></tr>
+<tr><td>Social</td><td class="wrap">Traditions, rituals, customs, religious beliefs</td><td class="wrap">What do possessions reveal? Is there a social event (wedding, funeral)? What role does faith play?</td></tr>
+<tr><td>Cultural</td><td class="wrap">Urban/rural, country/locale</td><td class="wrap">How does an urban or rural setting affect characters?</td></tr>
+<tr><td>Historical</td><td class="wrap">Present day, historical period, the future</td><td class="wrap">What values go with the period? How do characters' actions fit it?</td></tr>
+</table>
+<p class="small">Interpretation questions: What critique might the author make through the setting? What traditions and norms does it reveal? Why write in one period but set the story in another? How does a clash of cultures shape meaning?</p>
+
+<h3>Tropes</h3>
+<div class="vocab">
+<div><b>Enemies to lovers</b>Two people at odds fall in love, often after realizing they share values and principles.</div>
+<div><b>Villain to hero</b>An antagonist turns hero; often a hero all along who was misunderstood by a biased or deceived audience or main character (Darcy).</div>
+<div><b>Happily ever after</b>No tragic death, but happy endings can still deal with hard human experiences.</div>
+</div>
+
+<h3>Character types</h3>
+<div class="vocab">
+<div><b>Dynamic / round</b>Fully realized: wants, needs, desires, flaws. Choices are understandable but not always "correct." (Lizzy, Darcy)</div>
+<div><b>Flat</b>Usually in the background; serves the plot; not complex; often driven by one motive. (Mr. Collins, the Lucases)</div>
+<div><b>Foil</b>A character who contrasts another (often the protagonist) to highlight their traits. (Wickham, wicked, vs. Darcy, honorable)</div>
+</div>
+
+<h3>Big ideas &amp; discussion questions</h3>
+<ul>
+<li><b>Pride and prejudice in both leads:</b> Darcy's pride in class, Lizzy's prejudice from first impressions (and her pride in her own judgment). Both drive the plot, which is why the title beats <i>First Impressions</i>.</li>
+<li><b>Marriage and money:</b> Austen critiques marrying for social reasons, yet Jane and Lizzy both marry "up." Is that ironic, or does it weaken the critique?</li>
+<li>The "<b>accomplished woman</b>" debate: Bingley thinks every woman is accomplished, and Darcy adds that she must also improve her mind through extensive reading.</li>
+<li>Elizabeth's love grows mostly <b>without direct contact</b> (the letter, Pemberley, what she hears of him).</li>
+<li>The novel's <b>chasteness</b>: no descriptions of passion.</li>
+</ul>
+
+<h3>Comparison texts</h3>
+<div class="grid2">
+<div class="card"><b>Layla and Majnun</b>, by Nizami (Persian Sufi poet, 1188). Majnun means "madman." He loves Layla, but her father forbids the marriage and she's forced to marry another. They're reunited only in death ("Romeo and Juliet before Shakespeare"). Motifs: love is not puritanical, and his madness frees him from "Self." Gardens symbolize <b>Paradise</b> (they meet in a garden).</div>
+<div class="card"><b>The Tale of Genji</b>, by Lady Murasaki Shikibu (1008–1021), often called the <b>first novel</b>. Written in vernacular hiragana. Genji, a Heian court prince and son of a concubine, pursues love. Motifs: <b>windows, doors, screens, transparency</b>; <b>waka</b> (31-syllable poems) as coded communication; the impermanence of life.</div>
+</div>
+
+<h3>Adaptations</h3>
+<table>
+<tr><td>1940 film</td><td class="wrap">The first film adaptation. An older model of film, shaped by the technology of its time.</td></tr>
+<tr><td>1995 BBC miniseries</td><td class="wrap">Six episodes; considered the "perfect," most faithful adaptation, with dialogue pulled straight from the novel. Jennifer Ehle and Colin Firth.</td></tr>
+<tr><td>2005 film</td><td class="wrap">Pays less attention to period realism and focuses on ambience and mood (cinematography, lighting).</td></tr>
+<tr><td>2026 Netflix</td><td class="wrap">Upcoming (December). Class discussed how it might appeal to Gen Z and Millennials after <i>Bridgerton</i>.</td></tr>
+</table>
+
+<h3>Essay introductions (lecture)</h3>
+<p><b>3–5 sentences; usually 4:</b> (1) hook, (2) one or two sentences of context, (3) thesis lead-in, (4) thesis. "The appetizer before the entrée."</p>
+<p><b>Thematic opener</b> (Ms. Black's favorite) begins with the theme, using one of four methods:</p>
+<ol>
+<li><b>A quote</b> (overused, but can work)</li>
+<li><b>A statistic</b> (hard in a timed write)</li>
+<li><b>The concession:</b> <span class="ex">"Some might argue that one does not need to be wealthy to be happy…"</span></li>
+<li><b>The soft lead (feature style):</b> <span class="ex">"Champagne, caviar, and so many muffins…"</span></li>
+</ol>
+<p>Parts of a good intro: concession or hook, author and title, context, thesis/interpretation.</p>
+<div class="callout"><b>Thematic statement = non-negotiable.</b> A thesis that only names elements is an <i>observation</i>, not a thesis. "The theme is your interpretation."</div>
+
+<h3>TTEC–IQ novel review</h3>
+<p>A one-page chart to remember a novel for the AP exam (FRQ 3):</p>
+<table>
+<tr><td>T · Techniques</td><td class="wrap">Characterization, dialogue, tension, metaphors, motifs, imagery, diction…</td></tr>
+<tr><td>T · Thematic statements</td><td class="wrap">e.g., "Love brings the world together"; "Society dictates what is shameful"</td></tr>
+<tr><td>E · Events/Plot</td><td class="wrap">Broad strokes you'll need in six months</td></tr>
+<tr><td>C · Characters</td><td class="wrap">Short list, with motivations and effects on the story</td></tr>
+<tr><td>I · Ideas</td><td class="wrap">Love, societal expectations, assumptions, pride…</td></tr>
+<tr><td>Q · Quotes</td><td class="wrap">Short quotes you can memorize for FRQ 3</td></tr>
+</table>
+
+<h3>Socratic seminar rules</h3>
+<p>Speak so all can hear · listen closely · no raised hands · <b>refer to the text</b> · talk to each other and the middle of the circle · ask for clarification · invite others to speak and share the space · consider all viewpoints · you're responsible for the seminar's quality. Inner circle discusses, middle circle observes a partner, outer circle prepares or reflects. Long pauses hurt everyone's grade, and hogging time hurts yours.</p>
+</div>
+</section>
+
+<!-- ============ MEDEA ============ -->
+<section class="unit" id="medea">
+<header><div><h2>Unit IV · Medea</h2><div class="tag">Euripides · Greek tragedy · Philip Vellacott translation</div></div><span class="chev">▾</span></header>
+<div class="body">
+
+<h3>Story summary</h3>
+<p class="lead">"TL;DR: it's about a woman who kills a bunch of people (including her children) in an act of revenge against her husband, who is the actual worst."</p>
+<div class="card">
+<p><b>Before the play:</b> Jason came to Colchis for the Golden Fleece. Medea, a princess with magic, helped him get it, betrayed her father, and killed her own brother so they could escape. They settled in <b>Corinth</b> with their two sons.</p>
+<p><b>The problem:</b> Jason leaves Medea to marry <b>Creon's daughter</b>, the princess of Corinth, for wealth and status. He breaks his <b>oath</b> to Medea. Creon fears her and banishes her and the boys, but she begs for <b>one more day</b> and he grants it.</p>
+<p><b>The plan:</b> Jason claims the marriage helps everyone and blames her temper for the exile. She refuses his money. <b>Aegeus, king of Athens</b>, passes through and <b>swears an oath</b> to give her refuge. With a safe place to go, she plans revenge.</p>
+<p><b>The revenge:</b> Medea pretends to reconcile and sends her sons with a <b>poisoned robe and golden crown</b> for the princess. The princess dies in agony, and Creon dies clinging to her body. Torn between love for her sons and hatred for Jason, Medea <b>kills her children</b>.</p>
+<p><b>The ending:</b> Jason arrives too late. Medea appears above the house in the <b>chariot of Helios</b> (the sun god, her grandfather) with the bodies. She refuses to let Jason bury or touch them and leaves for Athens. Jason is left with nothing, and <b>Medea is not punished</b>.</p>
+</div>
+
+<h3>Characters</h3>
+<table>
+<tr><td>Medea</td><td class="wrap">Foreign princess from Colchis; clever, passionate, a sorceress. A doubly marginalized "outsider" as a woman and a foreigner. Torn between love and revenge (strong internal and external struggle, so the best essay character).</td></tr>
+<tr><td>Jason</td><td class="wrap">Greek hero of the Argonauts. Breaks his oath, rationalizes, and doesn't truly struggle with his choice (a weaker essay character).</td></tr>
+<tr><td>The Nurse</td><td class="wrap">Opens the play (prologue), lamenting the past and fearing Medea's anger.</td></tr>
+<tr><td>The Tutor</td><td class="wrap">Watches the children; brings news of the exile.</td></tr>
+<tr><td>Chorus</td><td class="wrap">Women of Corinth. They sympathize, keep her secret, and beg her not to kill her sons, but don't stop her.</td></tr>
+<tr><td>Creon</td><td class="wrap">King of Corinth. Fears Medea, banishes her, then grants one day.</td></tr>
+<tr><td>Aegeus</td><td class="wrap">King of Athens. Childless; swears to shelter her.</td></tr>
+<tr><td>Messenger</td><td class="wrap">Reports the gruesome deaths of the princess and Creon.</td></tr>
+</table>
+
+<h3>Structure of a Greek play</h3>
+<table>
+<tr><th>Part</th><th>What it is</th></tr>
+<tr><td>Prologue</td><td class="wrap">Opening scene that sets up the background (the Nurse in <i>Medea</i>)</td></tr>
+<tr><td>Parados</td><td class="wrap">The <b>first ode</b> sung by the chorus as it enters; <b>always follows the prologue</b></td></tr>
+<tr><td>Episode</td><td class="wrap">A scene of dialogue between actors (like an act)</td></tr>
+<tr><td>Stasimon</td><td class="wrap">A choral ode between episodes (the First Stasimon, etc.)</td></tr>
+<tr><td>Exodos</td><td class="wrap">The final scene and the chorus's exit</td></tr>
+</table>
+<p class="small">Reading order: Prologue → Parados → Episode I → First Stasimon → Episode II → Second Stasimon → Episode III → Third Stasimon → Episode IV → Fourth Stasimon → Episode V → astrophic choral song → Fifth Stasimon → Exodos. The parados, episode, stasimon, and exodos definitions are standard ones, since the slides use those words as section names.</p>
+
+<h3>Greek play vocabulary</h3>
+<div class="vocab">
+<div><b>Chorus</b>A homogeneous group of performers who comment together on the action, often through odes.</div>
+<div><b>Ode</b>(1) A formal, often ceremonious lyric poem addressing and often celebrating a person, place, thing, or idea. (2) Where the chorus amplifies dramatic tension; its collective fear, joy, or sorrow heightens the audience's emotions.</div>
+<div><b>Strophe</b>The <b>first stanza</b> of an ode: the first half of a debate or argument. The chorus moves <b>right to left</b>.</div>
+<div><b>Antistrophe</b>The <b>other half</b> of the debate. It means "to turn back," and the chorus moves <b>left to right</b>. It complicates the issue but does <b>not</b> get the last word.</div>
+<div><b>Epode</b>The "after song": the third and final section. The chorus gathers <b>center stage</b>, often in a slightly different meter. Often <b>omitted</b>.</div>
+</div>
+
+<h3>Meter in Greek drama</h3>
+<ul>
+<li>The plays are entirely in verse. <b>Spoken lines are mostly iambic</b>, <b>choral songs use complex lyric meters</b>, and <b>chanted parts use anapests</b>. Generally, actors speak and the chorus sings.</li>
+<li>In dialogue, the <b>chorus leader speaks</b> in the actors' meter rather than singing.</li>
+<li>In <i>Medea</i>, the chorus <b>chants</b> at the exits of Creon and Aegeus, in a four-stanza interlude, and at the end. Medea (offstage) and the Nurse chant in the first scene. Medea and Jason chant their final exchange.</li>
+<li>Effect: chanting between actors <b>heightens emotional tension</b>. The chorus's chanted interlude is unusual and has a <b>distancing effect</b>.</li>
+</ul>
+
+<h3>Aristotle's <i>Poetics</i>: elements of a tragedy</h3>
+<table>
+<tr><th>Term</th><th>Literal meaning (from the slide)</th><th>What it means</th></tr>
+<tr><td>Tragic hero</td><td class="wrap">—</td><td class="wrap">A noble, admirable figure whose own flaw or error brings about their downfall</td></tr>
+<tr><td>Hamartia</td><td class="wrap">"Missing the mark"</td><td class="wrap">The tragic flaw or error in judgment</td></tr>
+<tr><td>Hubris</td><td class="wrap">"Insolence"</td><td class="wrap">Excessive pride or arrogance, often toward the gods</td></tr>
+<tr><td>Peripeteia</td><td class="wrap">"Around + falling down"</td><td class="wrap">The <b>reversal</b> of fortune</td></tr>
+<tr><td>Anagnorisis</td><td class="wrap">"Backward + making known"</td><td class="wrap">The moment of <b>recognition</b> or discovery</td></tr>
+<tr><td>Catastrophe</td><td class="wrap">"Down + turning"</td><td class="wrap">The final disastrous turn or ending</td></tr>
+<tr><td>Catharsis</td><td class="wrap">—</td><td class="wrap">Aristotle: tragedy <b>cleanses the heart through pity and terror</b>, purging our petty worries by showing there can be <b>nobility in suffering</b> (PBS)</td></tr>
+</table>
+<p class="small">The slide gives the literal Greek meanings. The right-hand column uses the standard definitions.</p>
+
+<h3>Athenian women (context)</h3>
+<p>There are almost no written records, but scholars agree elite Athenian women were <b>highly sheltered</b> and responsible for (1) <b>caring for the family and household</b> and (2) <b>producing heirs</b> for a strong city-state.</p>
+<div class="vocab"><div><b>Oikos</b>The family and household</div><div><b>Polis</b>The Athenian city-state</div></div>
+<table>
+<tr><th>Statement from the True/False lecture</th><th>Answer</th></tr>
+<tr><td class="wrap">When Alcibiades' wife tried to leave him, he dragged her home by the heels and locked her up.</td><td class="right">True</td></tr>
+<tr><td class="wrap">Adultery for a man was almost inconceivable; he could have relations with almost anyone.</td><td class="right">True</td></tr>
+<tr><td class="wrap">Marriage was mandatory and never required a woman's consent; it transferred "ownership" from one family to another.</td><td class="right">True</td></tr>
+<tr><td class="wrap">If a woman was merely <i>accused</i> of adultery, her husband had to divorce her by law, and she likely never remarried.</td><td class="right">True</td></tr>
+<tr><td class="wrap">Children were considered precious and innocent.</td><td class="wrong">False: infanticide was common; fathers chose whether to keep a baby and exposed unwanted ones</td></tr>
+<tr><td class="wrap">Ancient Greeks had no concept of "homosexual" vs. "heterosexual"; same-sex behavior was considered normal.</td><td class="right">True</td></tr>
+<tr><td class="wrap">A respectable woman could not walk around town, except occasionally to a neighbor's house or a religious service.</td><td class="right">True</td></tr>
+<tr><td class="wrap">Some high-ranking citizen women could own property.</td><td class="wrong">False</td></tr>
+<tr><td class="wrap">Divorce was easy for men: they just said publicly they no longer wanted the wife.</td><td class="right">True</td></tr>
+</table>
+<p class="small">Also covered: the Medea summary video, the Natalie Haynes podcast "Stands Up for the Classics" (Euripides episode), "The Myth of Whiteness in Classical Sculpture" article, and the film <i>Athena</i> (Romain Gavras) as a modern tragedy.</p>
+
+</div>
+</section>
+
+<!-- ============ CRITICAL APPROACHES ============ -->
+<section class="unit" id="critical">
+<header><div><h2>Critical approaches (literary theory)</h2><div class="tag">Medea lecture · used for the Socratic seminar and essay</div></div><span class="chev">▾</span></header>
+<div class="body">
+<h3>New Criticism</h3>
+<p>A style of criticism from academics in the <b>first half of the 20th century</b>. Like Formalism, it treats texts as <b>autonomous and "closed"</b>: everything needed to understand a work is <b>inside the text</b>. You don't need the author's biography or other outside sources. New Critics didn't ignore those completely, but said they had little bearing on a work's <b>merit as literature</b>. Focus: <b>metaphor, irony, tension, and paradox</b>.</p>
+<div class="vocab">
+<div><b>Tension</b>Conflict that creates an atmosphere of suspense (romantic tension, action scenes, "what comes before the climax").</div>
+<div><b>Paradox</b>A statement or situation that seems to contradict itself but, on closer look, is both true and untrue. (<i>Animal Farm</i>: "All animals are equal, but…"; <i>Odyssey</i>: "Nobody is killing him.")</div>
+</div>
+
+<h3>Mythological / Archetypal</h3>
+<p><b>Archetypes</b> shape the form and function of literature; a text's meaning comes from <b>cultural and psychological myths</b>. Archetypes are basic forms that recur as images, symbols, or patterns:</p>
+<ul><li><b>Motifs</b>: the quest, the heavenly ascent</li><li><b>Character types</b>: the trickster, the hero</li><li><b>Symbols</b>: the apple, the snake</li><li><b>Images</b>: crucifixion (as in <i>King Kong</i>, <i>Bride of Frankenstein</i>)</li></ul>
+<div class="vocab">
+<div><b>Hero</b>Stands up for the weak and innocent and clashes with wickedness.</div>
+<div><b>Villain</b>Comes up with diabolical plots to cause harm or ruin.</div>
+<div><b>Trickster</b>Disrupts the hero's journey and goal and makes things difficult.</div>
+<div><b>Damsel</b>Often in need of help; often the hero's motivation.</div>
+<div><b>Mentor</b>Protects secrets and wisdom until the hero proves worthy.</div>
+<div><b>Seer</b>Can see into the future; nearly absolute and unquestionable.</div>
+</div>
+
+<h3>Gender / LGBTQ</h3>
+<p>Originally <b>Feminist theory</b>. It is <b>postmodern</b> because it challenges the paradigms and premises of Western thought, and <b>activist</b> because it proposes interventions to change the social order. Later theorists concluded that even sexual categories are <b>products of culture</b>, so they help <b>create</b> social reality rather than simply reflect it.</p>
+
+<h4>Applied to Medea</h4>
+<ul>
+<li><b>New Criticism:</b> the paradox of a mother who loves her children and kills them; tension built through the chorus's strophe and antistrophe; irony when Jason trusts the "reconciliation."</li>
+<li><b>Archetypal:</b> Medea as foreign witch and <b>trickster</b>; Jason as a fallen <b>hero</b>; the chariot of the sun as a divine escape; a revenge pattern found across cultures.</li>
+<li><b>Gender:</b> oikos vs. polis; marriage without consent; Medea's speech on women's lot; whether she reinforces or overturns the "female victim" role.</li>
+</ul>
+</div>
+</section>
+
+<!-- ============ ESSAY ============ -->
+<section class="unit" id="essay">
+<header><div><h2>Medea essay prep (Part 2)</h2><div class="tag">"Longer works of fiction" prompt · open play, nothing else</div></div><span class="chev">▾</span></header>
+<div class="body">
+<h3>Timing (an 80-minute period)</h3>
+<div class="stats">
+<div class="stat"><div class="n">16–28 min</div><div class="l">Prep (20–35%)</div></div>
+<div class="stat"><div class="n">48–60 min</div><div class="l">Writing (60–75%)</div></div>
+<div class="stat"><div class="n">4 min</div><div class="l">Editing (5%)</div></div>
+</div>
+
+<h3>Outline template</h3>
+<div class="card">
+<b>Thesis:</b> literary element(s) + thematic statement<br>
+&nbsp;&nbsp;◆ <b>Claim 1:</b> element + part of the statement → Evidence 1, Evidence 2<br>
+&nbsp;&nbsp;◆ <b>Claim 2:</b> element + part of the statement → Evidence 1, Evidence 2<br>
+<span class="small">Your two claims should fit together like puzzle pieces to fully support the thesis. Check that the thematic statement is commentary on an abstract idea, not a summary.</span>
+</div>
+
+<h3>Ms. Black's thesis feedback (from the Medea unit)</h3>
+<ol>
+<li><b>Show your insight.</b> State <i>how</i> the character's struggle illuminates <i>your</i> idea about the theme.<br><span class="ex small">Done well: "Medea's desire to have power in a male-dominated space reveals that the rejection of traditional societal roles, in not only Greek mythology but literature as a whole, reinvents the meaning of a traditional female victim complex."</span></li>
+<li><b>Avoid clichés and over-generalities</b> ("Gender roles in society have an impact").</li>
+<li><b>Choose a character who actually struggles</b>, internally and externally, to control their agency. <b>Pick Medea, not Jason</b>; Jason leaves her too easily.</li>
+<li><b>Build in complexity.</b> Show warring emotions, juxtapositions, tensions, and ironies inside one character, not a single "moral truth."</li>
+<li>Write <b>long, specific theses</b>. You'll keep rereading them while you write, and a simple one leads to an oversimplified essay.</li>
+</ol>
+
+<h3>Ready-to-use Medea material</h3>
+<h4>Thematic statements to adapt</h4>
+<ul>
+<li>When a society denies a person every legitimate form of power, the pursuit of justice can turn into self-destruction.</li>
+<li>Revenge can give the powerless a sense of control, but it destroys what the avenger loves most.</li>
+<li>Passion overpowering reason does not erase love; it forces love and hatred to exist in the same act.</li>
+<li>Broken oaths expose how fragile the protections are for people society treats as outsiders.</li>
+</ul>
+<h4>Elements and techniques to use</h4>
+<ul>
+<li><b>Characterization</b> through Medea's speeches (her speech to the women of Corinth; her wavering monologue before killing the boys)</li>
+<li><b>Dramatic irony</b>: her fake reconciliation, which Jason believes</li>
+<li><b>The Chorus</b>: strophe and antistrophe show both sides; they voice the audience's horror</li>
+<li><b>Juxtaposition and paradox</b>: loving mother vs. killer; victim vs. villain</li>
+<li><b>Symbols</b>: the poisoned robe and crown (gifts as weapons, beauty hiding death); the <b>chariot of Helios</b> (divine power, escape, being above human law)</li>
+<li><b>Setting and context</b>: Corinth vs. Colchis (insider vs. outsider); Athenian oikos and polis</li>
+<li><b>Tragic elements</b>: hamartia (her passion, or Jason's oath-breaking), peripeteia, catharsis</li>
+</ul>
+<div class="callout"><b>Before the final:</b> tab or flag 6–8 key passages in your copy of Medea so you can find quotes fast. You can bring the play. Do note the AP exam in May allows no materials, so memorized quotes matter there.</div>
+</div>
+</section>
+
+<!-- ============ QUIZ ============ -->
+<section class="unit" id="quiz">
+<header><div><h2>Practice quiz</h2><div class="tag">20 random questions per round · grammar + lecture terms</div></div><span class="chev">▾</span></header>
+<div class="body">
+<div class="stats">
+  <div class="stat"><div class="n" id="sAll">—</div><div class="l">All-time accuracy</div></div>
+  <div class="stat"><div class="n" id="sAns">0</div><div class="l">Questions answered</div></div>
+  <div class="stat"><div class="n" id="sRound">—</div><div class="l">This round</div></div>
+</div>
+<p>
+  <label>Topic: <select id="topic">
+    <option value="all">Everything</option>
+    <option value="grammar">Grammar</option>
+    <option value="poetry">Poetry</option>
+    <option value="short">Shorter Works</option>
+    <option value="didls">DIDLS &amp; figurative language</option>
+    <option value="pp">Pride &amp; Prejudice</option>
+    <option value="medea">Medea &amp; critical approaches</option>
+  </select></label>
+  <button class="btn" id="startBtn">Start new round</button>
+  <button class="btn ghost" id="resetBtn">Reset stats</button>
+</p>
+<div id="quizArea"></div>
+</div>
+</section>
+
+</main>
+
+<script>
+/* ---------- section toggles ---------- */
+document.querySelectorAll('section.unit>header').forEach(h=>h.addEventListener('click',()=>h.parentElement.classList.toggle('closed')));
+const cBtn=document.getElementById('collapseBtn');
+cBtn.onclick=()=>{const s=[...document.querySelectorAll('section.unit')];const anyOpen=s.some(x=>!x.classList.contains('closed'));s.forEach(x=>x.classList.toggle('closed',anyOpen));cBtn.textContent=anyOpen?'Expand all sections':'Collapse all sections'};
+document.querySelectorAll('nav a').forEach(a=>a.addEventListener('click',()=>{const t=document.querySelector(a.getAttribute('href'));if(t)t.classList.remove('closed')}));
+/* ---------- dark mode ---------- */
+const dBtn=document.getElementById('darkBtn');
+function setDark(on){document.body.classList.toggle('dark',on);dBtn.textContent=on?'☀ Light mode':'☾ Dark mode';localStorage.setItem('aplit-dark',on?'1':'0')}
+setDark(localStorage.getItem('aplit-dark')==='1');
+dBtn.onclick=()=>setDark(!document.body.classList.contains('dark'));
+/* ---------- active nav ---------- */
+const links=[...document.querySelectorAll('nav a')];
+const obs=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){links.forEach(l=>l.classList.toggle('active',l.getAttribute('href')==='#'+e.target.id))}}),{rootMargin:'-20% 0px -70% 0px'});
+document.querySelectorAll('section.unit').forEach(s=>obs.observe(s));
+
+/* ---------- quiz bank: [topic, question, correct, wrong1, wrong2, wrong3, explanation] ---------- */
+const BANK=[
+['grammar','Which sentence uses the Oxford comma correctly?','I bought apples, pears, and peaches.','I bought apples, pears and, peaches.','I bought apples pears, and peaches.','I bought, apples, pears, and peaches.','The Oxford comma goes before the final "and" in a list.'],
+['grammar','A semicolon can correctly join…','two related independent clauses','an independent clause and a dependent clause','a verb and its list of objects','a subject and its verb','Semicolons replace a period between two related independent clauses (or separate list items that contain commas).'],
+['grammar','Which sentence uses a colon correctly?','Ms. Black has three favorite authors: Austen, Baldwin, and Bardugo.','Her favorite authors are: Austen, Baldwin, and Bardugo.','She likes: Austen, Baldwin, and Bardugo.','Her favorite authors include: Austen, Baldwin, and Bardugo.','A colon must come after an independent clause, never directly after a verb.'],
+['grammar','Which punctuation mark should NEVER be used just for dramatic effect?','Ellipses','Em dash','Semicolon','Hyphen','Ellipses only show that part of a quote was cut.'],
+['grammar','Which mark joins two words that together describe a noun (e.g., self-effacing)?','Hyphen','Em dash','Colon','Ellipses','The hyphen is the smallest dash and joins compound modifiers.'],
+['grammar','Which mark works as an "aside" and can often replace parentheses?','Em dash','Hyphen','Semicolon','Colon','The em dash adds relevant side information.'],
+['grammar','Which sentence has correct parallel structure?','The witch likes cackling, plotting, and sabotaging.','The witch likes to cackle, plotting, and is a saboteur.','The witch likes cackling, to plot, and sabotage.','The witch is a cackler, plotting, and to sabotage.','All three items share the same -ing (gerund) form.'],
+['grammar','Use THAT (not which) for a relative clause when…','removing the clause would change which thing you mean','the clause only adds extra description','the clause is set off by commas','the clause describes a person','"That" introduces restrictive (essential) clauses with no commas.'],
+['grammar','Which sentence correctly uses WHICH?','The book in the glass case, which I found in a used bookstore, is worth millions.','The book which is in the library is the one I want.','I have read every book which is in the library.','The book, that I found, is worth millions.','"Which" adds nonessential info and is set off with commas.'],
+['grammar','"Zeus, a Greek god, lives on Mount Olympus." The phrase "a Greek god" is a(n)…','appositive phrase','participial phrase','dangling modifier','relative clause beginning with that','An appositive renames what or who the noun is, with commas on both sides.'],
+['grammar','"Shaking from nerves, he walked the plank." "Shaking from nerves" is a(n)…','participial phrase','appositive phrase','independent clause','prepositional phrase only','Participial phrases describe what the subject is doing.'],
+['grammar','What is wrong with: "Enjoying a cocktail and chatting with the bartender, the evening passes slowly"?','Dangling participle: it sounds like the evening is drinking','Missing Oxford comma','It needs a semicolon','Faulty parallel structure','The word right after the comma must be the one doing the action.'],
+['grammar','Which sentence fixes the dangling modifier?','A talented visionary, Jane Austen wrote extraordinary books.','A talented visionary, the books Jane Austen wrote were extraordinary.','A talented visionary, extraordinary books were written by Jane Austen.','A talented visionary, Austen\'s books were extraordinary.','Jane Austen (the visionary) must come right after the phrase.'],
+['grammar','Following Strunk & White, the possessive of "Charles" is…','Charles\'s','Charles\'','Charle\'s','Charles','Add \'s to singular nouns whatever the final consonant (exceptions: ancient names like Moses\', and Jesus\').'],
+['grammar','Choose the correct sentence.','It\'s a wise dog that scratches its own fleas.','Its a wise dog that scratches it\'s own fleas.','It\'s a wise dog that scratches it\'s own fleas.','Its a wise dog that scratches its own fleas.','It\'s = it is. Its = possessive (no apostrophe).'],
+['grammar','Which possessive pronoun is written correctly?','theirs','their\'s','her\'s','your\'s','hers, its, theirs, yours, and ours never take apostrophes.'],
+['grammar','A complex sentence contains…','one independent clause and at least one dependent clause','two independent clauses joined by a semicolon','only dependent clauses','a list of three parallel items','Dependent clauses start with words like because, although, when.'],
+['grammar','Where do commas and periods go with quotation marks (American style)?','Inside the quotation marks, unless the sentence ends with a citation','Always outside','Outside for poems, inside for prose','It does not matter','American standard style puts them inside.'],
+['grammar','How should the title of a short story or poem be written?','In quotation marks','In italics','Underlined','In all caps','Smaller works go in quotes; novels and plays are italicized.'],
+['grammar','Which is part of "SAD" (Seek And Destroy) in formal essays?','Contractions and "you/we"','Semicolons','Present tense','Topic sentences','SAD: you/us/we, contractions, hyperbolic emphasizers (very, extremely), and "get."'],
+['grammar','When writing about events in a novel or play, use…','present tense','past tense','future tense','whatever tense the author used','Present tense for the work\'s events; past tense for historical context.'],
+
+['poetry','The speaker of a poem is…','the voice narrating the poem, not always the poet','always the poet','the person the poem is addressed to','the reader','Never confuse the speaker with the author.'],
+['poetry','A "volta" is another word for…','a shift, or turn, in thought','a four-line stanza','a pattern of stressed syllables','a repeated line','The volta is the turn of thought or argument.'],
+['poetry','A tercet is a stanza of…','three lines','two lines','four lines','fourteen lines','Couplet = 2, tercet = 3, quatrain = 4.'],
+['poetry','Meter is…','a pattern of unstressed and stressed syllables','the number of stanzas','the rhyme scheme','the speaker\'s tone','Meter = the rhythmic pattern of stresses.'],
+['poetry','Mood is…','the feeling the reader experiences as a result of tone','the speaker\'s attitude','the poet\'s emotion','the setting of the poem','Tone = the writer\'s or speaker\'s attitude; mood = the reader\'s feeling.'],
+['poetry','"Among the thrum I hear the sun" repeats vowel sounds. This is…','assonance','consonance','alliteration','onomatopoeia','Assonance = repeated vowel sounds.'],
+['poetry','"I heard the hero humming" is an example of…','alliteration','assonance','consonance','meter','Alliteration = the same first sound.'],
+['poetry','"A reminder of her reverence forever" repeats consonant sounds. This is…','consonance','assonance','alliteration','hyperbole','Consonance = repeated consonant sounds.'],
+['poetry','Which is a metaphor, not just a description?','The test was a beast.','The test was difficult.','The test marks her success in life.','The test was long and hard.','A metaphor is a comparison; "difficult" is just a description.'],
+['poetry','A metaphor that continues beyond a few lines is a(n)…','extended metaphor','descriptive metaphor','simile','symbol','Like "How to Be a Dog" or "The Card Tables."'],
+['poetry','A thematic statement answers which question?','What does the work say about [theme]?','What literary devices are used?','What happens in the plot?','Who is the author?','It is your interpretation of a theme, not the whole thesis.'],
+['poetry','Which is a signal of a shift?','A contrasting transition word like "but" or "however"','The title of the poem','The poet\'s name','A rhyme','Shifts are signaled by transitions, punctuation, syntax, or structure.'],
+['poetry','A contrast in a text mainly…','shows values in tension or debate','summarizes the plot','identifies the speaker','sets the meter','Contrast shows tension, emphasizes ideas, and prompts reflection.'],
+
+['short','Narrative distance is…','how close the narrator is to the characters, setting, and events','the number of narrators','how long the story is','the time between publication and reading','Closeness by location, time, relationship, or emotional stake.'],
+['short','An unreliable narrator…','has limited information, is biased, or deliberately deceives','always tells the story in third person','is the author','is the antagonist','Examples from class: Harry Potter (bias), Lolita (deception).'],
+['short','A character\'s thoughts shown as a continuous, flowing monologue is called…','Stream of consciousness','Third-person omniscient','Epistolary narration','Frame narrative','Examples: Woolf, Faulkner, Joyce, Kerouac.'],
+['short','Indirect characterization reveals character through…','dialogue, actions, and what others think of them','the narrator stating their traits','the title of the story','the author\'s biography','Direct = the narrator describes; indirect = shown.'],
+['short','"Action is character" was said by…','F. Scott Fitzgerald','Kate Chopin','Ernest Hemingway','Kurt Vonnegut','Quoted in the characterization lecture.'],
+['short','The protagonist is…','the person the story is about','always the hero','the villain','the narrator','Not to be confused with a hero (Achilles vs. Hektor).'],
+['short','Agency is…','the power or control a character has over their story','the narrator\'s point of view','the setting\'s mood','the antagonist\'s motive','Example from class: Sansa vs. Arya.'],
+['short','A symbol is usually…','a concrete object that stands for an abstract idea','a comparison using "like" or "as"','a deliberate exaggeration','a reference to a famous work','Symbols can also be characters or settings.'],
+['short','In the common symbols chart, early morning usually represents…','rebirth and turning points','death','wisdom','deception','Evening = old age or death; midnight = the end of a cycle.'],
+['short','Which is an effective thematic statement?','Excessive ambition can bring about a person\'s downfall.','The complexities of ambition.','Ambition.','The story is about ambition.','A thematic statement is a full claim about human nature, not one word.'],
+['short','A thesis differs from a thematic statement because a thesis…','directly answers a prompt and names elements plus an interpretation','is a single word','never mentions the author','is always one short phrase','Thesis = author + elements + thematic statement.'],
+
+['didls','In DIDLS, the second "D" stands for…','Details','Diction','Dialogue','Description','Diction, Imagery, Details, Language, Syntax.'],
+['didls','Diction is…','the writer\'s word choice, never a whole sentence','how sentences are arranged','facts included or omitted','sensory descriptions','Look at specific words or short phrases with strong connotation.'],
+['didls','Euphonious diction is…','pleasant-sounding','harsh-sounding','slang-filled','old-fashioned','Its opposite is cacophonous.'],
+['didls','High or formal diction is free of…','slang, idioms, and contractions','polysyllabic words','elegant word choice','complex syntax','Mr. Darcy\'s speech vs. Mrs. Bennet\'s.'],
+['didls','Olfactory imagery appeals to…','smell','taste','touch','hearing','Gustatory = taste; tactile = touch; auditory = hearing.'],
+['didls','Details (in DIDLS) are…','facts included OR omitted by the writer','the writer\'s word choices','figures of speech','the sentence lengths','What is left out matters too.'],
+['didls','Syntax is…','how a sentence is arranged in order, grammar, and punctuation','the writer\'s word choice','sensory language','a sentence\'s literal meaning','Think sentence length, function, and position of words.'],
+['didls','A telegraphic sentence is…','shorter than 5 words','about 18 words','more than 30 words','a question','Short ≈ 5, medium ≈ 18, long > 30.'],
+['didls','An imperative sentence…','gives a command','asks a question','makes a statement','makes an exclamation','Declarative, imperative, interrogative, exclamatory.'],
+['didls','"Check out my new wheels!" (meaning a car) is…','synecdoche','metonymy','hyperbole','allusion','A part (wheels) represents the whole (the car).'],
+['didls','"Uncle Sam wants you!" (meaning the U.S. government) is…','metonymy','synecdoche','personification','conceit','Metonymy uses something closely associated with the thing.'],
+['didls','A conceit is…','an extended metaphor comparing two unlike things with powerful effect','a reference to history','a deliberate exaggeration','a part representing the whole','A conceit is an elaborate, extended comparison.'],
+['didls','A traffic cop getting a parking ticket is…','situational irony','dramatic irony','verbal irony','paradox','Events turn out opposite to what was expected.'],
+['didls','When the audience knows something a character doesn\'t, it\'s…','dramatic irony','verbal irony','situational irony','an allusion','Dramatic irony always creates suspense and tension.'],
+['didls','A UNC fan saying "Duke is the best team ever" is…','verbal irony','dramatic irony','situational irony','hyperbole','The words say the opposite of what\'s meant.'],
+['didls','An allusion is…','a reference to well-known art, history, or tradition','an exaggeration','a comparison using like/as','giving objects human traits','Direct or indirect references.'],
+['didls','Figurative language means…','implied meaning; the reader does the work','words function exactly as defined','formal diction','long sentences','Literal = exact meaning; figurative = implied.'],
+
+['pp','Pride and Prejudice\'s original working title was…','First Impressions','Sense and Sensibility','Elizabeth','The Bennets','The title change highlights both leads\' flaws.'],
+['pp','According to the setting lecture, a story has three contexts. They are when it was…','written, set, and read','planned, drafted, and published','set, filmed, and adapted','born, written, and reviewed','Interpret using the context of the story\'s setting.'],
+['pp','Atmosphere is…','how the author describes the setting','the reader\'s mood','the time period','the speaker\'s attitude','Key term from the setting lecture.'],
+['pp','Wickham is Darcy\'s…','foil','mentor','flat character','tragic hero','A foil contrasts another character to highlight their traits.'],
+['pp','Mr. Collins is a good example of a…','flat character','dynamic character','foil to Elizabeth','protagonist','Not complex; driven by one motive.'],
+['pp','Lady Catherine accidentally ensuring Darcy and Elizabeth\'s union is…','dramatic irony','verbal irony','a paradox','hyperbole','Her attempt to stop the match brings it about.'],
+['pp','Darcy being misunderstood and later revealed as good fits which trope?','Villain to hero','Happily ever after only','Chosen one','Fish out of water','He was the hero all along, seen through a biased lens.'],
+['pp','The ideal essay introduction is about…','4 sentences: hook, context, thesis lead-in, thesis','1 sentence: the thesis','8–10 sentences','a summary of the whole plot','3–5 sentences; "the appetizer before the entrée."'],
+['pp','An intro that opens "Some might argue that…" uses which method?','The concession','The soft lead','A statistic','A quote','The soft lead opens with vivid feature-style detail instead.'],
+['pp','In TTEC–IQ, the "Q" stands for…','Quotes','Questions','Quatrains','Quality','Short quotes to memorize for FRQ 3.'],
+['pp','Layla and Majnun was written by…','Nizami, a Persian Sufi poet','Lady Murasaki Shikibu','Euripides','Sappho','1188; Majnun means "madman."'],
+['pp','The Tale of Genji is often called…','the first novel ever written','the first Greek tragedy','the first sonnet sequence','the first English novel','By Lady Murasaki Shikibu; motifs of windows, screens, and waka poems.'],
+['pp','Which adaptation is considered the most faithful, "perfect" version?','The 1995 BBC miniseries','The 1940 film','The 2005 film','The 2026 Netflix version','Dialogue taken directly from the novel.'],
+['pp','In Islamic literature (Layla and Majnun), gardens symbolize…','Paradise','death','temptation','war','Beauty strengthens faith; the lovers meet in a garden.'],
+
+['medea','The parados is…','the first ode sung by the chorus, right after the prologue','the final scene','the first stanza of an ode','a messenger\'s speech','It always follows the prologue.'],
+['medea','The strophe is…','the first stanza of an ode; the first half of the chorus\'s argument','the response that "turns back"','the final "after song"','the opening speech','The chorus moves right to left.'],
+['medea','The antistrophe…','responds to the strophe and complicates the issue, without the last word','opens the play','resolves the debate completely','is always omitted','"To turn back"; the chorus moves left to right.'],
+['medea','The epode is…','the "after song," delivered center stage and often omitted','the first ode','the prologue','a type of meter','The third and final section of an ode.'],
+['medea','In Greek tragedy, spoken lines are mostly in…','iambic meter','anapests','lyric meter only','prose','Choral songs = lyric meters; chanted parts = anapests.'],
+['medea','Hamartia literally means…','"missing the mark"','"insolence"','"backward + making known"','"around + falling down"','The tragic flaw or error.'],
+['medea','Hubris means…','"insolence," or excessive pride','reversal of fortune','recognition','purging of emotion','Overconfidence, often toward the gods.'],
+['medea','Peripeteia ("around + falling down") is the…','reversal of fortune','moment of recognition','tragic flaw','chorus\'s song','Anagnorisis is the recognition.'],
+['medea','Anagnorisis ("backward + making known") is the…','moment of recognition or discovery','reversal of fortune','final catastrophe','emotional cleansing','The character realizes the truth.'],
+['medea','Catharsis, according to Aristotle, is…','cleansing the heart through pity and terror','the tragic flaw','the hero\'s downfall','the chorus\'s commentary','Showing there can be nobility in suffering.'],
+['medea','Oikos means…','the family and household','the city-state','a choral ode','the tragic hero','Polis = the Athenian city-state.'],
+['medea','Which was FALSE about ancient Athens, per the lecture?','Children were considered precious and innocent','Divorce was easy for men','Marriage never required a woman\'s consent','Respectable women rarely walked around town','Infanticide was common; fathers could expose unwanted babies.'],
+['medea','Who promises Medea refuge?','Aegeus, king of Athens','Creon, king of Corinth','Jason','Helios','He swears an oath to shelter her in Athens.'],
+['medea','How does Medea kill the princess?','With a poisoned robe and crown delivered by her sons','With a sword','By drowning','With a poisoned cup of wine','Creon dies too, clinging to his daughter.'],
+['medea','Medea escapes at the end in…','the chariot of Helios, the sun god','a ship to Colchis','Aegeus\'s army','a disguise','Helios is her grandfather; she is not punished.'],
+['medea','New Criticism treats a text as…','autonomous and "closed": everything needed is in the text','a product of the author\'s biography','a reflection of universal myths','a tool for social change','It focuses on metaphor, irony, tension, and paradox.'],
+['medea','A paradox is…','a statement that seems contradictory but is both true and untrue','conflict that creates suspense','a recurring symbol','a comparison of unlike things','"All animals are equal, but…"'],
+['medea','Archetypal criticism argues meaning is shaped by…','cultural and psychological myths','the author\'s life only','grammar and syntax','the historical setting only','Recurring patterns: hero, trickster, the quest.'],
+['medea','Which archetype "protects secrets and wisdom until the hero proves worthy"?','Mentor','Seer','Trickster','Damsel','The seer sees the future; the trickster disrupts.'],
+['medea','Which archetype disrupts the hero\'s journey and makes things difficult?','Trickster','Mentor','Damsel','Seer','Medea is often read as a trickster.'],
+['medea','Gender/LGBTQ criticism grew out of…','Feminist theory','New Criticism','Archetypal criticism','Formalism','It argues gender categories are products of culture.'],
+['medea','For the Medea thesis, Ms. Black said NOT to choose Jason because…','he doesn\'t really struggle with his choice','he isn\'t in the play enough','he has no dialogue','he is the chorus leader','Choose a character with both internal and external struggle (Medea).'],
+];
+
+/* ---------- quiz engine ---------- */
+const KEY='aplit-final-stats';
+let stats=JSON.parse(localStorage.getItem(KEY)||'{"right":0,"total":0}');
+let round=[],idx=0,rRight=0;
+function saveStats(){localStorage.setItem(KEY,JSON.stringify(stats));renderStats()}
+function renderStats(){
+  document.getElementById('sAll').textContent=stats.total?Math.round(100*stats.right/stats.total)+'%':'—';
+  document.getElementById('sAns').textContent=stats.total;
+  document.getElementById('sRound').textContent=round.length?`${rRight}/${idx+(answered?1:0)}`:'—';
+}
+let answered=false;
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function start(){
+  const t=document.getElementById('topic').value;
+  const pool=BANK.filter(q=>t==='all'||q[0]===t);
+  round=shuffle(pool).slice(0,20);idx=0;rRight=0;answered=false;show();
+}
+function show(){
+  const area=document.getElementById('quizArea');
+  if(idx>=round.length){
+    area.innerHTML=`<div class="qbox"><div class="qtext">Round done: ${rRight}/${round.length} (${Math.round(100*rRight/round.length)}%)</div><button class="btn" onclick="start()">Another round</button></div>`;
+    renderStats();return;
+  }
+  answered=false;
+  const q=round[idx];
+  const opts=shuffle([q[2],q[3],q[4],q[5]]);
+  area.innerHTML=`<div class="qbox"><div class="qmeta"><span>Question ${idx+1} of ${round.length}</span><span>${q[0]}</span></div><div class="qtext"></div><div id="opts"></div><div class="explain" id="exp"></div><div style="margin-top:12px;display:none" id="nextWrap"><button class="btn" id="nextBtn">Next →</button></div></div>`;
+  area.querySelector('.qtext').textContent=q[1];
+  const box=document.getElementById('opts');
+  opts.forEach(o=>{const b=document.createElement('button');b.className='opt';b.textContent=o;b.onclick=()=>pick(b,o,q);box.appendChild(b)});
+  renderStats();
+}
+function pick(btn,o,q){
+  if(answered)return;answered=true;
+  const ok=o===q[2];
+  document.querySelectorAll('#opts .opt').forEach(b=>{b.disabled=true;if(b.textContent===q[2])b.classList.add('correct')});
+  if(!ok)btn.classList.add('incorrect');
+  stats.total++;if(ok){stats.right++;rRight++}
+  document.getElementById('exp').innerHTML=(ok?'<b class="right">Correct.</b> ':'<b class="wrong">Not quite.</b> ')+q[6];
+  document.getElementById('nextWrap').style.display='block';
+  document.getElementById('nextBtn').onclick=()=>{idx++;show()};
+  saveStats();
+}
+document.getElementById('startBtn').onclick=start;
+document.getElementById('resetBtn').onclick=()=>{if(confirm('Reset all-time quiz stats?')){stats={right:0,total:0};saveStats()}};
+renderStats();
+</script>
+</body>
+</html>
