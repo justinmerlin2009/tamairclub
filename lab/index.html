@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>TamAir Lab · Sign in</title>
 <meta name="description" content="TamAir Lab: a free, hands-on aerospace course built around a real 3D-printed drone. Create an account to save your progress.">
-<link rel="icon" type="image/png" href="../images/logo.png">
+<link rel="icon" type="image/png" href="lab-icon.png">
 <link rel="stylesheet" href="lessons/vendor/fonts/fonts.css">
 <script src="firebase-config.js"></script>
 <script src="cloud.js"></script>
@@ -19,6 +19,7 @@ h1{font-size:clamp(32px,5vw,48px);margin:6px 0 10px}h2{font-size:25px;margin:0 0
 a{color:var(--acc)}
 .wrap{max-width:1000px;margin:0 auto;padding:0 18px}
 header{background:var(--head);color:#fff;padding:20px 0 34px}
+.brand{display:flex;align-items:center;gap:14px}.brand img{width:clamp(60px,8vw,84px);height:auto;flex:none}
 header a{color:#fff}header p{max-width:60ch;margin:0}
 .bar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:22px}
 main.wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:44px;padding-top:34px;padding-bottom:60px}
@@ -42,7 +43,7 @@ details{border-top:1px solid var(--line);padding:12px 0}summary{cursor:pointer;f
 <body>
 <header><div class="wrap">
 <div class="bar"><a href="../index.html">← TAM AIR Club</a><button type="button" class="ghost" id="theme">Dark mode</button></div>
-<h1>TamAir Lab</h1>
+<h1 class="brand"><img src="lab-icon.png" alt="" width="84" height="84">TamAir Lab</h1>
 <p>Learn aerospace engineering with a real 3D-printed drone. 16 interactive lessons, from vectors to a full mission simulator. Free.</p>
 </div></header>
 <main class="wrap">
@@ -53,14 +54,14 @@ details{border-top:1px solid var(--line);padding:12px 0}summary{cursor:pointer;f
 <form id="f">
 <h2 id="title">Sign in</h2>
 <button type="button" class="ghost google" id="google"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg> Continue with Google</button>
-<p class="or">or use a username</p>
-<label for="user">Username</label>
-<input id="user" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="20">
-<p class="hint" data-new>3 to 20 letters, numbers, dots, dashes or underscores. Please don't use your full name.</p>
+<p class="or">or use an email or username</p>
+<label for="user">Email or username</label>
+<input id="user" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required maxlength="254">
+<p class="hint" data-new>Any email address works, and lets you reset a forgotten password. We'll send one message to confirm it. Or make up a username (3 to 20 letters, numbers, dots, dashes or underscores), but don't use your full name.</p>
 <label for="pw">Password</label>
 <input id="pw" name="password" type="password" autocomplete="current-password" required>
 <div data-new>
-<p class="hint">At least 8 characters. Don't reuse one from another site. Write it down: we have no email to send a reset to.</p>
+<p class="hint">At least 8 characters. Don't reuse one from another site. If you use a username, write it down: we have no email to send a reset to.</p>
 <label for="pw2">Password again</label>
 <input id="pw2" type="password" autocomplete="new-password">
 <label class="check"><input type="checkbox" id="age"> I am 13 or older.</label>
@@ -68,7 +69,7 @@ details{border-top:1px solid var(--line);padding:12px 0}summary{cursor:pointer;f
 <button class="go" id="go">Sign in</button>
 <p class="msg" id="msg" role="status" aria-live="polite"></p>
 <p class="switch"><span id="swText">New here?</span> <button type="button" class="link" id="sw">Create a free account</button></p>
-<p class="hint" data-old>Forgot your password? Contact the club through the <a href="../about.html">About Us</a> page with your username.</p>
+<p class="hint" data-old><button type="button" class="link" id="forgot" style="font-size:inherit">Forgot your password?</button></p>
 </form>
 </section>
 
@@ -94,7 +95,7 @@ details{border-top:1px solid var(--line);padding:12px 0}summary{cursor:pointer;f
 <h2>What you get</h2>
 <ul><li>A reference page and 15 lessons, about 2 hours each</li><li>Simulations, quizzes and Python that runs in the page</li><li>A glossary with real photos</li><li>Progress that follows you to any computer</li></ul>
 <h2>Your privacy</h2>
-<ul><li>We save your lab answers and your progress. With a username, we don't ask for your name or email. With Google, we also get the name, email and profile picture link on your Google account.</li><li>Google Firebase stores the accounts and handles passwords. Like most services, it logs technical data such as IP addresses.</li><li>Other learners can't see your work. The club's site administrator can, for support.</li><li>No ads, and we never sell data.</li><li>You can delete your account and work at any time on this page.</li></ul>
+<ul><li>We save your lab answers and your progress. With a username, we don't ask for your name or email. If you sign up with an email, we save it and use it only for your account. With Google, we also get the name, email and profile picture link on your Google account.</li><li>Google Firebase stores the accounts and handles passwords. Like most services, it logs technical data such as IP addresses.</li><li>Other learners can't see your work. The club's site administrator can, for support.</li><li>No ads, and we never sell data.</li><li>You can delete your account and work at any time on this page.</li></ul>
 </aside>
 </main>
 <script>
@@ -106,9 +107,10 @@ $('theme').onclick=()=>theme(root.dataset.theme==='dark'?'light':'dark');
 /* only ever continue to a page inside the lab */
 const want=new URLSearchParams(location.search).get('next')||'';
 const next=/^(lessons\/)?[A-Za-z0-9_]+\.html(#[\w-]*)?$/.test(want)&&!/^index\.html/.test(want)?want:'';
-const ERR={'auth/email-already-in-use':'That username is taken. Try another one.','auth/invalid-credential':'Wrong username or password.','auth/wrong-password':'Wrong username or password.','auth/user-not-found':'Wrong username or password.','auth/too-many-requests':'Too many tries. Wait a few minutes and try again.','auth/weak-password':'Choose a stronger password (at least 8 characters).','auth/password-does-not-meet-requirements':'Choose a stronger password (at least 8 characters).','auth/network-request-failed':'No connection. Check your internet and try again.','auth/user-disabled':'This account is turned off. Contact the club.','lab/not-configured':'Accounts are not open yet. Please check back soon.','lab/cancelled':'Sign-in cancelled.','lab/age':'You need to be 13 or older to have an account.','auth/popup-closed-by-user':'The Google window was closed before you finished.','auth/cancelled-popup-request':'Sign-in cancelled.','auth/popup-blocked':'Your browser blocked the Google window. Allow pop-ups for this site and try again.','auth/user-mismatch':'That is a different Google account.'};
+const ERR={'auth/email-already-in-use':'That email or username already has an account. Sign in instead, or choose a different username.','auth/invalid-email':"That email address doesn't look right.",'auth/account-exists-with-different-credential':'That email already has an account with a password. Sign in with the password instead.','auth/invalid-credential':'Wrong email, username or password.','auth/wrong-password':'Wrong email, username or password.','auth/user-not-found':'Wrong email, username or password.','auth/too-many-requests':'Too many tries. Wait a few minutes and try again.','auth/weak-password':'Choose a stronger password (at least 8 characters).','auth/password-does-not-meet-requirements':'Choose a stronger password (at least 8 characters).','auth/network-request-failed':'No connection. Check your internet and try again.','auth/user-disabled':'This account is turned off. Contact the club.','lab/not-configured':'Accounts are not open yet. Please check back soon.','lab/cancelled':'Sign-in cancelled.','lab/age':'You need to be 13 or older to have an account.','auth/popup-closed-by-user':'The Google window was closed before you finished.','auth/cancelled-popup-request':'Sign-in cancelled.','auth/popup-blocked':'Your browser blocked the Google window. Allow pop-ups for this site and try again.','auth/user-mismatch':'That is a different Google account.'};
 const say=(el,t,bad)=>{el.textContent=t;el.classList.toggle('bad',!!bad)};
 const why=e=>{console.warn(e);return ERR[e&&e.code]||'Something went wrong. Check your internet connection and try again.'};
+const EMAIL=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 let isNew=false;
 function mode(n){isNew=n;document.querySelectorAll('[data-new]').forEach(x=>x.hidden=!n);document.querySelectorAll('[data-old]').forEach(x=>x.hidden=n);
  $('title').textContent=$('go').textContent=n?'Create your account':'Sign in';$('pw').autocomplete=n?'new-password':'current-password';$('pw2').required=n;
@@ -117,9 +119,14 @@ $('sw').onclick=()=>mode(!isNew);
 async function view(){const o=L.owner();$('loading').hidden=true;$('forms').hidden=!!o;$('account').hidden=!o;if(o){$('who').textContent=o.name;$('cpu').value=o.name;const p=await L.usesPassword();$('cpBox').hidden=$('dpBox').hidden=!p}}
 async function busy(btn,el,text,fn){btn.disabled=true;say(el,text);try{await fn()}catch(e){say(el,why(e),true)}btn.disabled=false}
 $('f').onsubmit=e=>{e.preventDefault();const u=$('user').value.trim(),p=$('pw').value,m=$('msg');
- if(!/^[a-z0-9][a-z0-9._-]{1,18}[a-z0-9]$/i.test(u)||u.includes('..'))return say(m,'Usernames are 3 to 20 letters, numbers, dots, dashes or underscores, and start and end with a letter or number.',true);
+ if(u.includes('@')){if(!EMAIL.test(u))return say(m,"That email address doesn't look right.",true)}
+ else if(!/^[a-z0-9][a-z0-9._-]{1,18}[a-z0-9]$/i.test(u)||u.includes('..'))return say(m,'Usernames are 3 to 20 letters, numbers, dots, dashes or underscores, and start and end with a letter or number.',true);
  if(isNew){if(p.length<8)return say(m,'Use at least 8 characters for your password.',true);if(p!==$('pw2').value)return say(m,"The two passwords don't match.",true);if(!$('age').checked)return say(m,'You need to be 13 or older to create an account.',true)}
  busy($('go'),m,isNew?'Creating your account…':'Signing in…',async()=>{await(isNew?L.signUp(u,p):L.signIn(u,p));location.href=next||'Dashboard.html'})};
+$('forgot').onclick=()=>{const u=$('user').value.trim(),m=$('msg');
+ if(!u)return say(m,'Type your email or username above first, then press this again.',true);
+ if(!EMAIL.test(u))return say(m,'Username accounts have no email for a reset. Contact the club through the About Us page and give your username.',true);
+ busy($('forgot'),m,'Sending…',async()=>{await L.sendReset(u);say(m,'If that email has an account with a password, a reset link is on its way. Check your spam folder too.')})};
 $('google').onclick=()=>busy($('google'),$('msg'),'Finish signing in in the Google window…',async()=>{await L.google();location.href=next||'Dashboard.html'});
 $('out').onclick=()=>busy($('out'),$('amsg'),'Saving and signing out…',async()=>{const ok=await L.signOut();say($('amsg'),'');if(ok){$('f').reset();mode(false);view()}});
 $('cp').onsubmit=e=>{e.preventDefault();busy(e.submitter,$('amsg'),'Changing…',async()=>{await L.changePassword($('cp1').value,$('cp2').value);e.target.reset();say($('amsg'),'Password changed.')})};

@@ -2,7 +2,7 @@
    Loaded first in <head> on every public lab page. The lessons keep using localStorage exactly as they do
    locally; this file copies those "tamair-*" entries to and from Firestore at users/<uid>/data/<key>.
    Merging is three-way (last synced copy, this browser, account), so two devices don't erase each other.
-   People sign in with Google or with a username and password. Firebase Authentication handles both. */
+   People sign in with Google, or with an email or username and a password. Firebase Authentication handles both. */
 (function () {
   "use strict";
   const SDK = "https://www.gstatic.com/firebasejs/13.5.1/";
@@ -95,7 +95,7 @@
   const push = uid => exclusive(async () => { const fb = await firebase(), changed = []; for (const k of keysNow()) if (dirty(k) && await syncKey(fb, uid, k)) changed.push(k); return changed; });
 
   /* ---------- API used by the sign-in page ---------- */
-  const mail = name => name.toLowerCase() + MAIL;
+  const mail = name => name.includes("@") ? name.toLowerCase() : name.toLowerCase() + MAIL;   // plain usernames get an internal address
   const hasPassword = u => u.providerData.some(p => p.providerId === "password");
   const nameOf = u => hasPassword(u) ? u.email.split("@")[0] : (u.displayName || u.email || "learner").split(/[ @]/)[0];
   async function enter(user) {
@@ -117,7 +117,15 @@
   window.LabCloud = {
     owner, KEY_RE, merge, put,
     async current() { const fb = await firebase(); return fb.auth.currentUser; },
-    async signUp(name, pw) { const fb = await firebase(); await enter((await fb.U.createUserWithEmailAndPassword(fb.auth, mail(name), pw)).user); },
+    async signUp(name, pw) {
+      const fb = await firebase(), user = (await fb.U.createUserWithEmailAndPassword(fb.auth, mail(name), pw)).user;
+      if (name.includes("@")) fb.U.sendEmailVerification(user).catch(e => console.warn("confirmation email not sent", e));
+      await enter(user);
+    },
+    async sendReset(email) {
+      const fb = await firebase();
+      try { await fb.U.sendPasswordResetEmail(fb.auth, mail(email)); } catch (e) { if (e.code !== "auth/user-not-found") throw e; }   // never reveal who has an account
+    },
     async signIn(name, pw) { const fb = await firebase(); await enter((await fb.U.signInWithEmailAndPassword(fb.auth, mail(name), pw)).user); },
     async google() {
       const fb = await firebase(), provider = new fb.U.GoogleAuthProvider(); provider.setCustomParameters({ prompt: "select_account" });
