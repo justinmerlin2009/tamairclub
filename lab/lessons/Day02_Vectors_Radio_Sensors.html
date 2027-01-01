@@ -1,0 +1,1248 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="../../images/logo.png">
+<script src="../firebase-config.js"></script>
+<script src="../cloud.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 2 · Vectors, your radio and your sensors</title>
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="lab.css">
+<style>
+/* Day 2 lesson-specific styles */
+svg.drag{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+svg.drag:active{cursor:grabbing}
+.fig .ink{stroke:var(--ink)} .fig .acc{stroke:var(--acc)} .fig .mut{stroke:var(--mut)} .fig .ln{stroke:var(--line)}
+.fig .fink{fill:var(--ink)} .fig .facc{fill:var(--acc)} .fig .fmut{fill:var(--mut)} .fig .fcard{fill:var(--card)} .fig .fsoft{fill:var(--soft)} .fig .facc2{fill:var(--acc2)}
+.fig text.small{font-size:11px;fill:var(--mut)}
+.fig text.b{font-weight:700}
+.hero .heroviz svg text{font:12.5px Inter,sans-serif;fill:var(--ink)}
+.hero .heroviz figcaption{font-size:12.5px;color:var(--mut);margin-top:6px}
+.btnrow{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.btnrow button{font-size:14px;padding:8px 12px}
+.btnrow button[aria-pressed=true]{background:var(--acc);color:var(--onacc)}
+.btnrow button[aria-pressed=false]{background:transparent;color:var(--acc);border:1px solid var(--acc)}
+.mono{font-family:"SF Mono",Menlo,Consolas,monospace;font-size:14px}
+.chan{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr) minmax(0,8.5em);gap:6px 10px;align-items:center;font-size:14px;margin:4px 0}
+.chan .trk{height:14px;background:var(--soft);border:1px solid var(--line);border-radius:7px;position:relative;overflow:hidden}
+.chan .trk i{position:absolute;top:0;bottom:0;left:0;background:var(--acc);border-radius:7px 0 0 7px}
+.chan .trk b{position:absolute;top:-2px;bottom:-2px;left:50%;width:1px;background:var(--mut)}
+.chan output{font-family:"SF Mono",Menlo,monospace;font-size:13px;color:var(--acc);text-align:right}
+.mx{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-family:"SF Mono",Menlo,monospace;font-size:14px;margin:8px 0}
+.mx table{width:auto;border-left:2px solid var(--ink);border-right:2px solid var(--ink);border-radius:4px}
+.mx td{border:0;padding:3px 9px;text-align:right}
+.mx .lbl{font-family:Inter,sans-serif;font-size:12.5px;color:var(--mut);text-align:left}
+pre.code{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:13.5px;line-height:1.5}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:14px}
+.fact{font-size:14px;color:var(--mut)}
+.goingfurther{border-left:3px dashed var(--acc);padding:4px 14px;margin:14px 0}
+.goingfurther::before{content:"Going further (optional)";display:block;font-weight:700;color:var(--acc);font-size:14px;margin-bottom:4px}
+.preview{border-left:3px dashed var(--mut);padding:4px 14px;margin:14px 0}
+.preview::before{content:"Preview, optional";display:block;font-weight:700;color:var(--mut);font-size:14px;margin-bottom:4px}
+.big{font-size:18px}
+.va{position:relative;display:inline-block;font-style:italic;padding-top:.15em}
+.va::before{content:"\2192";position:absolute;left:50%;transform:translateX(-50%);top:-.42em;font-size:.72em;font-style:normal;line-height:1}
+table.cmp{font-size:14px;margin:6px 0}
+table.cmp th{font-size:12.5px}
+table.cmp td:first-child{font-weight:600;white-space:normal;min-width:7.5em}
+.cmpcard{margin-top:14px}
+.cmpcard>h4:first-child{margin-top:0}
+</style>
+</head>
+<body data-day="2">
+
+<!-- shared arrowhead markers (kept outside the screens so they are never hidden) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <marker id="d2ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--ink)"/></marker>
+    <marker id="d2acc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--acc)"/></marker>
+    <marker id="d2mut" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--mut)"/></marker>
+  </defs>
+</svg>
+
+<header class="lesson-head"><div class="hero">
+  <div>
+    <div id="coursepath"></div>
+    <span class="tag">TamAir Research Lab · Day 2 of 14</span>
+    <h1>Vectors, your radio and your sensors</h1>
+    <p>Your on-screen display can say you are doing 20 m/s over the ground while the wing feels only 15. Today you see the numbers your radio link really sends, how the mixer turns them into servo commands, and how each sensor on your flight controller turns physics into a number. The vectors from Day 0 explain the rest.</p>
+    <div class="plan"><span>10 min · last time + the question</span><span>15 min · radio link &amp; failsafe</span><span>15 min · matrices &amp; mixing</span><span>35 min · sensors</span><span>15 min · wind triangle lab</span><span>10 min · example &amp; calculus</span><span>10 min · code</span><span>10 min · quiz</span><span>10 min · exercise</span></div>
+  </div>
+  <figure class="heroviz">
+    <svg id="hero" class="drag" viewBox="0 0 460 290" role="img" aria-label="Wind triangle: drag the tip of the wind arrow and watch ground speed change while airspeed stays the same"></svg>
+    <figcaption>Drag the round handle. The air-relative arrow stays 15 m/s; the ground arrow is their vector sum.</figcaption>
+  </figure>
+</div></header>
+
+<main class="wrap">
+
+<!-- ===================================================== 1 -->
+<section class="step" id="question" data-title="The question">
+  <h2>1 · Fast over the ground, slow through the air?</h2>
+  <p class="focus">Focus: the wing feels the air, not the ground. Today you meet the parts that tell the flight controller what the air, the sticks and the plane are doing.</p>
+  <p class="vars"><b>Today:</b> your radio link, the mixer and the sensors on your flight controller. <b>About 2 hours</b> (fine to split across two days). <b>By the end you can</b> explain what each sensor really measures and use the wind triangle to find ground speed, drift and crab.</p>
+  <div class="card">
+    <h3>Last time → today</h3>
+    <p><a href="Day01_Stick_to_Force.html">Day 1</a>: you followed one stick movement through the chain transmitter → receiver → flight controller → servo → elevator → tail force. The servo pulse is 1500 µs at center, and the tail's push grows with dynamic pressure \(q = \tfrac12\rho V^2\).</p>
+    <div class="checkq" data-answer="c"><p class="qq">Warm-up 1 (Day 1): a servo receives a 1500 µs pulse. Where does it point?</p>
+      <div class="opts"><label><input type="radio" name="d2w1" value="a"> Full one way</label><label><input type="radio" name="d2w1" value="b"> Full the other way</label><label><input type="radio" name="d2w1" value="c"> Center</label><label><input type="radio" name="d2w1" value="d"> It depends on how often the pulse repeats</label></div>
+      <div class="why">1500 µs is the middle of the 1000–2000 µs range, so the servo centers. The information is in the pulse's <i>width</i>, not in how often it repeats. Today you'll see these same numbers coming out of your sticks.</div></div>
+    <div class="checkq" data-answer="b"><p class="qq">Warm-up 2 (Day 1): your airspeed doubles from 10 to 20 m/s. Dynamic pressure \(q = \tfrac12\rho V^2\) becomes…</p>
+      <div class="opts"><label><input type="radio" name="d2w2" value="a"> 2 times bigger</label><label><input type="radio" name="d2w2" value="b"> 4 times bigger</label><label><input type="radio" name="d2w2" value="c"> the same</label><label><input type="radio" name="d2w2" value="d"> half as big</label></div>
+      <div class="why">\(V\) is squared, so doubling it multiplies \(q\) by \(2^2 = 4\). Today a pitot tube measures exactly this \(q\), and you'll see why its \(V\) must be <b>airspeed</b>.</div></div>
+    <p><b>How today uses it:</b> the vectors of <a href="Day00_Vectors.html">Day 0</a> (components, atan2, tip-to-tail adding) go to work on the wind, the mixer becomes a <b>matrix</b>, and each sensor turns physics into a number.</p>
+  </div>
+  <div class="scroll"><svg class="fig" style="max-width:640px;min-width:560px" viewBox="0 0 640 110" role="img" aria-label="Today's plan: sticks and radio link, mixer matrix, sensors, wind triangle, simulator">
+    <g style="font-size:12.5px">
+      <rect x="4" y="30" width="112" height="48" rx="8" class="fsoft" style="stroke:var(--line)"/><text x="60" y="52" text-anchor="middle" class="fink b">Sticks + link</text><text x="60" y="68" text-anchor="middle" class="small">TX → RX</text>
+      <rect x="132" y="30" width="112" height="48" rx="8" class="fsoft" style="stroke:var(--line)"/><text x="188" y="52" text-anchor="middle" class="fink b">Mixer</text><text x="188" y="68" text-anchor="middle" class="small">a matrix</text>
+      <rect x="260" y="30" width="112" height="48" rx="8" class="facc2" style="stroke:var(--acc)"/><text x="316" y="52" text-anchor="middle" class="fink b">Sensors</text><text x="316" y="68" text-anchor="middle" class="small">IMU, baro, pitot…</text>
+      <rect x="388" y="30" width="112" height="48" rx="8" class="fsoft" style="stroke:var(--line)"/><text x="444" y="52" text-anchor="middle" class="fink b">Wind triangle</text><text x="444" y="68" text-anchor="middle" class="small">air vs ground</text>
+      <rect x="516" y="30" width="118" height="48" rx="8" class="fsoft" style="stroke:var(--line)"/><text x="575" y="52" text-anchor="middle" class="fink b">Simulator</text><text x="575" y="68" text-anchor="middle" class="small">step 1</text>
+      <g class="mut" stroke-width="1.6"><line x1="117" y1="54" x2="130" y2="54" marker-end="url(#d2mut)"/><line x1="245" y1="54" x2="258" y2="54" marker-end="url(#d2mut)"/><line x1="373" y1="54" x2="386" y2="54" marker-end="url(#d2mut)"/><line x1="501" y1="54" x2="514" y2="54" marker-end="url(#d2mut)"/></g>
+    </g>
+  </svg></div>
+  <p>On Flight 1 (May 4, 2025) the Lark failed to climb. The Learning Log records westerly gusts of 12–20 mph that day. That is a <b>fact about the wind</b>, not an explanation of the flight. To ask a good question about it you need to know what each sensor can and can't measure.</p>
+  <div class="predict">
+    <h4>Prediction 1 · headwind</h4>
+    <p>The Lark flies at an airspeed of 15 m/s straight into a steady 5 m/s headwind. What ground speed does a global navigation satellite system (GNSS) receiver, usually called a GPS module after the U.S. Global Positioning System, report?</p>
+    <div class="opts">
+      <label><input type="radio" name="d2p1" value="a"> 20 m/s</label>
+      <label><input type="radio" name="d2p1" value="b"> 15 m/s</label>
+      <label><input type="radio" name="d2p1" value="c"> 10 m/s</label>
+      <label><input type="radio" name="d2p1" value="d"> Can't tell without more data</label>
+    </div>
+    <button type="button" class="ghost" data-reveal="d2r1">Check</button>
+    <div class="reveal" id="d2r1"><b>10 m/s.</b> The plane moves 15 m/s forward <i>through</i> the air, and the whole block of air moves 5 m/s backward over the ground: 15 − 5 = 10 m/s. This is the wind triangle \(\vec V_g = \vec V_a + \vec V_w\) from <a href="Day00_Vectors.html">Day 0</a>, with all three arrows on one line. The wing still feels 15 m/s, so its lift is unchanged.</div>
+  </div>
+</section>
+
+
+<!-- ===================================================== 2 -->
+<section class="step" id="radio" data-title="Sticks → channels">
+  <h2>2 · Your transmitter: every stick becomes a number over time</h2>
+  <p class="focus">Focus: each stick axis becomes a channel number. Move the virtual sticks and watch the numbers and their history.</p>
+  <p>Your radio transmitter (TX), the RadioMaster in your hands (model <span class="unk">unknown</span>), is set up in <b>Mode 2</b>: throttle and yaw on the left stick, pitch and roll on the right. The throttle stick has no centering spring, so it can hold 60% for a whole climb; the other axes spring back to center. Each axis becomes a channel: about 1000 µs at one end, 1500 µs at center, 2000 µs at the other end (Day 1's pulse widths). In INAV, pushing the pitch stick forward gives a HIGH value <span class="ver">INAV docs</span>, so pulling back (nose up) gives a low one.</p>
+  <div class="lab">
+    <div>
+      <svg id="sticks" class="fig drag" viewBox="0 0 440 240" role="img" aria-label="Two virtual transmitter sticks in Mode 2. Left: throttle up and down, yaw left and right. Right: pitch and roll."></svg>
+      <p class="fact">Drag a stick. Let go: pitch, roll and yaw spring back; throttle stays.</p>
+    </div>
+    <div>
+      <div id="chans"></div>
+      <svg class="chart" id="chanplot"></svg>
+      <p class="fact">The channel order shown (roll, pitch, throttle, yaw) is a common one; yours is set by INAV's channel map in the Receiver tab. The Lark has no rudder, so the yaw channel arrives but no servo uses it unless a mixer rule does.</p>
+    </div>
+  </div>
+  <div class="two">
+    <div class="card">
+      <h4>Over the link: an 11-bit number</h4>
+      <p class="fact">The Crossfire serial protocol (CRSF) sends each channel as an 11-bit number (0–2047). INAV converts it with a straight line through two points: CRSF 172 ↔ 988 µs and 1811 ↔ 2012 µs <span class="ver">INAV source</span>. Check at center: \(172 + (1500-988)\times\frac{1811-172}{2012-988} = 172 + 512\times1.6006 = 991.5 \approx 992\). A new packet with all channels arrives about 50 or 150 times per second, depending on the link's mode <span class="unk">verify</span>, so the flight controller (FC) sees the stick as samples, not a smooth curve.</p>
+    </div>
+    <div class="card">
+      <h4>Options: how does the gimbal sense the stick?</h4>
+      <div class="scroll"><table class="cmp">
+        <thead><tr><th>Type</th><th>Pros</th><th>Cons</th></tr></thead>
+        <tbody>
+          <tr><td>Potentiometer (sliding contact on a resistive track)</td><td>Simple, cheap</td><td>The contact wears, so centering and smoothness degrade; jitter</td></tr>
+          <tr><td>Hall effect (a magnet moves past a Hall sensor)</td><td>No contact, so no wear; smooth</td><td>Costs more; still needs calibration</td></tr>
+        </tbody>
+      </table></div>
+      <p class="fact">Either way, an analog-to-digital converter (ADC) turns the sensor's voltage into the channel number. Which gimbals your radio has is <span class="unk">unknown</span>.</p>
+    </div>
+  </div>
+</section>
+
+
+<!-- ===================================================== 3 -->
+<section class="step" id="link" data-title="RC link & failsafe">
+  <h2>3 · The radio control link, the receiver, and failsafe</h2>
+  <p class="focus">Focus: the numbers travel TX → RC link → receiver → FC. If they stop, the FC waits a short guard time, then runs a preset failsafe procedure.</p>
+  <div class="photos">
+    <figure class="photo"><img src="img/photos/d01_rc_transmitter_taranis.jpg" alt="A silver handheld RC transmitter with two control sticks, several switches on top, a screen at the bottom and an antenna." loading="lazy">
+      <figcaption>A <b>radio transmitter (TX)</b>, same layout as your RadioMaster. Each stick sits on a gimbal that reads two axes. <span class="credit">"FrSky X9D Taranis plus 2.4 GHz handheld RC transmitter" by Lucasbosch, CC BY-SA 3.0, via Wikimedia Commons (resized).</span></figcaption></figure>
+    <figure class="photo"><img src="img/photos/d01_rc_receiver_and_servos.jpg" alt="A small Futaba RC receiver with a thin wire antenna, connected to a small blue servo and a larger black servo, beside a metal ruler." loading="lazy">
+      <figcaption>A <b>radio receiver (RX)</b> with two servos. This older type drives servos directly; yours passes CRSF data to the FC instead. <span class="credit">"Rc reciver" by Віктор Ходєєв, Public domain, via Wikimedia Commons (resized).</span></figcaption></figure>
+  </div>
+  <div class="scroll"><svg class="fig" style="min-width:560px" viewBox="0 0 640 200" role="img" aria-label="The radio control chain on top, and below it a failsafe timeline: link lost, a guard time of half a second, then the failsafe procedure">
+    <g style="font-size:12.5px">
+      <rect x="10" y="10" width="120" height="40" rx="8" class="fsoft" style="stroke:var(--line)"/><text x="70" y="35" text-anchor="middle" class="fink b">TX (sticks)</text>
+      <rect x="250" y="10" width="120" height="40" rx="8" class="fsoft" style="stroke:var(--line)"/><text x="310" y="35" text-anchor="middle" class="fink b">RX (receiver)</text>
+      <rect x="490" y="10" width="140" height="40" rx="8" class="fsoft" style="stroke:var(--line)"/><text x="560" y="35" text-anchor="middle" class="fink b">FC (runs INAV)</text>
+      <line x1="132" y1="30" x2="246" y2="30" class="acc" stroke-width="2.4" stroke-dasharray="6 4" marker-end="url(#d2acc)"/><text x="190" y="20" text-anchor="middle" class="facc">RC link (radio)</text>
+      <line x1="372" y1="30" x2="486" y2="30" class="ink" stroke-width="2" marker-end="url(#d2ink)"/><text x="430" y="20" text-anchor="middle" class="small">CRSF wire</text>
+    </g>
+    <line x1="30" y1="150" x2="610" y2="150" class="ink" stroke-width="2" marker-end="url(#d2ink)"/>
+    <text x="580" y="172" class="small">time</text>
+    <rect x="30" y="110" width="190" height="40" class="facc2"/>
+    <text x="40" y="134" class="fink">valid channels arriving</text>
+    <line x1="220" y1="90" x2="220" y2="160" class="acc" stroke-width="2"/>
+    <text x="186" y="86" class="facc b">link lost</text>
+    <rect x="220" y="110" width="110" height="40" class="fsoft" style="stroke:var(--mut);stroke-dasharray:5 4"/>
+    <text x="228" y="134" class="fink">guard 0.5 s</text>
+    <text x="226" y="190" class="small">failsafe_delay (default)</text>
+    <rect x="330" y="110" width="260" height="40" class="facc" />
+    <text x="342" y="134" style="fill:var(--onacc)">failsafe procedure (default LAND)</text>
+  </svg></div>
+  <div class="two">
+    <div>
+      <p>The <b>radio control (RC) link</b> is the two-way digital radio between TX and RX: commands go up, telemetry comes down. Yours is TBS Crossfire. From the INAV failsafe documentation <span class="ver">INAV docs</span>:</p>
+      <ul>
+        <li>Failsafe triggers if channel data stops, or a channel leaves the valid range (<code>rx_min_usec</code> 885 µs to <code>rx_max_usec</code> 2115 µs by default).</li>
+        <li>The FC first waits <code>failsafe_delay</code> (default 5 tenths of a second = 0.5 s).</li>
+        <li>Then it runs <code>failsafe_procedure</code>: LAND (default), DROP (motor off), RTH (return to home, needs GPS) or NONE.</li>
+      </ul>
+    </div>
+    <div class="predict">
+      <h4>Prediction 2 · a lost packet</h4>
+      <p>One single CRSF packet is lost in flight, and the next one arrives on time. Does the FC go into failsafe?</p>
+      <div class="opts">
+        <label><input type="radio" name="d2p3" value="a"> Yes, immediately</label>
+        <label><input type="radio" name="d2p3" value="b"> No, the guard time covers it</label>
+      </div>
+      <button type="button" class="ghost" data-reveal="d2r3">Check</button>
+      <div class="reveal" id="d2r3"><b>No.</b> Even at 50 packets per second one packet lasts only 0.02 s, far less than the 0.5 s guard time. The guard time exists so short dropouts don't trigger a landing. In this course we never change your real failsafe settings; any failsafe test is on the bench with the propeller removed (props off).</div>
+    </div>
+  </div>
+  <div class="card cmpcard">
+    <h4>Options: which RC link?</h4>
+    <div class="scroll"><table class="cmp">
+      <thead><tr><th>Link</th><th>Pros</th><th>Cons</th></tr></thead>
+      <tbody>
+        <tr><td>TBS Crossfire (900 MHz band)</td><td>Long range; one serial wire (CRSF) to the FC with telemetry back</td><td>Bigger antennas than 2.4 GHz; commercial hardware</td></tr>
+        <tr><td>ExpressLRS (ELRS), open source</td><td>Cheap, fast packet rates; speaks the same CRSF protocol to the FC</td><td>Many settings to get right; versions must match</td></tr>
+        <tr><td>Older PWM receiver (one wire per servo)</td><td>Simple; no FC needed for basic flight</td><td>No telemetry, many wires, no stabilization</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
+
+<!-- ===================================================== 4 -->
+<section class="step" id="matrix" data-title="Matrix as a machine">
+  <h2>4 · A matrix is a machine that turns one vector into another</h2>
+  <p class="focus">Focus: how to multiply a matrix by a vector by hand: each output is one row of the table times the input, added up.</p>
+  <div class="scroll"><svg class="fig" style="min-width:560px" viewBox="0 0 600 170" role="img" aria-label="An input vector (3, 1) enters a machine with two rows; row 1 computes 1 times 3 plus 1 times 1 equals 4, row 2 computes 1 times 3 minus 1 times 1 equals 2; the output vector is (4, 2)">
+    <g style="font-size:13px">
+      <text x="20" y="40" class="small">input vector</text>
+      <rect x="20" y="52" width="70" height="70" rx="8" class="fsoft" style="stroke:var(--ink)"/><text x="55" y="82" text-anchor="middle" class="fink b">u₁ = 3</text><text x="55" y="106" text-anchor="middle" class="fink b">u₂ = 1</text>
+      <line x1="94" y1="87" x2="150" y2="87" class="ink" stroke-width="2" marker-end="url(#d2ink)"/>
+      <rect x="154" y="20" width="290" height="134" rx="10" class="facc2" style="stroke:var(--acc);stroke-width:1.8"/>
+      <text x="299" y="40" text-anchor="middle" class="facc b">matrix A (the machine)</text>
+      <text x="170" y="78" class="fink">row 1: <tspan class="facc b">1</tspan>·3 + <tspan class="facc b">1</tspan>·1 = 4</text>
+      <text x="170" y="118" class="fink">row 2: <tspan class="facc b">1</tspan>·3 + (<tspan class="facc b">−1</tspan>)·1 = 2</text>
+      <line x1="448" y1="87" x2="504" y2="87" class="acc" stroke-width="2.4" marker-end="url(#d2acc)"/>
+      <text x="510" y="40" class="small">output vector</text>
+      <rect x="508" y="52" width="70" height="70" rx="8" class="fsoft" style="stroke:var(--acc)"/><text x="543" y="82" text-anchor="middle" class="facc b">z₁ = 4</text><text x="543" y="106" text-anchor="middle" class="facc b">z₂ = 2</text>
+    </g>
+  </svg></div>
+  <p>A <b>matrix</b> is a rectangular table of numbers, written as a bold capital like \(\mathbf A\). Feed it a vector and it returns a new vector. Each <b>row</b> is a recipe for one output: multiply each input by the number in its column, then add.</p>
+  <div class="eq">\[\underbrace{\begin{pmatrix}1 & 1\\ 1 & -1\end{pmatrix}}_{\mathbf A}\begin{pmatrix}3\\ 1\end{pmatrix} = \begin{pmatrix}1\cdot 3 + 1\cdot 1\\ 1\cdot 3 + (-1)\cdot 1\end{pmatrix} = \begin{pmatrix}4\\ 2\end{pmatrix}\qquad\text{(vector equation)}\]</div>
+  <div class="card">
+    <h4>Same idea, different ways to write it</h4>
+    <div class="scroll"><table class="cmp">
+      <thead><tr><th>Form</th><th>Looks like</th><th>Where you'll meet it</th></tr></thead>
+      <tbody>
+        <tr><td>Grid (this course)</td><td>\(\mathbf A\vec u = \vec z\), the matrix above</td><td>math class, control papers</td></tr>
+        <tr><td>Scalar equations</td><td>\(z_1 = u_1 + u_2,\ \ z_2 = u_1 - u_2\)</td><td>physics books</td></tr>
+        <tr><td>Code</td><td><code>mat_vec([[1, 1], [1, -1]], (3, 1))</code> → <code>(4, 2)</code></td><td>your simulator</td></tr>
+        <tr><td>INAV mixer rules</td><td>"output = input × weight", one rule per entry</td><td>the INAV Configurator mixer tab</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+  <div class="checkq" data-answer="a"><p class="qq">Quick check: \(\begin{pmatrix}2 & 0\\ 0 & 3\end{pmatrix}\begin{pmatrix}1\\ -2\end{pmatrix} = \;?\)</p>
+    <div class="opts"><label><input type="radio" name="d2c1" value="a"> \((2,\ -6)\)</label><label><input type="radio" name="d2c1" value="b"> \((3,\ -4)\)</label><label><input type="radio" name="d2c1" value="c"> \((-4)\), a single number</label><label><input type="radio" name="d2c1" value="d"> \((2,\ 3)\)</label></div>
+    <div class="why">Row 1: \(2\cdot1 + 0\cdot(-2) = 2\). Row 2: \(0\cdot1 + 3\cdot(-2) = -6\). Two rows give two outputs, so the answer is a vector. This matrix stretches x by 2 and y by 3. Your FC does this kind of multiplication hundreds of times a second to decide where each servo goes.</div></div>
+</section>
+
+
+<!-- ===================================================== 5 -->
+<section class="step" id="mixing" data-title="Mixing on the Lark">
+  <h2>5 · Your Lark's mixer is a 3 × 2 matrix</h2>
+  <p class="focus">Focus: two stick commands (roll, pitch) go in; three servo positions (left aileron, right aileron, elevator) come out.</p>
+  <p>The Lark has no rudder: two aileron servo actuators (servos) and one elevator servo, each moving its control surface through a control horn and pushrod. To roll right, the right aileron goes up and the left one goes down (opposite deflections, so one wing gains lift and the other loses it). To pitch up, the elevator's trailing edge goes up (Day 1). On this page every surface uses the course's elevator sign: <b>positive = trailing edge up</b>.</p>
+  <div class="eq">\[\begin{pmatrix}\delta_{\text{aL}}\\ \delta_{\text{aR}}\\ \delta_e\end{pmatrix} = \underbrace{\begin{pmatrix}-1 & 0\\ +1 & 0\\ 0 & +1\end{pmatrix}}_{\mathbf A_{\text{mix}}}\begin{pmatrix}u_r\\ u_p\end{pmatrix}\qquad\text{(vector equation, 3 outputs from 2 inputs)}\]</div>
+  <p class="vars"><b>\(u_r, u_p\)</b>: roll and pitch commands, from −1 (full left / full nose down) to +1 (full right / full nose up), no unit. <b>\(\delta_{\text{aL}}, \delta_{\text{aR}}, \delta_e\)</b>: left aileron, right aileron, elevator, as a fraction of full throw (no unit). How many degrees "full throw" is depends on your servo arms and settings <span class="unk">unknown</span>.</p>
+  <div class="lab">
+    <div>
+      <div class="ctrl" id="mx_ctl"></div>
+      <div class="mx" id="mx_live" aria-live="polite"></div>
+    </div>
+    <div class="scroll"><svg id="mxfig" class="fig" style="min-width:460px" viewBox="0 0 520 380" role="img" aria-label="Top view of the Lark with gauges showing each control surface deflection"></svg></div>
+  </div>
+  <div class="goingfurther">
+    <p><b>A V-tail, like the Flightory Stallion.</b> A V-tail has two slanted tail surfaces ("ruddervators") instead of an elevator and a rudder. Both trailing edges up pushes the tail down: pitch. One up and one down pushes the tail sideways: yaw. With \(u_p\) for pitch and \(u_y\) for yaw (positive = nose right), and the same "trailing edge up" sign:</p>
+    <div class="eq">\[\begin{pmatrix}\delta_{L}\\ \delta_{R}\end{pmatrix} = \begin{pmatrix}1 & 1\\ 1 & -1\end{pmatrix}\begin{pmatrix}u_p\\ u_y\end{pmatrix}\]</div>
+    <p>That's the same matrix as the 2 × 2 hand example on the previous screen. In practice each row is often scaled by ½ so a full pitch plus full yaw command can't ask a servo for more than full throw, and which servo needs "+" depends on how it's mounted. INAV handles both with the mixer weights and servo reverse settings. A flying wing's "elevons" are the same idea with roll and pitch.</p>
+  </div>
+</section>
+
+<!-- ===================================================== 6 -->
+<section class="step" id="gyro" data-title="Gyroscope">
+  <h2>6 · The gyroscope measures how fast you rotate</h2>
+  <p class="focus">Focus: a gyro measures angular rate (rad/s), not angle. The angle has to be added up from the rate.</p>
+  <div class="two">
+    <div>
+      <p>Your flight controller (FC), the SpeedyBee F405 WING APP board, carries an inertial measurement unit (IMU), the TDK ICM-42688-P: a 3-axis gyroscope plus a 3-axis accelerometer on one chip.</p>
+      <p><b>Everyday example.</b> Spin on an office chair with your eyes closed. You feel <i>that</i> you are turning and how fast, but not which way you're facing after a while. A gyro is the same.</p>
+      <p><b>Physics.</b> Rotation rate is really a vector, the <b>angular velocity</b>. It points along the axis you rotate about (curl the fingers of your right hand with the rotation; your thumb points along the vector). The gyro reports its three components, one per axis of the board. In the 2D side view we use all course, only the pitch component matters. We call it \(\omega\) ("omega"), positive nose up:</p>
+      <div class="eq">\[\omega = \frac{d\theta}{dt}\qquad\text{(scalar equation, pitch component only)}\]</div>
+      <div class="units">\(\theta\) in rad, \(t\) in s, so \(\omega\) in rad/s. Datasheets often use degrees per second: 1 rad/s = 57.3 °/s.</div>
+    </div>
+    <svg class="fig" viewBox="0 0 360 260" role="img" aria-label="Side view of the Lark pitching nose up, with pitch angle theta from the horizon and pitch rate omega as a curved arrow">
+      <line x1="30" y1="160" x2="340" y2="160" class="mut" stroke-width="1.5" stroke-dasharray="6 5"/>
+      <text x="40" y="180" class="small">horizon</text>
+      <g transform="rotate(-18 180 160)">
+        <rect x="95" y="153" width="170" height="14" rx="7" class="facc2" style="stroke:var(--ink);stroke-width:1.6"/>
+        <polygon points="96,154 84,128 98,128 114,154" class="facc2" style="stroke:var(--ink);stroke-width:1.4"/>
+        <ellipse cx="190" cy="153" rx="34" ry="4" class="fink"/>
+        <line x1="180" y1="160" x2="330" y2="160" class="ink" stroke-width="1.2" stroke-dasharray="3 4"/>
+      </g>
+      <path d="M 300 160 A 120 120 0 0 0 294.1 122.9" fill="none" class="acc" stroke-width="2.2"/>
+      <text x="306" y="148" class="facc b">θ</text>
+      <path d="M 220 90.7 A 80 80 0 0 0 140 90.7" fill="none" class="acc" stroke-width="2.4" marker-end="url(#d2acc)"/>
+      <text x="150" y="64" class="facc b">ω = dθ/dt (nose up)</text>
+      <circle cx="180" cy="160" r="3" class="fink"/>
+      <text x="30" y="236" class="small">The gyro senses ω. The angle θ is ∫ω dt.</text>
+    </svg>
+  </div>
+  <div class="card">
+    <h4>Number check</h4>
+    <p>INAV's default fixed-wing pitch rate setting is 20, meaning 200 °/s at full stick <span class="ver">INAV docs</span>. In radians: \(200/57.3 = 3.49\) rad/s. The ICM-42688-P can measure up to ±2000 °/s (34.9 rad/s) <span class="mfr">TDK</span>, ten times more, so normal flying never saturates it. To get the angle, the FC adds up \(\omega\,\Delta t\) slices: a Riemann sum of \(\omega\). Any small error in \(\omega\) also gets added up, so a gyro-only angle slowly drifts.</p>
+  </div>
+  <div class="photos">
+    <figure class="photo"><img src="img/photos/d02_mems_imu_board.jpg" alt="A black circuit board with chips and connectors, a coin placed beside it for scale." loading="lazy">
+      <figcaption>A board built around micro-electro-mechanical system (<b>MEMS</b>) motion sensors, next to a coin. Your FC's <b>inertial measurement unit (IMU)</b> chip is even smaller. <span class="credit">"Quantitec low-cost MEMS based IMU as Inertial-Navigation-System" by Haraldino80, CC BY-SA 3.0, via Wikimedia Commons (resized).</span></figcaption></figure>
+    <figure class="photo"><img src="img/photos/d01_flight_controller_matek_f405_wse.jpg" alt="A small blue circuit board with chips and many solder pads, connected by colored wires to a little USB and buzzer board." loading="lazy">
+      <figcaption>A fixed-wing <b>flight controller (FC)</b>, a cousin of your SpeedyBee F405 WING APP. The IMU sits on the board itself. <span class="credit">"MATEKSys F405-WSE FC" by SokilFPV, CC BY-SA 4.0, via Wikimedia Commons (resized).</span></figcaption></figure>
+  </div>
+  <div class="card cmpcard">
+    <h4>Options: what kind of gyro and accelerometer?</h4>
+    <div class="scroll"><table class="cmp">
+      <thead><tr><th>Type</th><th>Pros</th><th>Cons</th><th>On your Lark</th></tr></thead>
+      <tbody>
+        <tr><td>MEMS IMU (micro-electro-mechanical system: tiny vibrating silicon structures on a chip)</td><td>A few millimeters across, cheap, low power; gyro and accelerometer on one chip</td><td>Noise, and a bias that shifts with temperature (INAV has temperature-correction settings for its accelerometer and barometer <span class="ver">INAV docs</span>)</td><td>Yes: the ICM-42688-P on your flight controller (SpeedyBee F405 WING APP) is a MEMS IMU <span class="mfr">manufacturer</span></td></tr>
+        <tr><td>Optical gyros (ring-laser, fiber-optic) in navigation-grade units</td><td>Far smaller drift, so they can navigate much longer without help</td><td>Much larger, heavier and more expensive <span class="unk">verify</span></td><td>No: airliner and spacecraft class</td></tr>
+        <tr><td>Spinning mechanical gyros on gimbals</td><td>The classic design; Apollo's IMU carried gyros on a gimbaled platform (National Aeronautics and Space Administration, NASA, document) <span class="ver">NASA</span></td><td>Moving parts, size, cost</td><td>No: historical and large vehicles</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
+<!-- ===================================================== 7 -->
+<section class="step" id="accel" data-title="Accelerometer">
+  <h2>7 · The accelerometer measures specific force, not speed</h2>
+  <p class="focus">Focus: a resting plane's accelerometer reads +1 g UP. It feels the push that keeps it from falling, not its motion.</p>
+  <div class="two">
+    <div>
+      <p><b>How it works.</b> Inside the chip is a tiny mass on springs. The chip measures how far the springs stretch. Springs stretch when something pushes or pulls the mass, other than gravity, because gravity pulls the mass and the case equally.</p>
+      <p><b>Resting on the table.</b> The table pushes the case up; the springs hold the mass up against gravity; they stretch. The sensor reads 9.81 m/s² <b>upward</b>, called "+1 g".</p>
+      <p><b>Falling freely.</b> Mass and case fall together; the springs relax. It reads 0, even though the plane is speeding up downward.</p>
+      <p>What it measures is the <b>specific force</b> \(\vec f\): acceleration minus gravity.</p>
+      <div class="eq">\[\vec f = \vec a - \vec g\qquad\text{(vector equation)}\]</div>
+      <p class="vars"><b>\(\vec a\)</b>: the actual acceleration [m/s²] (defined fully on Day 3). <b>\(\vec g\)</b>: gravity, 9.81 m/s² pointing down, \(\vec g = (0, -9.81)\) m/s² with \(y\) up.</p>
+      <div class="units">\(\vec f\), \(\vec a\) and \(\vec g\) are all in m/s². "1 g" means 9.81 m/s².</div>
+    </div>
+    <svg class="fig" viewBox="0 0 360 280" role="img" aria-label="Accelerometer as a mass on springs, at rest springs stretched, in free fall springs relaxed">
+      <g><rect x="30" y="40" width="130" height="170" rx="8" fill="none" class="ink" stroke-width="2"/>
+        <path d="M95 40 l0 14 l-10 8 l20 12 l-20 12 l20 12 l-20 12 l10 8 l0 22" fill="none" class="ink" stroke-width="1.6"/>
+        <rect x="75" y="140" width="40" height="30" rx="4" class="facc"/>
+                <line x1="135" y1="190" x2="135" y2="70" class="acc" stroke-width="3" marker-end="url(#d2acc)"/>
+        <text x="40" y="232" class="fink b">at rest</text><text x="40" y="250" class="small">springs stretched</text><text x="40" y="266" class="small">reads f = +9.81 m/s² up</text></g>
+      <g><rect x="200" y="40" width="130" height="170" rx="8" fill="none" class="ink" stroke-width="2"/>
+        <path d="M265 40 l0 14 l-10 5 l20 5 l-20 5 l20 5 l-20 5 l10 5 l0 20" fill="none" class="ink" stroke-width="1.6"/>
+        <rect x="245" y="104" width="40" height="30" rx="4" class="facc"/>
+        <text x="210" y="232" class="fink b">free fall</text><text x="210" y="250" class="small">springs relaxed</text><text x="210" y="266" class="small">reads f = 0</text></g>
+    </svg>
+  </div>
+  <div class="card">
+    <h4>Number check (three cases, \(y\) up)</h4>
+    <p>At rest: \(\vec a = (0,0)\), so \(\vec f = (0,0) - (0,-9.81) = (0, +9.81)\) m/s². Free fall: \(\vec a = \vec g\), so \(\vec f = (0,0)\). Hand launch: INAV's launch detector waits for a forward acceleration above 1863 cm/s² = 18.6 m/s², about 1.9 g <span class="ver">INAV docs</span>. A real throw has to push the forward component of \(\vec f\) past that threshold, which is how the FC tells "thrown" from "carried".</p>
+    <p>Because a resting sensor already reads 1 g, the accelerometer is how the FC knows which way is <b>down</b>: when the plane isn't accelerating, \(\vec f\) points straight up. That's the gyro's partner for finding the angle.</p>
+  </div>
+  <div class="checkq" data-answer="c"><p class="qq">Quick check: the Lark is in free fall (say, tumbling after a bad launch). What does its accelerometer read?</p>
+    <div class="opts"><label><input type="radio" name="d2c2" value="a"> 9.81 m/s² up</label><label><input type="radio" name="d2c2" value="b"> 9.81 m/s² down</label><label><input type="radio" name="d2c2" value="c"> About zero</label><label><input type="radio" name="d2c2" value="d"> Its falling speed</label></div>
+    <div class="why">In free fall \(\vec a = \vec g\), so \(\vec f = \vec a - \vec g = 0\): the mass and the case fall together and the springs relax. An accelerometer feels pushes, not gravity and not speed.</div></div>
+</section>
+
+<!-- ===================================================== 8 -->
+<section class="step" id="drift" data-title="Why integrating drifts">
+  <h2>8 · Why you can't get position from an accelerometer alone</h2>
+  <p class="focus">Focus: a tiny constant error in acceleration becomes a velocity error that grows like t and a position error that grows like t².</p>
+  <p>In principle: integrate acceleration once to get velocity, twice to get position. In practice every sensor has a <b>bias</b>, a small constant offset \(a_b\). A common source: if the FC believes the board is level but it is tilted by a small angle \(\Delta\theta\), part of gravity leaks into the forward axis: \(a_b = g\sin\Delta\theta\). For a tilt of just 0.57° (0.01 rad), \(a_b = 9.81 \times 0.0100 = 0.098\) m/s². The lab below uses 0.1 m/s² <span class="assume">assumption</span>.</p>
+  <div class="eq">\[v_{\text{err}}(t) = \int_0^t a_b\,d\tau = a_b\,t,\qquad x_{\text{err}}(t) = \int_0^t a_b\,\tau\,d\tau = \tfrac12 a_b\,t^2\qquad\text{(scalar equations, one axis)}\]</div>
+  <div class="units">\([a_b\,t] = \frac{\text{m}}{\text{s}^2}\cdot\text{s} = \frac{\text{m}}{\text{s}}\); \([\tfrac12 a_b t^2] = \frac{\text{m}}{\text{s}^2}\cdot\text{s}^2 = \text{m}\). (\(\tau\), "tau", is just the integration variable.)</div>
+  <div class="lab">
+    <div>
+      <div class="ctrl" id="dr_ctl"></div>
+      <div class="readout">
+        <div><b id="dr_v">—</b><span>velocity error at t</span></div>
+        <div><b id="dr_x">—</b><span>position error at t</span></div>
+        <div><b id="dr_tilt">—</b><span>tilt that would cause this bias</span></div>
+      </div>
+      <div class="predict">
+        <h4>Prediction 3 · twice as long</h4>
+        <p>You fly twice as long with the same bias. The position error becomes…</p>
+        <div class="opts">
+          <label><input type="radio" name="d2p4" value="a"> 2 times bigger</label>
+          <label><input type="radio" name="d2p4" value="b"> 4 times bigger</label>
+          <label><input type="radio" name="d2p4" value="c"> 8 times bigger</label>
+        </div>
+        <button type="button" class="ghost" data-reveal="d2r4">Check</button>
+        <div class="reveal" id="d2r4"><b>4 times.</b> Position error is \(\tfrac12 a_b t^2\): doubling \(t\) multiplies \(t^2\) by 4. Try it: 60 s gives 180 m; 120 s gives 720 m. That's why every navigation system that integrates accelerometers needs an outside reference to pull it back (GPS, a barometer, star sightings on Apollo; see the "bigger machines" screen).</div>
+      </div>
+    </div>
+    <div>
+      <svg class="chart" id="dr_v_plot"></svg>
+      <svg class="chart" id="dr_x_plot" style="margin-top:10px"></svg>
+    </div>
+  </div>
+</section>
+
+<!-- ===================================================== 9 -->
+<section class="step" id="baro" data-title="Barometer">
+  <h2>9 · The barometer: air pressure drops about 12 Pa per meter</h2>
+  <p class="focus">Focus: derive dp/dy = −ρg from a slab of air. It's a derivative, and it tells you how a pressure sensor measures height.</p>
+  <div class="two">
+    <div>
+      <p><b>Pressure</b> \(p\) is force per area, a scalar, in pascals: Pa = N/m². At sea level the air pushes with about 101,325 Pa (International Standard Atmosphere, ISA) <span class="ver">constant</span>. Higher up there's less air above you, so less weight pressing down, so lower pressure.</p>
+      <p><b>The slab.</b> Look at a thin, still slab of air: area \(A\), thickness \(\Delta y\), between heights \(y\) and \(y + \Delta y\). Three vertical forces act on it:</p>
+      <ul>
+        <li>air below pushes up: \(p(y)\,A\)</li>
+        <li>air above pushes down: \(p(y+\Delta y)\,A\)</li>
+        <li>its weight pulls down: mass × g = \(\rho\,A\,\Delta y\,g\)</li>
+      </ul>
+      <p>The slab isn't accelerating, so the vertical forces cancel (a scalar equation for the \(y\) components):</p>
+      <div class="eq">\[p(y)A - p(y+\Delta y)A - \rho A\,\Delta y\,g = 0\ \Rightarrow\ \frac{p(y+\Delta y)-p(y)}{\Delta y} = -\rho g\]</div>
+      <p>The left side is a difference quotient. Let \(\Delta y \to 0\) and it becomes a derivative:</p>
+      <div class="eq">\[\frac{dp}{dy} = -\rho\,g\qquad\text{(scalar equation: the hydrostatic equation)}\]</div>
+      <div class="units">\([\rho g] = \frac{\text{kg}}{\text{m}^3}\cdot\frac{\text{m}}{\text{s}^2} = \frac{\text{kg}}{\text{m}^2\,\text{s}^2} = \frac{\text{kg}/(\text{m}\,\text{s}^2)}{\text{m}} = \frac{\text{Pa}}{\text{m}}\), since Pa = N/m² = kg/(m·s²). Pressure change per meter of height. ✓</div>
+    </div>
+    <svg class="fig" viewBox="0 0 340 300" role="img" aria-label="A slab of air with pressure pushing up from below, pressure pushing down from above, and its weight">
+      <rect x="70" y="110" width="200" height="70" class="facc2" style="stroke:var(--ink);stroke-width:1.6"/>
+      <text x="200" y="150" class="fink">air slab</text>
+      <text x="278" y="114" class="small">y + Δy</text><text x="278" y="184" class="small">y</text>
+      <line x1="120" y1="250" x2="120" y2="185" class="acc" stroke-width="3" marker-end="url(#d2acc)"/>
+      <text x="40" y="270" class="facc">p(y)·A up</text>
+      <line x1="120" y1="40" x2="120" y2="105" class="acc" stroke-width="3" marker-end="url(#d2acc)"/>
+      <text x="40" y="32" class="facc">p(y+Δy)·A down</text>
+      <line x1="220" y1="145" x2="220" y2="240" class="ink" stroke-width="2.6" stroke-dasharray="7 5" marker-end="url(#d2ink)"/>
+      <text x="196" y="262" class="fink">weight ρAΔy·g</text>
+      <line x1="310" y1="270" x2="310" y2="40" class="mut" stroke-width="1.5" marker-end="url(#d2mut)"/><text x="296" y="34" class="small">y</text>
+    </svg>
+  </div>
+  <figure class="photo" style="max-width:440px"><img src="img/photos/d02_barometer_chips.jpg" alt="Two tiny sensor chips, one showing gold contact pads underneath and the other a metal lid with a small round opening." loading="lazy">
+    <figcaption>A digital <b>barometric pressure sensor (barometer)</b> chip, a few millimeters long. The hole in the lid lets outside air reach the sensor. <span class="credit">"Digital Barometer Sensor" by Medvedev, CC BY-SA 3.0, via Wikimedia Commons (resized).</span></figcaption></figure>
+  <div class="card">
+    <h4>Number check and your sensor</h4>
+    <p>\(\rho g = 1.225 \times 9.81 = 12.0\) Pa/m near sea level. Climb 1 m and the pressure drops by about 12 Pa, roughly 0.012% of 101,325 Pa. A barometer has to notice a tiny change.</p>
+    <p>The barometric pressure sensor (barometer) on your flight controller is the Goertek SPL06-001. Its datasheet lists a <b>relative accuracy</b> of ±0.06 hPa (1 hPa = 100 Pa, so ±6 Pa), which it equates to about ±0.5 m <span class="mfr">datasheet</span>. Check: \(6 / 12.0 = 0.5\) m ✓. Its <b>absolute</b> accuracy is about ±1 hPa = ±100 Pa, which would be ±8 m. So a barometer is good at <i>changes</i> in height (relative to the pressure at takeoff), not at your true height above sea level.</p>
+    <div class="ctrl" id="ba_ctl"></div>
+    <div class="readout"><div><b id="ba_dp">—</b><span>pressure change (constant ρ)</span></div><div><b id="ba_steps">—</b><span>in units of the sensor's ±6 Pa</span></div></div>
+  </div>
+  <div class="card cmpcard">
+    <h4>Options: how can a drone know its height?</h4>
+    <div class="scroll"><table class="cmp">
+      <thead><tr><th>Option</th><th>Pros</th><th>Cons</th><th>On your Lark</th></tr></thead>
+      <tbody>
+        <tr><td>Barometer chip on the FC</td><td>Free with the board; about ±0.5 m for <i>changes</i> in height; fast</td><td>Doesn't know true height (weather shifts pressure); drifts as the board warms <span class="ver">INAV docs</span>; feels pressure disturbances from air moving around the board</td><td>SPL06-001 on your flight controller <span class="mfr">manufacturer</span>. INAV also supports other chips such as BMP280, DPS310 and MS5611 <span class="ver">INAV source</span></td></tr>
+        <tr><td>GPS altitude</td><td>An absolute height, no drift over time</td><td>Usually less precise than a barometer for small, quick changes <span class="unk">verify</span>; needs satellites in view</td><td>GPS installed? <span class="unk">unknown</span></td></tr>
+        <tr><td>Rangefinder (measures distance to the ground)</td><td>Height above the ground itself, not above the takeoff point; INAV supports them <span class="ver">INAV docs</span></td><td>Limited range; an extra part <span class="unk">verify range</span></td><td>None known</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
+<!-- ===================================================== 10 -->
+<section class="step" id="pitot" data-title="Pitot tube">
+  <h2>10 · The pitot tube turns airspeed into a pressure</h2>
+  <p class="focus">Focus: a pitot tube measures Δp = ½ρV², so V = √(2Δp/ρ), and that square root makes slow airspeeds noisy.</p>
+  <div class="two">
+    <div>
+      <p>A pitot-static tube and airspeed sensor ("pitot" for short) starts with a small tube pointing forward into the air. Air flowing straight into the hole is brought to a stop. Its kinetic energy per cubic meter, \(\tfrac12\rho V^2\), turns into extra pressure (energy per volume has the same units as pressure: J/m³ = N·m/m³ = N/m² = Pa). Side holes feel only the ordinary "static" pressure of the passing air. A differential pressure sensor measures the difference:</p>
+      <div class="eq">\[\Delta p = p_{\text{total}} - p_{\text{static}} = \tfrac12\rho V^2 = q\qquad\Rightarrow\qquad V = \sqrt{\frac{2\,\Delta p}{\rho}}\qquad\text{(scalar equations)}\]</div>
+      <p>This is <a href="Day01_Stick_to_Force.html">Day 1</a>'s dynamic pressure \(q\), measured directly. The full justification is Bernoulli's equation, which we accept for now (preview). The \(V\) here is <b>airspeed</b>, because the tube rides with the plane and feels the air's motion relative to it.</p>
+      <div class="units">\(\sqrt{\frac{\text{Pa}}{\text{kg/m}^3}} = \sqrt{\frac{\text{kg}/(\text{m}\,\text{s}^2)}{\text{kg}/\text{m}^3}} = \sqrt{\frac{\text{m}^2}{\text{s}^2}} = \frac{\text{m}}{\text{s}}\) ✓</div>
+      <p class="fact">Number check: at 15 m/s, \(\Delta p = 0.5\times1.225\times15^2 = 137.8\) Pa. At 5 m/s only 15.3 Pa. Your Lark has no pitot-static airspeed sensor that we know of <span class="unk">unknown</span>. INAV's airspeed-based PID attenuation (APA; PID = proportional–integral–derivative, the controller of Day 6) is meant to be used with a validated pitot sensor <span class="ver">INAV docs</span>.</p>
+    </div>
+    <svg class="fig" viewBox="0 0 360 220" role="img" aria-label="Pitot tube: oncoming air enters the front hole and stops; side holes sense static pressure; a sensor measures the difference">
+      <g class="mut" stroke-width="1.4"><line x1="10" y1="70" x2="90" y2="70" marker-end="url(#d2mut)"/><line x1="10" y1="100" x2="90" y2="100" marker-end="url(#d2mut)"/><line x1="10" y1="130" x2="90" y2="130" marker-end="url(#d2mut)"/></g>
+      <text x="10" y="56" class="small">air, speed V</text>
+      <path d="M 100 92 L 300 92 L 300 108 L 100 108 Z" class="facc2" style="stroke:var(--ink);stroke-width:1.6"/>
+      <line x1="100" y1="100" x2="300" y2="100" class="acc" stroke-width="2"/>
+      <circle cx="100" cy="100" r="4" class="facc"/>
+      <text x="96" y="84" class="facc b">p_total</text>
+      <rect x="180" y="88" width="6" height="4" class="fink"/><rect x="180" y="108" width="6" height="4" class="fink"/>
+      <text x="166" y="134" class="fink">p_static holes</text>
+      <rect x="250" y="140" width="90" height="50" rx="6" class="fcard" style="stroke:var(--ink);stroke-width:1.6"/>
+      <text x="262" y="162" class="fink">Δp sensor</text><text x="262" y="180" class="small">p_total − p_static</text>
+      <line x1="296" y1="108" x2="296" y2="138" class="ink" stroke-width="1.4"/>
+    </svg>
+  </div>
+  <div class="lab">
+    <div>
+      <div class="ctrl" id="pt_ctl"></div>
+      <div class="readout">
+        <div><b id="pt_dp">—</b><span>Δp at this airspeed</span></div>
+        <div><b id="pt_slope">—</b><span>dV/dΔp (slope of the curve)</span></div>
+        <div><b id="pt_err">—</b><span>airspeed error ≈ slope × noise</span></div>
+      </div>
+      <div class="predict">
+        <h4>Prediction 4 · same noise, different speeds</h4>
+        <p>The sensor has the same ±2 Pa noise at every speed. At which airspeed is the airspeed reading more uncertain?</p>
+        <div class="opts">
+          <label><input type="radio" name="d2p5" value="a"> 5 m/s</label>
+          <label><input type="radio" name="d2p5" value="b"> 15 m/s</label>
+          <label><input type="radio" name="d2p5" value="c"> Same at both</label>
+        </div>
+        <button type="button" class="ghost" data-reveal="d2r5">Check</button>
+        <div class="reveal" id="d2r5"><b>5 m/s, three times worse.</b> The curve \(V(\Delta p)\) is steepest near \(\Delta p = 0\). Its slope is \(dV/d\Delta p = 1/(\rho V)\) (derived on the Calc BC screen), which is 0.163 (m/s)/Pa at 5 m/s and 0.054 at 15 m/s. Times 2 Pa: about ±0.33 m/s versus ±0.11 m/s. Slow flight, such as right after a hand launch, is exactly when pitot airspeed is least precise.</div>
+      </div>
+    </div>
+    <div>
+      <svg class="chart" id="pt_plot1"></svg>
+      <svg class="chart" id="pt_plot2" style="margin-top:10px"></svg>
+    </div>
+  </div>
+</section>
+
+<!-- ===================================================== 11 -->
+<section class="step" id="gnss" data-title="Magnetometer & GNSS">
+  <h2>11 · Two sensors that need the outside world: magnetometer and GNSS receiver</h2>
+  <p class="focus">Focus: a magnetometer measures Earth's magnetic-field vector \(\vec B\) (heading); a GNSS receiver measures position and ground velocity \(\vec V_g\), not airspeed.</p>
+  <div class="photos">
+    <figure class="photo"><img src="img/photos/d02_aircraft_magnetic_compass.jpg" alt="An antique brass and black aircraft compass in a ring-shaped mount, displayed in a museum case." loading="lazy">
+      <figcaption>An early aircraft <b>magnetic compass</b>. A <b>magnetometer</b> does the same job electronically, and both are fooled by nearby metal and currents. <span class="credit">"French airplane compass" by Sanjay Acharya, CC BY-SA 4.0, via Wikimedia Commons (resized).</span></figcaption></figure>
+    <figure class="photo"><img src="img/photos/d02_gps_module_breakout.jpg" alt="A blue circuit board with a square ceramic GPS patch antenna on top and labeled pins along one edge." loading="lazy">
+      <figcaption>A <b>GNSS receiver (GPS module)</b>. The tan square is the patch antenna; it must face the sky. <span class="credit">"Adafruit GPS Module Breakout" by oomlout, CC BY-SA 2.0, via Wikimedia Commons (resized).</span></figcaption></figure>
+  </div>
+  <div class="two">
+    <div class="card">
+      <h4>Magnetometer: Earth's field is a vector</h4>
+      <p>According to the National Oceanic and Atmospheric Administration (NOAA), \(\vec B\) at the surface is about 25–65 microtesla (µT) strong <span class="ver">NOAA</span>. It points roughly toward magnetic north and, in the northern hemisphere, tilts down into the ground. A 3-axis magnetometer reports its components; keep the horizontal two, apply <b>atan2</b> (<a href="Day00_Vectors.html">Day 0</a>), and you get the nose's direction from magnetic north. Magnetic north isn't true north; the angle between them is the declination <span class="ver">NOAA</span>.</p>
+      <p class="fact"><b>Your Lark:</b> the FC's listed sensors are the IMU and the barometer, so no on-board magnetometer <span class="mfr">manufacturer</span>. External compasses usually sit inside the GPS module, away from motor and battery currents; whether yours has one is <span class="unk">unknown</span>.</p>
+    </div>
+    <div class="card">
+      <h4>GNSS receiver: ground velocity, not airspeed</h4>
+      <p>A global navigation satellite system (GNSS) receiver times signals from satellites (GPS, Galileo, BeiDou, GLONASS) to find its position, and reports <b>ground velocity</b> \(\vec V_g\). GPS-enabled smartphones are typically accurate to about 4.9 m under open sky <span class="ver">gps.gov</span>.</p>
+      <p><b>The key point:</b> the wing needs \(\vec V_a = \vec V_g - \vec V_w\), and the FC doesn't directly know the wind \(\vec V_w\). So GPS ground speed can look healthy while the airspeed is low (tailwind).</p>
+      <p class="fact">Whether your Lark carries a GNSS receiver is <span class="unk">unknown</span> (Flightory recommends the Matek M10Q). INAV speaks the u-blox protocol by default <span class="ver">INAV docs</span>.</p>
+    </div>
+  </div>
+</section>
+
+
+<!-- ===================================================== 12 -->
+<section class="step" id="airspeedopts" data-title="Airspeed options">
+  <h2>12 · Ways to "know" airspeed, and their trade-offs</h2>
+  <p class="focus">Focus: only a pitot tube measures airspeed directly. The other options are ground speed plus a guess about the wind.</p>
+  <div class="scroll"><svg class="fig" style="min-width:560px" viewBox="0 0 560 150" role="img" aria-label="Tailwind case: the GNSS receiver sees ground speed 21 m/s, the pitot sees airspeed 15 m/s, the difference is the 6 m/s wind">
+    <g style="font-size:13px">
+      <line x1="30" y1="40" x2="345" y2="40" class="ink" stroke-width="3"/><polygon points="345,40 333,34 333,46" class="fink"/>
+      <text x="30" y="28" class="fink b">airspeed V = 15 m/s (the pitot sees this)</text>
+      <line x1="345" y1="80" x2="471" y2="80" class="mut" stroke-width="2.6" stroke-dasharray="7 5"/><polygon points="471,80 459,74 459,86" class="fmut"/>
+      <text x="300" y="104" class="fmut">wind 6 m/s (tailwind)</text>
+      <line x1="30" y1="125" x2="471" y2="125" class="acc" stroke-width="3.6"/><polygon points="471,125 457,118 457,132" class="facc"/>
+      <text x="30" y="146" class="facc b">ground speed V_g = 21 m/s (the GNSS receiver sees this)</text>
+      <text x="545" y="28" text-anchor="end" class="small">arrows drawn to scale</text>
+    </g>
+  </svg></div>
+  <div class="scroll"><table class="cmp">
+    <thead><tr><th>Option</th><th>How it gets V</th><th>Pros</th><th>Cons</th></tr></thead>
+    <tbody>
+      <tr><td>Pitot-static tube and airspeed sensor</td><td>Measures \(\Delta p = \tfrac12\rho V^2\), computes \(V = \sqrt{2\Delta p/\rho}\)</td><td>The only direct measurement; right in any wind and in gusts</td><td>Noisy at low speed; can be blocked by water or bugs; an extra part. INAV supports several (MS4525, DLVR-L10D, MS5525) <span class="ver">INAV source</span></td></tr>
+      <tr><td>GNSS ground speed used as if it were airspeed</td><td>\(V_g = |\vec V_g|\)</td><td>Needs only the GNSS receiver</td><td>Wrong by the wind: in a 6 m/s tailwind it reads 6 m/s too high</td></tr>
+      <tr><td>INAV "virtual" airspeed (<code>pitot_hardware = VIRTUAL</code>)</td><td>Ground velocity minus INAV's own wind estimate: the wind triangle solved for \(\vec V_a\) <span class="ver">INAV source</span></td><td>No extra hardware</td><td>Only as good as the wind estimate; can't see a sudden gust; needs GNSS</td></tr>
+      <tr><td>No airspeed at all</td><td>None</td><td>Simplest</td><td>INAV can only use throttle as a stand-in (throttle PID attenuation, TPA, on Day 6) <span class="ver">INAV docs</span></td></tr>
+    </tbody>
+  </table></div>
+  <p class="fact"><b>Your Lark:</b> no pitot-static airspeed sensor or GNSS receiver is known <span class="unk">unknown</span>, so as far as we know it flies with no airspeed information at all. For the three 2025 flights, the airspeed at launch was not recorded anywhere.</p>
+</section>
+
+
+<!-- ===================================================== 13 -->
+<section class="step" id="noise" data-title="Sampling & noise">
+  <h2>13 · Sampling and noise, and how two bad sensors make a good one</h2>
+  <p class="focus">Focus: a sensor gives samples, not a smooth curve, and each sample has noise. The gyro drifts slowly; the accelerometer angle is noisy but doesn't drift.</p>
+  <p>Every sensor is read at some <b>sample rate</b> \(f_s\) (samples per second, hertz: Hz = 1/s). The time between samples is \(\Delta t = 1/f_s\). INAV's main loop runs every 500 µs by default (2 kHz) <span class="ver">INAV docs</span>. Each reading is the true value plus <b>noise</b>: small random errors. The pitch angle the FC needs can come from two imperfect places: (1) add up gyro readings (smooth, but drifts because of bias), or (2) the direction of \(\vec f\) from the accelerometer (no drift, but noisy and fooled whenever the plane accelerates).</p>
+  <div class="preview">
+    <p>A <b>complementary filter</b> blends them: each step, trust the gyro for quick changes and nudge a little toward the accelerometer angle:</p>
+    <div class="eq">\[\hat\theta_{\text{new}} = k\,(\hat\theta_{\text{old}} + \omega\,\Delta t) + (1-k)\,\theta_{\text{acc}}\qquad\text{(scalar equation, } 0 \le k &lt; 1)\]</div>
+    <p>INAV's attitude and heading reference system (AHRS) also fuses gyro and accelerometer, with its own algorithm and settings (for example <code>ahrs_dcm_kp</code>) <span class="ver">INAV docs</span>. This toy filter shows the idea, not INAV's code. The true motion, the bias (0.03 rad/s) and the noise level here are made up <span class="assume">assumption</span>.</p>
+  </div>
+  <div class="lab">
+    <div class="ctrl" id="cf_ctl"></div>
+    <div><svg class="chart" id="cf_plot" style="height:280px"></svg>
+      <p class="legend"><span>dashed ink: true θ</span><span>thin grey: accelerometer only</span><span>dashed grey: gyro only (drifts)</span><span>solid accent: blended</span></p></div>
+  </div>
+</section>
+
+<!-- ===================================================== 14 -->
+<section class="step" id="lab" data-title="Wind triangle: model + lab">
+  <h2>14 · The wind triangle in components: drift, crab and a lab</h2>
+  <p class="focus">Focus: one vector equation, \(\vec V_g = \vec V_a + \vec V_w\), split into x and y, gives ground speed, drift and crab, while airspeed (and so lift) stays put.</p>
+  <div class="two">
+    <div>
+      <p>From <a href="Day00_Vectors.html">Day 0</a>: \(\vec V_g = \vec V_a + \vec V_w\) (vector equation). Map view from above: \(\hat x\) along the track you want (say, a creek), \(\hat y\) 90° to its left. The nose points at heading \(\psi\) ("psi"); the wind blows <i>toward</i> \(\varphi_w\) (weather reports give where it comes <i>from</i>, 180° away).</p>
+      <ol class="steps">
+        <li><b>Components</b> (two scalar equations): \(V_{g,x} = V\cos\psi + V_{w,x}\), \(V_{g,y} = V\sin\psi + V_{w,y}\).</li>
+        <li><b>Hold heading → drift.</b> Course over the ground \(\chi = \operatorname{atan2}(V_{g,y}, V_{g,x})\) ("chi"); drift angle \(\psi_d = \chi - \psi\).</li>
+        <li><b>Hold track → crab.</b> Need \(V_{g,y} = 0\): \(\psi_c = \sin^{-1}(-V_{w,y}/V)\), then \(V_g = V\cos\psi_c + V_{w,x}\). Possible only if \(|V_{w,y}| &lt; V\).</li>
+      </ol>
+      <div class="units">Every term in \(V_{g,x} = V\cos\psi + V_{w,x}\) is m/s (cos has no unit). Inside \(\sin^{-1}\): (m/s)/(m/s), no unit, as it must be. Angles come out in rad.</div>
+    </div>
+    <figure class="photo"><img src="img/photos/d02_windsocks.jpg" alt="Three yellow, red and white windsocks on poles, blowing sideways against a cloudy sky." loading="lazy">
+      <figcaption><b>Windsocks</b> show the wind vector \(\vec V_w\): they point downwind (direction), and stronger wind holds them straighter (magnitude). <span class="credit">"Wind socks" by GMAX82, CC0, via Wikimedia Commons (resized).</span></figcaption></figure>
+  </div>
+  <aside class="link"><b>Why airspeed, not ground speed, makes lift.</b> Lift is \(L = qSC_L\) with \(q = \tfrac12\rho V^2\) (Day 1 preview; derived on Day 4). A steady wind carries the plane and its air together, like a moving walkway, so it changes \(\vec V_g\) but not \(V\). A <b>gust</b> (a change in wind) is different: for an instant the plane's inertia keeps its ground velocity, so its airspeed jumps.</aside>
+  <div class="lab">
+    <div>
+      <div class="btnrow" id="wl_mode"><button type="button" data-m="heading" aria-pressed="true">Hold heading (drift)</button><button type="button" data-m="track" aria-pressed="false">Hold track (crab)</button></div>
+      <div class="ctrl" id="wl_ctl"></div>
+      <div class="readout">
+        <div><b id="wl_gs">—</b><span>ground speed \(V_g\)</span></div>
+        <div><b id="wl_ang">—</b><span id="wl_angl">drift angle</span></div>
+        <div><b id="wl_hw">—</b><span>headwind component</span></div>
+        <div><b id="wl_cw">—</b><span>crosswind component</span></div>
+        <div><b id="wl_q">—</b><span>dynamic pressure q (sets lift)</span></div>
+      </div>
+    </div>
+    <div>
+      <div class="scroll"><svg id="wl_fig" class="fig" style="min-width:460px" viewBox="0 0 560 380" role="img" aria-label="Live wind triangle: air velocity, wind velocity and ground velocity arrows"></svg></div>
+      <svg class="chart" id="wl_plot" style="margin-top:10px"></svg>
+    </div>
+  </div>
+  <div class="two">
+    <div class="predict">
+      <h4>Prediction 5 · crosswind, holding heading</h4>
+      <p>Airspeed 15 m/s, a pure 6 m/s crosswind, and you keep the nose pointed along the track (hold heading). Is the ground speed more or less than 15 m/s?</p>
+      <div class="opts">
+        <label><input type="radio" name="d2p6" value="a"> More than 15</label>
+        <label><input type="radio" name="d2p6" value="b"> Exactly 15</label>
+        <label><input type="radio" name="d2p6" value="c"> Less than 15</label>
+      </div>
+      <button type="button" class="ghost" data-reveal="d2r6">Check</button>
+      <div class="reveal" id="d2r6"><b>More: 16.2 m/s.</b> The two arrows are perpendicular, so \(V_g = \sqrt{15^2 + 6^2} = \sqrt{261} = 16.16\) m/s, and you drift \(\operatorname{atan2}(6, 15) = 21.8^\circ\) off the track. You're faster over the ground, but going the wrong way. Set the "Crosswind 6" preset to see it.</div>
+    </div>
+    <div class="predict">
+      <h4>Prediction 6 · crosswind, holding track</h4>
+      <p>Same wind, but now you crab to stay on the track. Ground speed?</p>
+      <div class="opts">
+        <label><input type="radio" name="d2p7" value="a"> More than 15</label>
+        <label><input type="radio" name="d2p7" value="b"> Exactly 15</label>
+        <label><input type="radio" name="d2p7" value="c"> Less than 15</label>
+      </div>
+      <button type="button" class="ghost" data-reveal="d2r7">Check</button>
+      <div class="reveal" id="d2r7"><b>Less: 13.7 m/s.</b> Part of the airspeed now goes into cancelling the wind: \(\psi_c = \sin^{-1}(6/15) = 23.6^\circ\) and \(V_g = 15\cos 23.6^\circ = 13.75\) m/s. A pure crosswind always slows you down along your track if you hold the track. Switch to "Hold track" to check.</div>
+    </div>
+  </div>
+  <p class="fact">Change one slider at a time. Notice the q readout never moves with the wind sliders: it depends only on airspeed. The chart shows ground speed for every wind direction at the current speeds; the dot is your current setting.</p>
+</section>
+
+
+<!-- ===================================================== 15 -->
+<section class="step" id="qty" data-title="Quantities table">
+  <h2>15 · Every quantity on this page</h2>
+  <p class="focus">Focus: for each symbol, know whether it's a scalar or a vector, its unit and where its value comes from.</p>
+  <div class="scroll"><table class="qty">
+    <thead><tr><th>Symbol</th><th>Quantity</th><th>Scalar or vector</th><th>SI unit</th><th>Value used</th><th>Where it comes from</th></tr></thead>
+    <tbody>
+      <tr><td>\(\vec V_a,\ V\)</td><td>air-relative velocity; airspeed</td><td>vector; scalar (magnitude)</td><td>m/s</td><td>\(V = 15\)</td><td><span class="assume">assumption</span> middle of Flightory's 13.9–16.7 m/s <span class="mfr">manufacturer</span></td></tr>
+      <tr><td>\(\vec V_w,\ V_w\)</td><td>wind velocity; wind speed</td><td>vector; scalar</td><td>m/s</td><td>6–7 (examples); 5.36–8.94 (Flight 1 gusts)</td><td><span class="assume">assumption</span>; Learning Log report, 12–20 mph converted</td></tr>
+      <tr><td>\(V_{w,x}, V_{w,y}\)</td><td>wind components along / across the track</td><td>scalars (signed)</td><td>m/s</td><td>—</td><td>derived</td></tr>
+      <tr><td>\(\varphi_w\)</td><td>direction the wind blows toward</td><td>scalar</td><td>rad</td><td>—</td><td>—</td></tr>
+      <tr><td>\(\vec V_g,\ V_g\)</td><td>ground velocity; ground speed</td><td>vector; scalar</td><td>m/s</td><td>computed</td><td>derived (wind triangle)</td></tr>
+      <tr><td>\(\psi,\ \chi\)</td><td>heading; course over the ground</td><td>scalars</td><td>rad</td><td>—</td><td>—</td></tr>
+      <tr><td>\(\psi_d,\ \psi_c\)</td><td>drift angle; crab angle</td><td>scalars</td><td>rad</td><td>computed</td><td>derived</td></tr>
+      <tr><td>\(\mathbf A_{\text{mix}}\)</td><td>mixing matrix</td><td>matrix (3 × 2)</td><td>none</td><td>entries ±1, 0</td><td>sign convention of this lesson</td></tr>
+      <tr><td>\(u_r, u_p\)</td><td>roll and pitch commands</td><td>scalars (together a vector \(\vec u\))</td><td>none</td><td>−1 to +1</td><td>definition</td></tr>
+      <tr><td>\(\delta_{\text{aL}}, \delta_{\text{aR}}, \delta_e\)</td><td>surface deflections, + = trailing edge up</td><td>scalars</td><td>none (fraction of full throw)</td><td>—</td><td>full throw <span class="unk">unknown</span></td></tr>
+      <tr><td>µs value, CRSF value</td><td>channel value</td><td>scalars</td><td>µs; count</td><td>988–2012 ↔ 172–1811</td><td><span class="ver">INAV source</span></td></tr>
+      <tr><td>\(\theta,\ \omega\)</td><td>pitch angle; pitch rate \(d\theta/dt\)</td><td>scalars (ω is the pitch component of the angular velocity vector)</td><td>rad; rad/s</td><td>3.49 rad/s (INAV default rate)</td><td><span class="ver">INAV docs</span></td></tr>
+      <tr><td>\(\vec f\)</td><td>specific force (what an accelerometer reads)</td><td>vector</td><td>m/s²</td><td>(0, +9.81) at rest</td><td>derived</td></tr>
+      <tr><td>\(\vec g,\ g\)</td><td>gravitational acceleration</td><td>vector; scalar</td><td>m/s²</td><td>9.81</td><td><span class="ver">constant</span></td></tr>
+      <tr><td>\(a_b\)</td><td>accelerometer bias</td><td>scalar</td><td>m/s²</td><td>0.1</td><td><span class="assume">assumption</span> (≈ 0.57° tilt error)</td></tr>
+      <tr><td>\(v_{\text{err}}, x_{\text{err}}\)</td><td>velocity and position error from integrating the bias</td><td>scalars</td><td>m/s; m</td><td>computed</td><td>derived</td></tr>
+      <tr><td>\(p,\ p_0\)</td><td>air pressure; sea-level pressure</td><td>scalars</td><td>Pa</td><td>101,325</td><td><span class="ver">constant</span> (ISA)</td></tr>
+      <tr><td>\(\rho\)</td><td>air density</td><td>scalar</td><td>kg/m³</td><td>1.225</td><td>derived (ISA, ideal gas)</td></tr>
+      <tr><td>\(y\)</td><td>height (side view) or cross-track (map view)</td><td>scalar</td><td>m</td><td>—</td><td>—</td></tr>
+      <tr><td>\(\Delta p\)</td><td>pitot differential pressure</td><td>scalar</td><td>Pa</td><td>137.8 at 15 m/s</td><td>derived</td></tr>
+      <tr><td>\(\sigma_p,\ \delta V\)</td><td>pressure noise; resulting airspeed error</td><td>scalars</td><td>Pa; m/s</td><td>2 Pa</td><td><span class="assume">assumption</span> (illustrative)</td></tr>
+      <tr><td>\(\vec B\)</td><td>Earth's magnetic field</td><td>vector</td><td>T</td><td>25–65 µT</td><td><span class="ver">NOAA</span></td></tr>
+      <tr><td>\(f_s,\ \Delta t\)</td><td>sample rate; sample period</td><td>scalars</td><td>Hz; s</td><td>2000 Hz loop</td><td><span class="ver">INAV docs</span></td></tr>
+      <tr><td>\(k\)</td><td>complementary-filter blend</td><td>scalar</td><td>none</td><td>0.98 (lab)</td><td><span class="assume">assumption</span></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ===================================================== 16 -->
+<section class="step" id="worked" data-title="Worked example + mission">
+  <h2>16 · Worked example: a survey leg along a creek, Flight 1's gusts, and your mission</h2>
+  <p class="focus">Focus: follow one full wind-triangle calculation with units, then see what it means for photos and for Flight 1's questions.</p>
+  <div class="scroll"><svg class="fig" style="min-width:560px" viewBox="0 0 600 170" role="img" aria-label="Map of a creek running east. Eastbound leg: nose crabbed 19.3 degrees north, ground speed 9.2 m/s. Westbound leg: ground speed 19.1 m/s. Wind 7 m/s toward the south-west.">
+    <g style="font-size:12.5px">
+      <path d="M20 85 C 150 70, 250 100, 400 82 S 560 90, 585 84" fill="none" style="stroke:var(--line);stroke-width:10;stroke-linecap:round"/>
+      <text x="24" y="110" class="small">creek (track: east ↔ west)</text>
+      <line x1="60" y1="60" x2="253" y2="60" class="acc" stroke-width="3.4"/><polygon points="253,60 241,54 241,66" class="facc"/>
+      <text x="60" y="48" class="facc b">eastbound V_g = 9.2 m/s</text>
+      <g transform="translate(310,60) rotate(-19.3)"><line x1="-18" y1="0" x2="20" y2="0" class="ink" stroke-width="2.6"/><line x1="6" y1="-14" x2="6" y2="14" class="ink" stroke-width="2.6"/><polygon points="27,0 19,-4 19,4" class="fink"/></g>
+      <text x="290" y="28" class="fink">nose 19.3° into the wind</text>
+      <line x1="560" y1="130" x2="161" y2="130" class="acc" stroke-width="3.4"/><polygon points="161,130 173,124 173,136" class="facc"/>
+      <text x="330" y="156" class="facc b">westbound V_g = 19.1 m/s</text>
+      <line x1="540" y1="14" x2="505" y2="49" class="mut" stroke-width="2.4" stroke-dasharray="6 4" marker-end="url(#d2mut)"/>
+      <text x="470" y="14" class="fmut">wind 7 m/s</text>
+    </g>
+  </svg></div>
+  <div class="card">
+    <h4>Part A. Fly a creek, there and back</h4>
+    <p>\(\hat x\) = east, \(\hat y\) = north. Airspeed \(V = 15\) m/s <span class="assume">assumption</span>. Wind 7 m/s blowing <i>toward</i> the south-west, \(\varphi_w = 225^\circ = 3.927\) rad <span class="assume">assumption</span>.</p>
+    <ol class="steps">
+      <li><b>Wind components.</b> \(V_{w,x} = 7\cos 225^\circ = -4.95\) m/s; \(V_{w,y} = 7\sin 225^\circ = -4.95\) m/s: a 4.95 m/s headwind and a 4.95 m/s crosswind pushing you south.</li>
+      <li><b>Crab angle.</b> \(\psi_c = \sin^{-1}(4.95/15) = \sin^{-1}(0.330) = 0.336\) rad = 19.3°, nose turned north of east, into the wind.</li>
+      <li><b>Ground speed east.</b> \(V_g = 15\times0.9440 - 4.95 = 14.16 - 4.95 = 9.21\) m/s.</li>
+      <li><b>Back west.</b> Now a 4.95 m/s tailwind: \(V_g = 14.16 + 4.95 = 19.11\) m/s, same 19.3° crab.</li>
+    </ol>
+    <p><b>Sanity check.</b> Ground speed doubles between legs, but airspeed and lift are the same both ways. Over 500 m of creek: \(500/9.21 = 54\) s east, \(500/19.11 = 26\) s west.</p>
+  </div>
+  <div class="two">
+    <div class="card">
+      <h4>Part B. Flight 1's gusts, as a question (not a cause)</h4>
+      <p>1 mph = 1609.344 m / 3600 s = 0.44704 m/s <span class="ver">constant</span>, so 12–20 mph = 5.36–8.94 m/s: roughly 32% to 64% of the Lark's 13.9–16.7 m/s cruise range <span class="mfr">manufacturer</span>. Idealized what-if: if a 15 m/s plane suddenly loses 5.36 m/s of headwind, for an instant its airspeed is about 9.64 m/s and \(q\) falls to \((9.64/15)^2 = 0.41\) of its value. Made-up timing, not a reconstruction. No logs exist, and the gusts are one of several open questions (Day 7).</p>
+    </div>
+    <div class="card">
+      <h4>Part C. What it means for your survey</h4>
+      <ul>
+        <li><b>Photo spacing.</b> One photo per second → 9.2 m apart upwind, 19.1 m downwind. Same airspeed, but downwind the photos are about twice as far apart, so they overlap less (Day 10).</li>
+        <li><b>Crab twists the picture</b> 19° relative to the creek.</li>
+        <li><b>Geotagging</b> needs position (GNSS, a few meters) and height (barometer, about ±0.5 m relative).</li>
+        <li>Flying legs across the wind evens out ground speed, at the cost of crab: a trade-off to test, not a rule.</li>
+        <li><b>Why it matters for the creek:</b> knowing ground speed is what lets the photos tile the bank without gaps, so a bottle or a tire isn't missed between frames.</li>
+      </ul>
+      <p class="fact">All numbers are illustrations from assumed wind and airspeed, not TamAir measurements.</p>
+    </div>
+  </div>
+</section>
+
+
+<!-- ===================================================== 17 -->
+<section class="step" id="calc" data-title="Calc BC in action">
+  <h2>17 · Calc BC in action: two questions about your sensors</h2>
+  <p class="focus">Focus: a derivative you integrate (barometer), and a derivative that measures sensitivity (pitot).</p>
+  <div class="scroll"><svg class="fig" style="min-width:560px" id="calcfig" viewBox="0 0 560 170" role="img" aria-label="Left: pressure falls in a straight line with height, p of h equals p0 minus rho g h. Right: the square-root curve V of delta p is steepest near zero, so the same pressure noise gives a bigger airspeed error at low speed"></svg></div>
+  <aside class="link">
+    <h4>1. Barometer: integrate dp/dy = −ρg</h4>
+    <p>Treat \(\rho\) as constant over a few hundred meters. Integrate both sides from the ground (\(y = 0\), \(p = p_0\)) to height \(h\):</p>
+    <div class="eq">\[\int_{p_0}^{p(h)} dp = -\rho g\int_0^h dy\ \Rightarrow\ p(h) = p_0 - \rho g h\]</div>
+    <p>At \(h = 100\) m: \(p = 101325 - 1.225\times9.81\times100 = 101325 - 1202 = 100{,}123\) Pa. Pressure fell 1.2%, and density falls about as much, so "constant \(\rho\)" is good to about 1% at survey heights. For big heights, \(\rho\) itself depends on \(p\), and the equation becomes a differential equation whose solution is exponential (Day 3 teaches how to solve that kind).</p>
+  </aside>
+  <aside class="link">
+    <h4>2. Pitot: how sensitive is V to an error in Δp?</h4>
+    <p>\(V = (2\Delta p/\rho)^{1/2}\). Chain rule (outer: power ½; inner: \(2\Delta p/\rho\), whose derivative is \(2/\rho\)):</p>
+    <div class="eq">\[\frac{dV}{d\Delta p} = \tfrac12\left(\frac{2\Delta p}{\rho}\right)^{-1/2}\cdot\frac{2}{\rho} = \frac{1}{\rho}\cdot\frac{1}{\sqrt{2\Delta p/\rho}} = \frac{1}{\rho V}\]</div>
+    <p>Two ways to write the same derivative: Leibniz form \(\frac{dV}{d\Delta p}\) (physics and engineering, because it shows the units: (m/s) per Pa) and prime form \(V'(\Delta p)\) (your calculus class). Here \(V'(\Delta p) = \frac{1}{\rho V}\). In code it is just a function: <code>def dV_ddp(dp): return 1 / (RHO * math.sqrt(2 * dp / RHO))</code>.</p>
+    <p>The tangent-line (linear) approximation turns that into an error estimate: \(\delta V \approx \frac{dV}{d\Delta p}\,\sigma_p = \frac{\sigma_p}{\rho V}\). With \(\sigma_p = 2\) Pa: at 15 m/s, \(\delta V = 2/(1.225\times15) = 0.11\) m/s; at 5 m/s, 0.33 m/s; at 2 m/s, 0.82 m/s. As \(V \to 0\) the slope goes to infinity: the graph of \(\sqrt{\ }\) has a vertical tangent at 0.</p>
+    <div class="units" style="overflow-x:auto">\(\frac{1}{(\text{kg/m}^3)(\text{m/s})} = \frac{\text{m}^2\,\text{s}}{\text{kg}}\), and \(\text{Pa}\times\frac{\text{m}^2\,\text{s}}{\text{kg}} = \frac{\text{kg}}{\text{m}\,\text{s}^2}\cdot\frac{\text{m}^2\,\text{s}}{\text{kg}} = \frac{\text{m}}{\text{s}}\) ✓</div>
+  </aside>
+  <p class="fact">The third Calc BC tool of the day, integrating a constant twice to get \(\tfrac12 a_b t^2\), is on the drift screen (screen 8).</p>
+</section>
+
+<!-- ===================================================== 18 -->
+<section class="step" id="sim" data-title="Simulator step 1">
+  <h2>18 · Simulator build, step 1: wind, mixer and sensors in Python</h2>
+  <p class="focus">Focus: start from Day 0's vector toolkit and add four small pieces: the wind triangle, matrix × vector, the pitot formula and the barometer formula.</p>
+  <div class="scroll"><svg class="fig" style="min-width:560px" viewBox="0 0 600 124" role="img" aria-label="Simulator step 1: Day 0 toolkit provided, plus four new functions">
+    <g style="font-size:12.5px">
+      <rect x="10" y="30" width="170" height="60" rx="8" class="fsoft" style="stroke:var(--line)"/><text x="95" y="55" text-anchor="middle" class="fink b">Day 0 toolkit</text><text x="95" y="74" text-anchor="middle" class="small">add, sub, scale, mag, angle</text>
+      <line x1="184" y1="60" x2="226" y2="60" class="mut" stroke-width="1.8" marker-end="url(#d2mut)"/>
+      <rect x="230" y="8" width="170" height="24" rx="6" class="facc2" style="stroke:var(--acc)"/><text x="315" y="25" text-anchor="middle" class="fink">1 · wind_triangle</text>
+      <rect x="230" y="38" width="170" height="24" rx="6" class="facc2" style="stroke:var(--acc)"/><text x="315" y="55" text-anchor="middle" class="fink">2 · mat_vec</text>
+      <rect x="230" y="68" width="170" height="24" rx="6" class="facc2" style="stroke:var(--acc)"/><text x="315" y="85" text-anchor="middle" class="fink">3 · pitot_airspeed</text>
+      <rect x="230" y="98" width="170" height="20" rx="6" class="facc2" style="stroke:var(--acc)"/><text x="315" y="113" text-anchor="middle" class="fink">4 · baro_height_change</text>
+      <line x1="404" y1="60" x2="446" y2="60" class="mut" stroke-width="1.8" marker-end="url(#d2mut)"/>
+      <rect x="450" y="30" width="140" height="60" rx="8" class="fsoft" style="stroke:var(--line)"/><text x="520" y="55" text-anchor="middle" class="fink b">check()</text><text x="520" y="74" text-anchor="middle" class="small">PASS / FAIL by hand</text>
+    </g>
+  </svg></div>
+  <p><b>In words.</b> A 2D vector is still a tuple <code>(x, y)</code>, and Day 0's toolkit is pasted in as "from Day 0 (provided)". Today's new pieces are each one or two lines, but each is a whole idea from this lesson.</p>
+  <pre class="code">wind_triangle(Va, Vw)    -> add(Va, Vw)                  # V_g = V_a + V_w
+mat_vec(M, v)            -> for each row: sum(row[j] * v[j])
+pitot_airspeed(dp)       -> sqrt(2 * dp / RHO)            # V = sqrt(2 dp / rho)
+baro_height_change(dp)   -> -dp / (RHO * G)               # from dp/dy = -rho g</pre>
+  <p><b>Your file:</b> <code>exercises/day02_vectors_wind.py</code>, with 4 gaps marked <code># YOUR CODE</code>. Provided: <code>hold_heading</code>, <code>hold_track</code> (the crab formula from screen 14), the Lark mixing matrix and <code>pitot_error</code>. Until a gap is filled, the program prints a TODO line instead of crashing. <code>check()</code> compares with hand calculations: the 5 m/s headwind, the 6 m/s crosswind, the 2 × 2 matrix from screen 4, the mixer, 137.8 Pa → 15 m/s, and −120.2 Pa → 10 m.</p>
+  <p class="vars"><b>What to do:</b> press <b>▶ Run my code</b> once; it prints <code>TODO</code> lines for the empty gaps. Fill the lines marked <code># YOUR CODE</code> one gap at a time, press Run again after each, and keep going until the output shows <b>ALL PASS</b>.</p>
+  <div class="pylab" data-file="day02_vectors_wind.py"></div>
+  <p class="fact">If the in-page editor doesn't load, open the file in any editor and run <code>python3 day02_vectors_wind.py</code> in Terminal. Standard library only. The reference solution is in <code>exercises/solutions/</code>; look only after trying.</p>
+</section>
+
+
+<!-- ===================================================== 19 -->
+<section class="step" id="bigger" data-title="Bigger machines">
+  <h2>19 · Same physics, bigger machines</h2>
+  <p class="focus">Focus: airliners and spacecraft use the same pitot equation and the same integrate-and-correct idea, with much more at stake.</p>
+  <div class="card">
+    <h3>Same physics, bigger machines</h3>
+    <div class="two">
+      <div>
+        <figure class="photo"><img src="img/photos/d02_pitot_aoa_probes_global6000.jpg" alt="The white side of a jet's nose with several small probes sticking out: pitot tubes and an angle-of-attack vane." loading="lazy">
+          <figcaption><b>Pitot probes</b> and an angle-of-attack vane on a business jet's nose (a Bombardier Global 6000). <span class="credit">"Pitot and AoA probes on Global 6000" by Olivier Cleynen, CC BY-SA 3.0, via Wikimedia Commons (resized).</span></figcaption></figure>
+        <h4>Airliner: when the pitot probes iced over</h4>
+        <p>An airliner computes airspeed from pitot and static pressures (\(V = \sqrt{2\Delta p/\rho}\) plus corrections) and altitude from a barometer. On Air France flight 447 (Airbus A330, 1 June 2009), the French investigation agency (BEA, the French counterpart of the U.S. National Transportation Safety Board, NTSB; shown here as a comparison) found the sequence began with a temporary inconsistency between the measured airspeeds, likely after ice crystals obstructed the pitot probes; the autopilot then disconnected <span class="ver">BEA final report</span>. The accident came from a <b>combination</b> of factors, including crew actions and an unrecognized stall, not the sensor alone.</p>
+      </div>
+      <div>
+        <figure class="photo"><img src="img/photos/d02_apollo_imu.jpg" alt="A round metal housing opened to show the gimbaled inner platform with gyroscopes and wiring, on display at a museum." loading="lazy">
+          <figcaption>The Apollo <b>inertial measurement unit (IMU)</b>, opened: gyros and accelerometers on a gimbaled platform. <span class="credit">"Apollo IMU at Draper Hack the Moon exhibit.agr" by ArnoldReinhold, CC BY-SA 4.0, via Wikimedia Commons (resized).</span></figcaption></figure>
+        <h4>Rocket: Apollo's inertial navigation</h4>
+        <p>Apollo navigated with an IMU whose gyroscopes sensed attitude changes and accelerometers sensed velocity changes <span class="ver">NASA</span>. The Apollo Guidance Computer (AGC) added them up, the same integration that makes an accelerometer drift (\(\tfrac12 a_b t^2\)). So the crew sighted stars with a sextant to realign the platform <span class="ver">NASA</span>. Stars did for Apollo what GNSS and the barometer do for INAV.</p>
+      </div>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <h4 style="margin-top:0">Real aviation &amp; rockets: the sensors in a rocket you build</h4>
+      <p>Hobby rocket altimeters usually sense air pressure and use today's \(dp/dy = -\rho g\) idea to find apogee, the highest point, and some use it to fire the parachute charge. If you build one, follow the National Association of Rocketry (NAR) <a href="https://nar.org/ModelRocketSafetyCode" target="_blank" rel="noopener">Model Rocket Safety Code</a> or the <a href="https://tripoli.org/safety" target="_blank" rel="noopener">Tripoli Rocketry Association safety code</a>: certified motors, adult supervision. Bigger rockets carry NASA and NOAA Earth-observation satellites that track coastlines and wildfires. Your Lark's SPL06-001 barometer does the same job at 12 Pa per meter.</p>
+    </div>
+    <p><b>For your uncrewed aerial vehicle (UAV) this means:</b> the Lark's FC runs the same integrate-and-correct loop on a chip a few millimeters across, and the one sensor it lacks (as far as we know) measures what the wing feels: airspeed.</p>
+  </div>
+</section>
+
+
+<!-- ===================================================== 20 -->
+<section class="step" id="keyterms" data-title="Key terms"><h2>20 · Key terms</h2><p class="focus">Focus: learn the official name of each part and idea from today, and recognize it in the photo.</p><div class="keyterms" data-terms="transmitter,gimbal-stick,channel,rc-link,receiver,failsafe,matrix,aileron,ruddervator,elevon,imu,gyroscope,accelerometer,barometer,pitot,magnetometer,gnss,airspeed,ground-speed,wind-triangle,crab-angle"></div></section>
+
+<!-- ===================================================== 21 -->
+<section class="step" id="quiz" data-title="Check your understanding">
+  <h2>21 · Check your understanding</h2>
+  <p class="focus">Focus: ten quick questions on today's ideas. Each one explains itself after you answer, so a miss is just a chance to see it again.</p>
+  <span class="quizscore"></span>
+  <figure class="photo" style="max-width:460px"><img src="img/photos/d02_pitot_cessna172.jpg" alt="An L-shaped metal pitot tube sticking forward from under the wing of a white Cessna 172, above the cabin door." loading="lazy">
+    <figcaption>Used in question 1. <span class="credit">"Cessna 172 Skyhawk II - Pitot tube" by Cjp24, CC BY-SA 4.0, via Wikimedia Commons (resized).</span></figcaption></figure>
+  <div class="checkq" data-answer="b"><p class="qq">1. Which part is the L-shaped metal tube pointing forward under this wing?</p>
+    <div class="opts"><label><input type="radio" name="d2q1" value="a"> A GNSS antenna</label><label><input type="radio" name="d2q1" value="b"> A pitot tube, part of the airspeed sensor</label><label><input type="radio" name="d2q1" value="c"> A barometric pressure sensor</label><label><input type="radio" name="d2q1" value="d"> A radio receiver antenna</label></div>
+    <div class="why">It's a pitot tube. Its front hole faces the oncoming air, so it feels the extra pressure \(\tfrac12\rho V^2\) that gives airspeed. It sits out in clean air, away from the propeller, for the same reason you'd mount one away from the Lark's pusher prop.</div></div>
+  <div class="checkq" data-answer="c"><p class="qq">2. What does the gyroscope in your IMU measure?</p>
+    <div class="opts"><label><input type="radio" name="d2q2" value="a"> The pitch angle θ directly</label><label><input type="radio" name="d2q2" value="b"> The airspeed</label><label><input type="radio" name="d2q2" value="c"> How fast the plane rotates, the angular rate ω in rad/s</label><label><input type="radio" name="d2q2" value="d"> Which way is north</label></div>
+    <div class="why">A gyro measures rate, \(\omega = d\theta/dt\). The angle has to be added up from the rate (a Riemann sum), which is why a gyro-only angle slowly drifts. Like spinning on an office chair with your eyes closed.</div></div>
+  <div class="checkq" data-answer="a"><p class="qq">3. Your flight controller sits still on the table. What does its accelerometer read?</p>
+    <div class="opts"><label><input type="radio" name="d2q3" value="a"> About 9.81 m/s² pointing up (+1 g)</label><label><input type="radio" name="d2q3" value="b"> Zero, because nothing is moving</label><label><input type="radio" name="d2q3" value="c"> 9.81 m/s² pointing down</label><label><input type="radio" name="d2q3" value="d"> Its speed, which is zero</label></div>
+    <div class="why">It measures specific force \(\vec f = \vec a - \vec g = (0,0) - (0,-9.81) = (0, +9.81)\) m/s². The table's push holds the tiny mass up against gravity, so the springs stretch. That's how the FC knows which way is down.</div></div>
+  <div class="checkq" data-answer="d"><p class="qq">4. Which part on the aircraft picks up the pilot's commands from the radio link and passes them to the flight controller?</p>
+    <div class="opts"><label><input type="radio" name="d2q4" value="a"> The transmitter (TX)</label><label><input type="radio" name="d2q4" value="b"> The servo</label><label><input type="radio" name="d2q4" value="c"> The GNSS receiver</label><label><input type="radio" name="d2q4" value="d"> The radio receiver (RX)</label></div>
+    <div class="why">The radio receiver (RX) on the plane listens to the RC link and sends the channels to the FC over the CRSF wire. The transmitter is the radio in your hands; a GNSS receiver listens to satellites, not to you.</div></div>
+  <div class="checkq" data-answer="b"><p class="qq">5. Which of these is a vector?</p>
+    <div class="opts"><label><input type="radio" name="d2q5" value="a"> Air pressure \(p\)</label><label><input type="radio" name="d2q5" value="b"> Ground velocity \(\vec V_g\)</label><label><input type="radio" name="d2q5" value="c"> Airspeed \(V\)</label><label><input type="radio" name="d2q5" value="d"> The pitot reading \(\Delta p\)</label></div>
+    <div class="why">\(\vec V_g\) has a size and a direction, so it wears an arrow. Airspeed \(V = |\vec V_a|\) is only a magnitude, and pressures push equally in every direction, so they're scalars.</div></div>
+  <div class="checkq" data-answer="c"><p class="qq">6. Why can't GNSS ground speed tell you the wing's airspeed?</p>
+    <div class="opts"><label><input type="radio" name="d2q6" value="a"> GNSS is too slow to update</label><label><input type="radio" name="d2q6" value="b"> GNSS only gives position, never velocity</label><label><input type="radio" name="d2q6" value="c"> It measures motion over the ground; airspeed differs from it by the wind, \(\vec V_a = \vec V_g - \vec V_w\)</label><label><input type="radio" name="d2q6" value="d"> It can, as long as you fly level</label></div>
+    <div class="why">The wing only feels the air flowing past it. GNSS sees \(\vec V_g\), and the difference is the wind, which the FC doesn't directly know. In a 6 m/s tailwind, ground speed reads 6 m/s too high.</div></div>
+  <div class="checkq" data-answer="a"><p class="qq">7. Near the ground, air pressure drops about \(\rho g \approx 12\) Pa for each meter you climb. Since takeoff your barometer reads 120 Pa less. About how high are you?</p>
+    <div class="opts"><label><input type="radio" name="d2q7" value="a"> 10 m</label><label><input type="radio" name="d2q7" value="b"> 1.2 m</label><label><input type="radio" name="d2q7" value="c"> 120 m</label><label><input type="radio" name="d2q7" value="d"> 1440 m</label></div>
+    <div class="why">\(120\ \text{Pa} \div 12\ \text{Pa/m} = 10\) m. Dividing by Pa/m leaves meters, a good units check. The barometer is good at these <i>changes</i> in height, about ±0.5 m.</div></div>
+  <div class="checkq" data-answer="d"><p class="qq">8. The Lark mixer is \(\delta_{\text{aL}} = -u_r\), \(\delta_{\text{aR}} = +u_r\), \(\delta_e = +u_p\) (+ = trailing edge up). You command \(u_r = 0.5\), \(u_p = 0\). The output \((\delta_{\text{aL}}, \delta_{\text{aR}}, \delta_e)\) is…</p>
+    <div class="opts"><label><input type="radio" name="d2q8" value="a"> \((0.5,\ 0.5,\ 0)\)</label><label><input type="radio" name="d2q8" value="b"> \((0,\ 0,\ 0.5)\)</label><label><input type="radio" name="d2q8" value="c"> \((0.5,\ -0.5,\ 0)\)</label><label><input type="radio" name="d2q8" value="d"> \((-0.5,\ 0.5,\ 0)\)</label></div>
+    <div class="why">Each row times the input: left \(-0.5\) (trailing edge down), right \(+0.5\) (up), elevator 0. The right wing loses lift and the left gains it, so the plane rolls right. Same-direction ailerons (a) would act like an elevator, not roll.</div></div>
+  <div class="checkq" data-answer="b"><p class="qq">9. An accelerometer bias \(a_b\) gives a position error \(x_{\text{err}} = \tfrac12 a_b t^2\) after integrating twice. If you fly twice as long, the error becomes…</p>
+    <div class="opts"><label><input type="radio" name="d2q9" value="a"> 2 times bigger</label><label><input type="radio" name="d2q9" value="b"> 4 times bigger</label><label><input type="radio" name="d2q9" value="c"> the same</label><label><input type="radio" name="d2q9" value="d"> 8 times bigger</label></div>
+    <div class="why">\(t\) is squared: \(2^2 = 4\). Integrating a constant once gives a line (\(a_b t\)), twice gives a parabola. That growth is why the FC needs outside references like GNSS and the barometer.</div></div>
+  <div class="checkq" data-answer="c"><p class="qq">10. You want your Lark's FC to know its true airspeed, even in gusts. Which option does that?</p>
+    <div class="opts"><label><input type="radio" name="d2q10" value="a"> Add a magnetometer</label><label><input type="radio" name="d2q10" value="b"> Use GNSS ground speed</label><label><input type="radio" name="d2q10" value="c"> Add a pitot-static tube and airspeed sensor</label><label><input type="radio" name="d2q10" value="d"> Use INAV's virtual airspeed</label></div>
+    <div class="why">Only a pitot tube measures the air's motion relative to the plane directly. Virtual airspeed is ground velocity minus a wind <i>estimate</i>, so it can't see a sudden gust. The trade-off: an extra part, and noisy readings at very low speed.</div></div>
+  <button type="button" class="ghost" data-quiz-reset>Try the quiz again</button>
+</section>
+
+
+<!-- ===================================================== 22 -->
+<section class="step" id="exercise" data-title="Exercise">
+  <h2>22 · Exercise</h2>
+  <p class="focus">Focus: answer in your own words and show your work with units. Then copy everything and paste it to Claude.</p>
+  <div class="q"><label for="q1">1. Explain in your own words: why does the wing care about airspeed and not ground speed? Use the moving-walkway or river picture. <span class="hint">(explain)</span></label><textarea id="q1"></textarea></div>
+  <div class="q"><label for="q2">2. Show that the units of \(\rho g\) are pascals per meter, starting from kg/m³ and m/s², and say what Pa is in base units. <span class="hint">(units)</span></label><textarea id="q2"></textarea></div>
+  <div class="q"><label for="q3">3. The Lark heads along +x at 15 m/s airspeed. The wind is 4 m/s along +y. Find \(\vec V_g\) in components, the ground speed and the drift angle (use atan2). Then find the crab angle needed to hold the +x track. <span class="hint">(calculation)</span></label><textarea id="q3"></textarea></div>
+  <div class="q"><label for="q4">4. Starting from \(V = \sqrt{2\Delta p/\rho}\), use the chain rule to find \(dV/d\Delta p\). At 10 m/s with ±3 Pa of noise, about how big is the airspeed error? Why does the error blow up near zero airspeed? <span class="hint">(calculus)</span></label><textarea id="q4"></textarea></div>
+  <div class="q"><label for="q5">5. Sort into vector or scalar, and give the SI unit: airspeed \(V\), \(\vec V_g\), pressure \(p\), pitch rate \(\omega\), \(\vec B\), ground speed \(V_g\), \(\Delta p\), \(\vec f\). For \(\omega\), say what vector it is a component of. <span class="hint">(vector vs scalar)</span></label><textarea id="q5"></textarea></div>
+  <div class="q"><label for="q6">6. Compute \(\mathbf A_{\text{mix}}\,\vec u\) by hand for \(u_r = -0.4\), \(u_p = +0.5\). Describe what each surface does. What happens to the yaw channel on the Lark, and why? <span class="hint">(matrix)</span></label><textarea id="q6"></textarea></div>
+  <div class="q"><label for="q7">7. Paste your <code>pitot_airspeed()</code> and <code>baro_height_change()</code> lines and your check() output. In one sentence, why is there a minus sign in the barometer formula? <span class="hint">(code)</span></label><textarea id="q7"></textarea></div>
+  <div class="q"><label for="q8">8. Flight 1 had gusts of 12–20 mph. Convert them to m/s and compare with the 13.9–16.7 m/s cruise range. Write one question this raises (not a cause) and name the sensor or data that would answer it. <span class="hint">(your flights)</span></label><textarea id="q8"></textarea></div>
+  <div class="q"><label for="q9">9. Reflection: What did you expect before today? What surprised you? What's still unclear? What would you ask next? <span class="hint">(reflection)</span></label><textarea id="q9"></textarea></div>
+  <button type="button" data-copy="answers">Copy all my answers</button>
+</section>
+
+<!-- ===================================================== 23 -->
+<section class="step" id="wrap" data-title="Wrap-up">
+  <h2>23 · Wrap-up</h2>
+  <p class="focus">Focus: check you can do each item below without looking back.</p>
+  <div class="scroll"><svg class="fig" style="min-width:560px" viewBox="0 0 640 276" role="img" aria-label="Concept map of Day 2: sticks to channels to RC link to receiver to flight controller; the flight controller's mixer matrix drives the servos; sensors feed the flight controller: IMU gives omega and f, barometer gives pressure and height change, pitot gives airspeed, magnetometer gives heading, GNSS gives position and ground velocity; the wind triangle links ground velocity and airspeed">
+    <g style="font-size:12px">
+      <rect x="8" y="14" width="96" height="40" rx="8" class="fsoft" style="stroke:var(--line)"/><text x="56" y="38" text-anchor="middle" class="fink b">Sticks (TX)</text>
+      <rect x="136" y="14" width="110" height="40" rx="8" class="fsoft" style="stroke:var(--line)"/><text x="191" y="31" text-anchor="middle" class="fink b">Channels</text><text x="191" y="46" text-anchor="middle" class="small">988–2012 µs</text>
+      <rect x="278" y="14" width="96" height="40" rx="8" class="fsoft" style="stroke:var(--line)"/><text x="326" y="31" text-anchor="middle" class="fink b">RC link → RX</text><text x="326" y="46" text-anchor="middle" class="small">failsafe 0.5 s</text>
+      <rect x="250" y="100" width="150" height="54" rx="10" class="facc2" style="stroke:var(--acc);stroke-width:2"/><text x="325" y="123" text-anchor="middle" class="fink b">Flight controller</text><text x="325" y="141" text-anchor="middle" class="small">INAV estimates the state</text>
+      <rect x="470" y="14" width="160" height="40" rx="8" class="fsoft" style="stroke:var(--line)"/><text x="550" y="31" text-anchor="middle" class="fink b">Mixer = matrix</text><text x="550" y="46" text-anchor="middle" class="small">(u_r, u_p) → 3 servos</text>
+      <g class="mut" stroke-width="1.6"><line x1="105" y1="34" x2="132" y2="34" marker-end="url(#d2mut)"/><line x1="247" y1="34" x2="274" y2="34" marker-end="url(#d2mut)"/><line x1="326" y1="56" x2="326" y2="96" marker-end="url(#d2mut)"/><line x1="400" y1="112" x2="510" y2="58" marker-end="url(#d2mut)"/></g>
+      <g class="acc" stroke-width="1.6"><line x1="62" y1="196" x2="262" y2="152" marker-end="url(#d2acc)"/><line x1="190" y1="196" x2="290" y2="156" marker-end="url(#d2acc)"/><line x1="320" y1="196" x2="322" y2="158" marker-end="url(#d2acc)"/><line x1="450" y1="196" x2="360" y2="156" marker-end="url(#d2acc)"/><line x1="580" y1="196" x2="396" y2="150" marker-end="url(#d2acc)"/></g>
+      <rect x="8" y="198" width="112" height="44" rx="8" class="fcard" style="stroke:var(--ink)"/><text x="64" y="216" text-anchor="middle" class="fink b">IMU</text><text x="64" y="233" text-anchor="middle" class="small">ω (gyro), f (accel)</text>
+      <rect x="136" y="198" width="112" height="44" rx="8" class="fcard" style="stroke:var(--ink)"/><text x="192" y="216" text-anchor="middle" class="fink b">Barometer</text><text x="192" y="233" text-anchor="middle" class="small">p → Δheight</text>
+      <rect x="264" y="198" width="112" height="44" rx="8" class="fcard" style="stroke:var(--ink)"/><text x="320" y="216" text-anchor="middle" class="fink b">Pitot</text><text x="320" y="233" text-anchor="middle" class="small">Δp → airspeed V</text>
+      <rect x="392" y="198" width="112" height="44" rx="8" class="fcard" style="stroke:var(--ink)"/><text x="448" y="216" text-anchor="middle" class="fink b">Magnetometer</text><text x="448" y="233" text-anchor="middle" class="small">B → heading</text>
+      <rect x="520" y="198" width="112" height="44" rx="8" class="fcard" style="stroke:var(--ink)"/><text x="576" y="216" text-anchor="middle" class="fink b">GNSS</text><text x="576" y="233" text-anchor="middle" class="small">position, V_g</text>
+      <path d="M 520 236 Q 430 268 376 236" fill="none" class="mut" stroke-width="1.4" stroke-dasharray="5 4"/>
+      <text x="448" y="270" text-anchor="middle" class="small">wind triangle links V_g and V</text>
+    </g>
+  </svg></div>
+  <div class="grid2">
+    <div class="card">
+      <h3>You should now be able to…</h3>
+      <ul>
+        <li>Trace sticks → channel numbers → RC link → receiver → FC, and say what failsafe does when the numbers stop.</li>
+        <li>Multiply a matrix by a vector by hand, and read the Lark's mixer as a matrix.</li>
+        <li>Name each sensor by its official term and say what it measures (gyro: ω; accelerometer: \(\vec f\); barometer: \(p\); pitot: \(\Delta p\); magnetometer: \(\vec B\); GNSS: position and \(\vec V_g\)) and what it can't.</li>
+        <li>Use \(\vec V_g = \vec V_a + \vec V_w\) to find ground speed, drift and crab, and explain why lift depends on airspeed.</li>
+        <li>Derive \(dp/dy = -\rho g\), use \(dV/d\Delta p = 1/(\rho V)\), and explain the \(t^2\) drift.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>What we assumed / what is still unknown</h3>
+      <ul>
+        <li>Airspeed 15 m/s and the 6–7 m/s example winds are assumptions; wind is steady except in the gust what-if.</li>
+        <li>Air density is constant (good to about 1% at survey heights).</li>
+        <li>Your channel map, servo throws, radio model, Crossfire packet rate, and whether your Lark has a GNSS receiver, compass or pitot tube are unknown.</li>
+        <li>The 0.1 m/s² bias, 2 Pa pitot noise and the filter demo's numbers are illustrations, not measurements.</li>
+        <li>Nothing here establishes what happened on Flight 1.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <h3>Next lesson</h3>
+    <p><b>Day 3 · Calculus of motion: your first simulation.</b> Next time you'll use today's vector toolkit and wind triangle to make the plane <i>move</i>: Newton's laws as vector equations, stepped forward in time with Euler's method, the same "add up small slices" idea as the gyro and the accelerometer.</p>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <h3>Explore further</h3>
+    <ul>
+      <li><a href="https://www.khanacademy.org/math/precalculus/x9e81a4f98389efdf:vectors" target="_blank" rel="noopener">Khan Academy: vectors (precalculus)</a>: practice components, magnitude and adding vectors, the tools behind the wind triangle.</li>
+      <li><a href="https://www.3blue1brown.com/lessons/linear-transformations" target="_blank" rel="noopener">3Blue1Brown: linear transformations and matrices</a>: an animated look at "a matrix is a machine that turns one vector into another".</li>
+      <li><a href="https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/pitot-static-tube-speedometer/" target="_blank" rel="noopener">NASA Glenn Beginner's Guide: the pitot-static tube</a>: NASA's diagram of how \(\Delta p = \tfrac12\rho V^2\) becomes an airspeed.</li>
+      <li><a href="https://www.faa.gov/sites/faa.gov/files/10_phak_ch8.pdf" target="_blank" rel="noopener">Federal Aviation Administration (FAA) Pilot's Handbook, chapter 8: Flight Instruments (PDF)</a>: the pitot-static system, altimeter and gyro instruments in a real cockpit.</li>
+      <li><a href="https://github.com/iNavFlight/inav/blob/master/docs/Failsafe.md" target="_blank" rel="noopener">INAV docs: Failsafe</a>: the official page behind today's 0.5 s guard time and LAND procedure (read only, don't change settings).</li>
+      <li><a href="https://www.epa.gov/trash-free-waters" target="_blank" rel="noopener">EPA Trash Free Waters</a>: the U.S. Environmental Protection Agency program on keeping trash out of rivers and coasts, the problem your survey targets.</li>
+    </ul>
+  </div>
+  <p class="card" style="margin-top:14px"><b>Before you go:</b> on the Exercise screen, press <b>Copy all my answers</b>, paste the text to Claude for feedback, then open <a href="Day03_Calculus_of_Motion.html">Day 3 · Calculus of motion</a>. If you stop partway, that is fine: your answers are saved, and the Dashboard's Continue button brings you back.</p>
+</section>
+
+
+</main>
+<footer id="lessonfoot" class="wrap"><p>Sources: INAV documentation and source on GitHub (<a href="https://github.com/iNavFlight/inav/blob/master/docs/Settings.md" target="_blank" rel="noopener">Settings.md</a>, <a href="https://github.com/iNavFlight/inav/blob/master/docs/Failsafe.md" target="_blank" rel="noopener">Failsafe.md</a>, <a href="https://github.com/iNavFlight/inav/blob/master/docs/Controls.md" target="_blank" rel="noopener">Controls.md</a>, <a href="https://github.com/iNavFlight/inav/blob/master/src/main/rx/crsf.c" target="_blank" rel="noopener">crsf.c</a>); TDK InvenSense ICM-42688-P product page; Goertek SPL06-001 datasheet (via LCSC); <a href="https://www.ncei.noaa.gov/products/geomagnetism-frequently-asked-questions" target="_blank" rel="noopener">NOAA NCEI geomagnetism FAQ</a>; <a href="https://archive.gps.gov/systems/gps/performance/accuracy/" target="_blank" rel="noopener">gps.gov accuracy page</a>; BEA final report on AF447 (July 2012 presentation); NASA "Apollo Guidance, Navigation, and Control (GNC) Hardware Overview" (<a href="https://ntrs.nasa.gov/citations/20090016290" target="_blank" rel="noopener">NTRS 20090016290</a>); NAR and Tripoli safety codes; EPA Trash Free Waters; Flightory Lark product page; photos from Wikimedia Commons (credits on each photo). Lesson written by Claude (AI) for Justin; numbers tagged by source.</p></footer>
+
+<script src="lark-data.js"></script>
+<script src="course.js"></script>
+<script src="acronyms.js"></script>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/contrib/auto-render.min.js"></script>
+<script src="lab.js"></script>
+<script>
+{
+  /* Day 2 lesson code, written by Claude (AI). All custom SVG colors use CSS variables, so they follow the theme automatically. */
+  const $ = id => document.getElementById(id);
+  const S = (tag, attrs, parent) => Lab.svg(tag, attrs, parent);
+  const fmt = Lab.fmt;
+  const RHO = LARK.v("rho0"), G = LARK.v("g"), VC = LARK.v("V");
+  const DEG = 180 / Math.PI;
+  const col = c => `var(--${c})`;
+
+  /* arrow with a drawn head; style uses CSS vars so theme changes need no redraw */
+  function arrow(g, x1, y1, x2, y2, o = {}) {
+    const c = col(o.color || "ink"), w = o.w || 2.6, dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy);
+    if (L < 0.5) return;
+    const h = Math.min(o.head || 12, L * 0.6), ux = dx / L, uy = dy / L, bx = x2 - ux * h, by = y2 - uy * h;
+    S("line", { x1, y1, x2: bx, y2: by, style: `stroke:${c};stroke-width:${w}`, "stroke-dasharray": o.dash ? "7 5" : "none" }, g);
+    S("polygon", { points: `${x2},${y2} ${bx - uy * h * 0.42},${by + ux * h * 0.42} ${bx + uy * h * 0.42},${by - ux * h * 0.42}`, style: `fill:${c}` }, g);
+  }
+  function text(g, x, y, str, o = {}) {
+    const t = S("text", { x, y, "text-anchor": o.anchor || "start", style: `fill:${col(o.color || "ink")};font-weight:${o.bold ? 700 : 400};font-size:${o.size || 13}px` }, g);
+    t.textContent = str; return t;
+  }
+  /* vector label like V_a with a drawn arrow over the letter (fonts lack the combining arrow). Returns the x where the label ends. */
+  function vlab(g, x, y, base, sub, o = {}) {
+    const size = o.size || 14, c = col(o.color || "ink"), w = size * 0.62 * base.length + (sub ? 7 : 0);
+    const x0 = o.anchor === "middle" ? x - w / 2 : o.anchor === "end" ? x - w : x;
+    const t = S("text", { x: x0, y, style: `fill:${c};font-weight:700;font-size:${size}px;font-style:italic` }, g);
+    t.appendChild(document.createTextNode(base));
+    if (sub) { const s2 = S("tspan", { dy: 4, style: "font-size:11px;font-style:normal" }, t); s2.textContent = sub; }
+    const ay = y - size * 0.95, ax1 = x0 + 1, ax2 = x0 + size * 0.62 * base.length + 2;
+    S("line", { x1: ax1, y1: ay, x2: ax2 - 2, y2: ay, style: `stroke:${c};stroke-width:1.4` }, g);
+    S("polygon", { points: `${ax2},${ay} ${ax2 - 4},${ay - 2.6} ${ax2 - 4},${ay + 2.6}`, style: `fill:${c}` }, g);
+    return x0 + w;
+  }
+  /* label three arrows of a triangle, each pushed away from the triangle's centroid */
+  function triLabels(g, O, A, Gp, colors) {
+    const C = [(O[0] + A[0] + Gp[0]) / 3, (O[1] + A[1] + Gp[1]) / 3];
+    const place = (P, Q, base, sub, color) => {
+      const M = [(P[0] + Q[0]) / 2, (P[1] + Q[1]) / 2]; let dx = M[0] - C[0], dy = M[1] - C[1]; const L = Math.hypot(dx, dy) || 1;
+      if (L < 3) { dx = -(Q[1] - P[1]); dy = Q[0] - P[0]; } const L2 = Math.hypot(dx, dy) || 1;
+      vlab(g, M[0] + 20 * dx / L2 - 6, M[1] + 20 * dy / L2 + 6, base, sub, { color });
+    };
+    place(O, A, "V", "a", colors[0]); place(A, Gp, "V", "w", colors[1]); place(O, Gp, "V", "g", colors[2]);
+  }
+  function svgPt(svgEl, e) { const p = svgEl.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svgEl.getScreenCTM().inverse()); }
+  function dragger(svgEl, pick, move, end) {
+    let active = null;
+    svgEl.addEventListener("pointerdown", e => { const p = svgPt(svgEl, e); active = pick(p); if (active == null) return; svgEl.setPointerCapture(e.pointerId); move(active, p); e.preventDefault(); });
+    svgEl.addEventListener("pointermove", e => { if (active == null) return; move(active, svgPt(svgEl, e)); });
+    const up = () => { if (active != null) { const a = active; active = null; end && end(a); } };
+    svgEl.addEventListener("pointerup", up); svgEl.addEventListener("pointercancel", up);
+  }
+  function grid(g, cx, cy, s, n, W, H) {
+    for (let i = -n; i <= n; i++) {
+      const X = cx + i * s, Y = cy - i * s;
+      if (X >= 0 && X <= W) S("line", { x1: X, y1: 0, x2: X, y2: H, style: "stroke:var(--line)" }, g);
+      if (Y >= 0 && Y <= H) S("line", { x1: 0, y1: Y, x2: W, y2: Y, style: "stroke:var(--line)" }, g);
+    }
+    S("line", { x1: 0, y1: cy, x2: W, y2: cy, style: "stroke:var(--mut);stroke-width:1.3" }, g);
+    S("line", { x1: cx, y1: 0, x2: cx, y2: H, style: "stroke:var(--mut);stroke-width:1.3" }, g);
+  }
+  const handle = (g, x, y) => { S("circle", { cx: x, cy: y, r: 11, style: "fill:var(--acc);opacity:.18" }, g); S("circle", { cx: x, cy: y, r: 6, style: "fill:var(--acc);stroke:var(--card);stroke-width:2" }, g); };
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const snap = (v, st) => Math.round(v / st) * st;
+
+  /* ---------- HERO: wind triangle ---------- */
+  (function hero() {
+    const el = $("hero"), s = 11, ox = 50, oy = 170; let w = { x: -4, y: 5 };
+    function draw() {
+      el.innerHTML = "";
+      const tipA = [ox + VC * s, oy], tipW = [tipA[0] + w.x * s, tipA[1] - w.y * s];
+      S("line", { x1: 20, y1: oy, x2: 445, y2: oy, style: "stroke:var(--line)", "stroke-dasharray": "4 5" }, el);
+      text(el, 22, oy + 18, "heading", { color: "mut", size: 11.5 });
+      arrow(el, ox, oy, tipA[0], tipA[1], { color: "ink", w: 3 });
+      arrow(el, tipA[0], tipA[1], tipW[0], tipW[1], { color: "mut", w: 2.6, dash: true });
+      arrow(el, ox, oy, tipW[0], tipW[1], { color: "acc", w: 3.6, head: 14 });
+      triLabels(el, [ox, oy], tipA, tipW, ["ink", "mut", "acc"]);
+      handle(el, tipW[0], tipW[1]);
+      const gx = VC + w.x, gy = w.y, gs = Math.hypot(gx, gy), dr = Math.atan2(gy, gx) * DEG;
+      text(el, 20, 24, `airspeed V = ${fmt(VC, 1)} m/s (unchanged)`, { size: 13 });
+      text(el, 20, 44, `wind V_w = ${fmt(Math.hypot(w.x, w.y), 1)} m/s`, { color: "mut", size: 13 });
+      text(el, 20, 64, `ground speed V_g = ${fmt(gs, 1)} m/s · drift ${fmt(dr, 1)}°`, { color: "acc", bold: true, size: 13 });
+      text(el, 20, 280, "map view, seen from above · 1 grid unit = 1 m/s", { color: "mut", size: 11 });
+    }
+    dragger(el, p => { const tx = ox + (VC + w.x) * s, ty = oy - w.y * s; return Math.hypot(p.x - tx, p.y - ty) < 40 ? 1 : null; },
+      (_, p) => { let x = (p.x - ox) / s - VC, y = (oy - p.y) / s; const m = Math.hypot(x, y); if (m > 8) { x *= 8 / m; y *= 8 / m; } w = { x: snap(x, 0.5), y: snap(y, 0.5) }; draw(); });
+    draw();
+  })();
+
+
+  /* ---------- Calc BC figure: p(h) line and sqrt curve ---------- */
+  (function calcFig() {
+    const el = $("calcfig"); if (!el) return;
+    S("text", { x: 20, y: 18, style: "fill:var(--mut);font-size:11.5px" }, el).textContent = "barometer: p(h) = p₀ − ρgh";
+    S("line", { x1: 40, y1: 150, x2: 250, y2: 150, style: "stroke:var(--mut)" }, el); S("line", { x1: 40, y1: 150, x2: 40, y2: 30, style: "stroke:var(--mut)" }, el);
+    S("line", { x1: 40, y1: 40, x2: 250, y2: 120, style: "stroke:var(--acc);stroke-width:3" }, el);
+    text(el, 250, 165, "height", { anchor: "end", color: "mut", size: 12 }); text(el, 46, 36, "p", { color: "mut", size: 12 });
+    text(el, 52, 140, "slope dp/dy = −ρg ≈ −12 Pa/m", { size: 11.5 });
+    S("text", { x: 310, y: 18, style: "fill:var(--mut);font-size:11.5px" }, el).textContent = "pitot: V = √(2Δp/ρ)";
+    S("line", { x1: 320, y1: 150, x2: 545, y2: 150, style: "stroke:var(--mut)" }, el); S("line", { x1: 320, y1: 150, x2: 320, y2: 30, style: "stroke:var(--mut)" }, el);
+    let d = ""; for (let i = 0; i <= 60; i++) { const p = 400 * i / 60, V = Math.sqrt(2 * p / RHO); d += (i ? "L" : "M") + (320 + p * 0.55) + " " + (150 - V * 4.6); }
+    S("path", { d, style: "fill:none;stroke:var(--acc);stroke-width:3" }, el);
+    text(el, 540, 165, "Δp", { anchor: "end", color: "mut", size: 12 }); text(el, 326, 36, "V", { color: "mut", size: 12 });
+    text(el, 336, 128, "steep here: noisy", { size: 11.5 }); text(el, 440, 104, "flatter: precise", { size: 11.5 });
+  })();
+
+  /* ---------- Lark mixer ---------- */
+  (function mixer() {
+    const el = $("mxfig"), M = [[-1, 0], [1, 0], [0, 1]];
+    function gauge(x, y, val, label) {
+      S("rect", { x: x - 10, y: y - 32, width: 20, height: 64, rx: 4, style: "fill:var(--soft);stroke:var(--line)" }, el);
+      S("line", { x1: x - 15, y1: y, x2: x + 15, y2: y, style: "stroke:var(--mut)" }, el);
+      const h = 30 * val; S("rect", { x: x - 8, y: h >= 0 ? y - h : y, width: 16, height: Math.abs(h), style: "fill:var(--acc)" }, el);
+      text(el, x + 18, y - 22, "up", { color: "mut", size: 10.5 }); text(el, x + 18, y + 30, "down", { color: "mut", size: 10.5 });
+      text(el, x, y + 50, label, { anchor: "middle", size: 12, bold: true });
+      text(el, x, y + 66, `${val >= 0 ? "+" : "−"}${fmt(Math.abs(val) * 100, 0)}%`, { anchor: "middle", color: "acc", size: 12.5, bold: true });
+    }
+    function draw(v) {
+      const u = [v.ur, v.up], d = M.map(r => r[0] * u[0] + r[1] * u[1]);
+      el.innerHTML = "";
+      text(el, 260, 18, "view from above, nose up the page", { anchor: "middle", color: "mut", size: 11 });
+      S("rect", { x: 60, y: 60, width: 400, height: 46, rx: 8, style: "fill:var(--acc2);stroke:var(--ink);stroke-width:1.6" }, el);
+      [[72, d[0]], [338, d[1]]].forEach(([x, val]) => S("rect", { x, y: 94, width: 110, height: 12, style: `fill:${Math.abs(val) > 0.01 ? "var(--acc)" : "var(--soft)"};stroke:var(--ink);stroke-width:1.2;opacity:${0.35 + 0.65 * Math.abs(val)}` }, el));
+      S("rect", { x: 238, y: 30, width: 44, height: 100, rx: 18, style: "fill:var(--card);stroke:var(--ink);stroke-width:1.6" }, el);
+      S("ellipse", { cx: 260, cy: 136, rx: 34, ry: 4, style: "fill:var(--mut);opacity:.5" }, el);
+      S("line", { x1: 260, y1: 130, x2: 260, y2: 196, style: "stroke:var(--ink);stroke-width:3" }, el);
+      S("rect", { x: 200, y: 196, width: 120, height: 22, rx: 5, style: "fill:var(--acc2);stroke:var(--ink);stroke-width:1.4" }, el);
+      S("rect", { x: 214, y: 210, width: 92, height: 8, style: `fill:${Math.abs(d[2]) > 0.01 ? "var(--acc)" : "var(--soft)"};stroke:var(--ink);stroke-width:1;opacity:${0.35 + 0.65 * Math.abs(d[2])}` }, el);
+      text(el, 127, 126, "left aileron", { anchor: "middle", size: 11, color: "mut" }); text(el, 393, 126, "right aileron", { anchor: "middle", size: 11, color: "mut" });
+      text(el, 330, 214, "elevator", { size: 11, color: "mut" });
+      S("line", { x1: 20, y1: 236, x2: 500, y2: 236, style: "stroke:var(--line)" }, el);
+      text(el, 260, 254, "trailing edge up (+) or down (−), as a fraction of full throw", { anchor: "middle", color: "mut", size: 11 });
+      gauge(110, 300, d[0], "left aileron"); gauge(260, 300, d[2], "elevator"); gauge(410, 300, d[1], "right aileron");
+      const f = x => (x >= 0 ? "+" : "−") + fmt(Math.abs(x), 2);
+      $("mx_live").innerHTML = `<table><tr><td>−1</td><td>0</td></tr><tr><td>+1</td><td>0</td></tr><tr><td>0</td><td>+1</td></tr></table><span>×</span><table><tr><td>${f(u[0])}</td></tr><tr><td>${f(u[1])}</td></tr></table><span>=</span><table><tr><td>${f(d[0])}</td><td class="lbl">left aileron</td></tr><tr><td>${f(d[1])}</td><td class="lbl">right aileron</td></tr><tr><td>${f(d[2])}</td><td class="lbl">elevator</td></tr></table>`;
+    }
+    Lab.sliders($("mx_ctl"), [
+      { id: "ur", label: "Roll command \\(u_r\\) (+ = roll right)", min: -1, max: 1, step: 0.05, value: 0.5, unit: "" },
+      { id: "up", label: "Pitch command \\(u_p\\) (+ = nose up)", min: -1, max: 1, step: 0.05, value: 0.2, unit: "" }
+    ], draw, [{ label: "Roll right", values: { ur: 0.6, up: 0 } }, { label: "Pull up", values: { ur: 0, up: 0.6 } }, { label: "Both", values: { ur: 0.5, up: 0.2 } }, { label: "Center", values: { ur: 0, up: 0 } }]);
+  })();
+
+  /* ---------- Radio sticks + channels ---------- */
+  (function radio() {
+    const el = $("sticks"), pads = [{ x: 20, y: 30 }, { x: 240, y: 30 }], P = 180;
+    // st: values -1..1 ; thr 0..1 (holds)
+    const st = { yaw: 0, thr: 0, roll: 0, pitch: 0 }, held = { L: false, R: false };
+    const us = v => Math.round(1500 + 500 * v);
+    const crsf = u => Math.round(172 + (u - 988) * (1811 - 172) / (2012 - 988));
+    const chans = [["roll", "CH1 · roll (aileron)"], ["pitch", "CH2 · pitch (elevator)"], ["thr", "CH3 · throttle"], ["yaw", "CH4 · yaw (rudder)"]];
+    $("chans").innerHTML = chans.map(([k, l]) => `<div class="chan"><span>${l}</span><div class="trk"><i id="cb_${k}"></i><b></b></div><output id="co_${k}"></output></div>`).join("");
+    const chUs = () => ({ roll: us(st.roll), pitch: us(st.pitch), thr: Math.round(1000 + 1000 * st.thr), yaw: us(st.yaw) });
+    function draw() {
+      el.innerHTML = "";
+      pads.forEach((p, i) => {
+        S("rect", { x: p.x, y: p.y, width: P, height: P, rx: 14, style: "fill:var(--soft);stroke:var(--line);stroke-width:1.5" }, el);
+        S("line", { x1: p.x + P / 2, y1: p.y + 10, x2: p.x + P / 2, y2: p.y + P - 10, style: "stroke:var(--line)" }, el);
+        S("line", { x1: p.x + 10, y1: p.y + P / 2, x2: p.x + P - 10, y2: p.y + P / 2, style: "stroke:var(--line)" }, el);
+        const hx = i === 0 ? st.yaw : st.roll, hy = i === 0 ? st.thr * 2 - 1 : st.pitch;
+        const X = p.x + P / 2 + hx * (P / 2 - 18), Y = p.y + P / 2 - hy * (P / 2 - 18);
+        S("line", { x1: p.x + P / 2, y1: p.y + P / 2, x2: X, y2: Y, style: "stroke:var(--mut);stroke-width:6;stroke-linecap:round" }, el);
+        S("circle", { cx: X, cy: Y, r: 16, style: "fill:var(--acc);stroke:var(--card);stroke-width:3" }, el);
+      });
+      text(el, 110, 226, "left: throttle ↕ (stays) · yaw ↔", { anchor: "middle", size: 11.5, color: "mut" });
+      text(el, 330, 226, "right: pitch ↕ · roll ↔", { anchor: "middle", size: 11.5, color: "mut" });
+      text(el, 110, 22, "throttle high", { anchor: "middle", size: 11, color: "mut" }); text(el, 330, 22, "push = nose down (HIGH value)", { anchor: "middle", size: 11, color: "mut" });
+      const c = chUs();
+      chans.forEach(([k]) => { $("cb_" + k).style.width = clamp((c[k] - 1000) / 10, 0, 100) + "%"; $("co_" + k).textContent = `${c[k]} µs · ${crsf(c[k])}`; });
+    }
+    function setFrom(i, p) {
+      const pd = pads[i], h = P / 2 - 18;
+      const x = clamp((p.x - pd.x - P / 2) / h, -1, 1), y = clamp((pd.y + P / 2 - p.y) / h, -1, 1);
+      if (i === 0) { st.yaw = x; st.thr = (y + 1) / 2; } else { st.roll = x; st.pitch = y; }
+      draw();
+    }
+    dragger(el, p => { for (let i = 0; i < 2; i++) { const pd = pads[i]; if (p.x >= pd.x - 10 && p.x <= pd.x + P + 10 && p.y >= pd.y - 10 && p.y <= pd.y + P + 10) { held[i ? "R" : "L"] = true; return i; } } return null; },
+      (i, p) => setFrom(i, p), i => { held[i ? "R" : "L"] = false; });
+    // spring return + history
+    const hist = []; let t = 0, last = performance.now(), lastPlot = 0;
+    function tick(now) {
+      const dt = Math.min(0.1, (now - last) / 1000); last = now;
+      const visible = el.getClientRects().length > 0;
+      let moved = false; const kspr = Math.exp(-dt * 12);
+      if (!held.L && Math.abs(st.yaw) > 0.002) { st.yaw *= kspr; moved = true; } else if (!held.L && st.yaw !== 0) { st.yaw = 0; moved = true; }
+      if (!held.R) { if (Math.abs(st.roll) > 0.002 || Math.abs(st.pitch) > 0.002) { st.roll *= kspr; st.pitch *= kspr; moved = true; } else if (st.roll || st.pitch) { st.roll = 0; st.pitch = 0; moved = true; } }
+      if (moved) draw();
+      if (visible) {
+        t += dt;
+        if (now - lastPlot > 80) {
+          lastPlot = now; const c = chUs(); hist.push([t, c]); while (hist.length && hist[0][0] < t - 8) hist.shift();
+          const ser = (k, o) => Object.assign({ pts: hist.map(h => [h[0] - t, h[1][k]]) }, o);
+          Lab.plot($("chanplot"), { xLabel: "time (s, now = 0)", yLabel: "channel (µs)", xMin: -8, xMax: 0, yMin: 950, yMax: 2050, legend: true,
+            series: [ser("roll", { label: "roll" }), ser("pitch", { label: "pitch", color: "ink" }), ser("thr", { label: "throttle", dash: true }), ser("yaw", { label: "yaw", color: "mut", dash: true })] });
+        }
+      }
+      requestAnimationFrame(tick);
+    }
+    draw(); requestAnimationFrame(tick);
+  })();
+
+  /* ---------- accelerometer drift ---------- */
+  Lab.sliders($("dr_ctl"), [
+    { id: "ab", label: "Bias \\(a_b\\)", min: 0.01, max: 0.5, step: 0.01, value: 0.1, unit: "m/s²", tag: "assume" },
+    { id: "T", label: "Flight time \\(t\\)", min: 10, max: 300, step: 10, value: 60, unit: "s" }
+  ], v => {
+    const N = 100, pv = [], px = [];
+    for (let i = 0; i <= N; i++) { const t = v.T * i / N; pv.push([t, v.ab * t]); px.push([t, 0.5 * v.ab * t * t]); }
+    Lab.plot($("dr_v_plot"), { xLabel: "t (s)", yLabel: "velocity error v_err (m/s)", series: [{ pts: pv }], points: [{ x: v.T, y: v.ab * v.T }] });
+    Lab.plot($("dr_x_plot"), { xLabel: "t (s)", yLabel: "position error x_err (m)", series: [{ pts: px }], points: [{ x: v.T, y: 0.5 * v.ab * v.T * v.T }] });
+    $("dr_v").textContent = fmt(v.ab * v.T, 1) + " m/s"; $("dr_x").textContent = fmt(0.5 * v.ab * v.T * v.T, 0) + " m";
+    $("dr_tilt").textContent = fmt(Math.asin(Math.min(1, v.ab / G)) * DEG, 2) + "°";
+  }, [{ label: "0.1 m/s², 1 min", values: { ab: 0.1, T: 60 } }, { label: "0.1 m/s², 2 min", values: { ab: 0.1, T: 120 } }, { label: "5-min flight", values: { ab: 0.1, T: 300 } }]);
+
+  /* ---------- barometer calculator ---------- */
+  Lab.sliders($("ba_ctl"), [{ id: "h", label: "Climb height \\(h\\)", min: 0, max: 150, step: 1, value: 50, unit: "m" }], v => {
+    const dp = -RHO * G * v.h; $("ba_dp").textContent = fmt(dp, 0) + " Pa"; $("ba_steps").textContent = fmt(Math.abs(dp) / 6, 1) + " × 6 Pa";
+  });
+
+  /* ---------- pitot sensitivity ---------- */
+  Lab.sliders($("pt_ctl"), [
+    { id: "V", label: "Airspeed \\(V\\)", min: 2, max: 25, step: 0.5, value: 15, unit: "m/s" },
+    { id: "sp", label: "Pressure noise \\(\\sigma_p\\)", min: 0.5, max: 5, step: 0.5, value: 2, unit: "Pa", tag: "assume" }
+  ], v => {
+    const dp = 0.5 * RHO * v.V * v.V, sl = 1 / (RHO * v.V), err = sl * v.sp;
+    const c1 = [], tan = [], c2 = [];
+    for (let i = 0; i <= 120; i++) { const p = 400 * i / 120; c1.push([p, Math.sqrt(2 * p / RHO)]); }
+    for (const p of [Math.max(0, dp - 120), dp + 120]) tan.push([p, v.V + sl * (p - dp)]);
+    for (let V = 1; V <= 25.01; V += 0.25) c2.push([V, v.sp / (RHO * V)]);
+    Lab.plot($("pt_plot1"), { xLabel: "Δp (Pa)", yLabel: "airspeed V (m/s)", xMin: 0, xMax: 400, yMin: 0, yMax: 27, legend: true, series: [{ pts: c1, label: "V = √(2Δp/ρ)" }, { pts: tan, color: "ink", dash: true, label: "tangent (slope dV/dΔp)" }], points: [{ x: dp, y: v.V }] });
+    Lab.plot($("pt_plot2"), { xLabel: "airspeed V (m/s)", yLabel: "airspeed error δV (m/s)", xMin: 0, xMax: 25, yMin: 0, series: [{ pts: c2 }], points: [{ x: v.V, y: err, label: "±" + fmt(err, 2) + " m/s" }] });
+    $("pt_dp").textContent = fmt(dp, 1) + " Pa"; $("pt_slope").textContent = fmt(sl, 3) + " (m/s)/Pa"; $("pt_err").textContent = "±" + fmt(err, 2) + " m/s";
+  }, [{ label: "Slow (5 m/s)", values: { V: 5 } }, { label: "Cruise (15 m/s)", values: { V: 15 } }]);
+
+  /* ---------- complementary filter preview ---------- */
+  (function cfilter() {
+    function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+    Lab.sliders($("cf_ctl"), [
+      { id: "fs", label: "Sample rate \\(f_s\\)", min: 5, max: 200, step: 5, value: 50, unit: "Hz" },
+      { id: "na", label: "Accelerometer-angle noise", min: 0, max: 10, step: 0.5, value: 4, unit: "°", tag: "assume" },
+      { id: "k", label: "Blend \\(k\\) (trust in the gyro)", min: 0, max: 0.995, step: 0.005, value: 0.98, unit: "", digits: 3 }
+    ], v => {
+      const r = rng(7), gauss = () => { const u = 1 - r(), w = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * w); };
+      const dt = 1 / v.fs, T = 20, bias = 0.03, tru = [], acc = [], gyr = [], blend = [];
+      let tg = 0, tb = 0;
+      for (let t = 0; t <= T + 1e-9; t += dt) {
+        const th = 0.2 * Math.sin(2 * Math.PI * 0.15 * t), w = 0.2 * 2 * Math.PI * 0.15 * Math.cos(2 * Math.PI * 0.15 * t);
+        const wm = w + bias + 0.01 * gauss(), ta = th + (v.na / DEG) * gauss();
+        if (t > 0) { tg += wm * dt; tb = v.k * (tb + wm * dt) + (1 - v.k) * ta; } else { tg = 0; tb = ta; }
+        tru.push([t, th * DEG]); acc.push([t, ta * DEG]); gyr.push([t, tg * DEG]); blend.push([t, tb * DEG]);
+      }
+      Lab.plot($("cf_plot"), { xLabel: "time t (s)", yLabel: "pitch θ (°)", xMin: 0, xMax: T, yMin: -25, yMax: 40,
+        series: [{ pts: acc, color: "mut", width: 1 }, { pts: gyr, color: "mut", dash: true, width: 2 }, { pts: tru, color: "ink", dash: true, width: 2 }, { pts: blend, width: 2.6 }] });
+    }, [{ label: "Gyro only (k ≈ 1)", values: { k: 0.995 } }, { label: "Accel only (k = 0)", values: { k: 0 } }, { label: "Blend 0.98", values: { k: 0.98 } }]);
+  })();
+
+  /* ---------- wind triangle lab ---------- */
+  (function windLab() {
+    const el = $("wl_fig"); let mode = "heading", cur = null;
+    const s = 12, ox = 60, oy = 200;
+    function solve(v) {
+      const phw = v.dir / DEG, wx = v.Vw * Math.cos(phw), wy = v.Vw * Math.sin(phw);
+      if (mode === "heading") { const gx = v.V + wx, gy = wy; return { ok: true, psi: 0, ax: v.V, ay: 0, wx, wy, gx, gy, gs: Math.hypot(gx, gy), ang: Math.atan2(gy, gx) }; }
+      if (Math.abs(wy) >= v.V) return { ok: false, wx, wy };
+      const c = Math.asin(-wy / v.V), ax = v.V * Math.cos(c), ay = v.V * Math.sin(c);
+      return { ok: true, psi: c, ax, ay, wx, wy, gx: ax + wx, gy: 0, gs: ax + wx, ang: c };
+    }
+    function draw(v) {
+      cur = v; const r = solve(v); el.innerHTML = "";
+      S("line", { x1: 10, y1: oy, x2: 550, y2: oy, style: "stroke:var(--line);stroke-width:8;stroke-linecap:round" }, el);
+      text(el, 548, oy + 24, "desired track (along the creek) → x̂", { anchor: "end", color: "mut", size: 11.5 });
+      text(el, 14, 22, "map view from above · ŷ = left of track", { color: "mut", size: 11.5 });
+      if (!r.ok) { text(el, 280, 120, "Crosswind ≥ airspeed: the track can't be held.", { anchor: "middle", color: "acc", bold: true }); }
+      else {
+        const A = [ox + r.ax * s, oy - r.ay * s], Gp = [ox + r.gx * s, oy - r.gy * s];
+        arrow(el, ox, oy, A[0], A[1], { color: "ink", w: 3 });
+        arrow(el, A[0], A[1], Gp[0], Gp[1], { color: "mut", w: 2.6, dash: true });
+        arrow(el, ox, oy, Gp[0], Gp[1], { color: "acc", w: 3.8, head: 15 });
+        triLabels(el, [ox, oy], A, Gp, ["ink", "mut", "acc"]);
+        // small plane symbol pointing along heading
+        const px = 40, py = 350;
+        const g = S("g", { transform: `translate(${px},${py}) rotate(${-r.psi * DEG})` }, el);
+        S("path", { d: "M -16 0 L 18 0 M 4 -16 L 4 16 M -14 -6 L -14 6", style: "stroke:var(--ink);stroke-width:3;stroke-linecap:round" }, g); S("polygon", { points: "24,0 16,-4 16,4", style: "fill:var(--ink)" }, g);
+        text(el, px + 30, py + 4, `nose points ${fmt(r.psi * DEG, 1)}° from track`, { size: 11.5, color: "mut" });
+      }
+      const q = 0.5 * RHO * v.V * v.V;
+      $("wl_gs").textContent = r.ok ? fmt(r.gs, 2) + " m/s" : "—";
+      $("wl_angl").textContent = mode === "heading" ? "drift angle \u03C8d (course − heading)" : "crab angle \u03C8c (nose into wind)";
+      $("wl_ang").textContent = r.ok ? fmt(r.ang * DEG, 1) + "°" : "—";
+      $("wl_hw").textContent = fmt(-r.wx, 2) + " m/s"; $("wl_cw").textContent = fmt(r.wy, 2) + " m/s";
+      $("wl_q").textContent = fmt(q, 1) + " Pa";
+      const pts = []; for (let d = 0; d <= 360; d += 3) { const rr = solve({ V: v.V, Vw: v.Vw, dir: d }); if (rr.ok) pts.push([d, rr.gs]); else pts.push([d, NaN]); }
+      Lab.plot($("wl_plot"), { xLabel: "wind blows toward φw (°, 0 = tailwind, 180 = headwind)", yLabel: "ground speed V_g (m/s)", xMin: 0, xMax: 360, yMin: 0,
+        series: [{ pts }], hlines: [{ y: v.V, label: "airspeed V" }], points: r.ok ? [{ x: v.dir, y: r.gs }] : [] });
+    }
+    const ctl = Lab.sliders($("wl_ctl"), [
+      { id: "V", label: "Airspeed \\(V\\)", min: 8, max: 25, step: 0.5, value: VC, unit: "m/s", tag: "assume", note: "magnitude of \\(\\vec V_a\\); Flightory's cruise range is 13.9–16.7 m/s" },
+      { id: "Vw", label: "Wind speed \\(V_w\\)", min: 0, max: 12, step: 0.02, value: 6, unit: "m/s", tag: "assume" },
+      { id: "dir", label: "Wind blows toward \\(\\varphi_w\\)", min: 0, max: 360, step: 5, value: 90, unit: "°", note: "0° = tailwind, 90° = pushes you left, 180° = headwind" }
+    ], draw, [
+      { label: "Calm", values: { Vw: 0 } }, { label: "Headwind 6", values: { Vw: 6, dir: 180, V: 15 } }, { label: "Tailwind 6", values: { Vw: 6, dir: 0, V: 15 } },
+      { label: "Crosswind 6", values: { Vw: 6, dir: 90, V: 15 } }, { label: "Flight 1 gust max (8.94 m/s)", values: { Vw: 8.94, dir: 180, V: 15 } }
+    ]);
+    $("wl_mode").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; mode = b.dataset.m; $("wl_mode").querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); ctl.read(); });
+  })();
+}
+</script>
+</body>
+</html>

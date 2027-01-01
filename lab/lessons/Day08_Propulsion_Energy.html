@@ -1,0 +1,1350 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="../../images/logo.png">
+<script src="../firebase-config.js"></script>
+<script src="../cloud.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 8 · Batteries, motors and propellers</title>
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="lab.css">
+<style>
+/* Day 8 lesson-specific styles */
+.fa{fill:var(--acc)} .sa{stroke:var(--acc)} .fm{fill:var(--mut)} .sm{stroke:var(--mut)}
+.fi{fill:var(--ink)} .si{stroke:var(--ink)} .fs{fill:var(--acc2)} .fc{fill:var(--card)} .sl{stroke:var(--line)} .fl{fill:var(--line)}
+.nof{fill:none}
+svg.fig text.small{font-size:11px;fill:var(--mut)}
+svg.fig text.big{font-size:15px;font-weight:600}
+svg.fig text.oa{fill:var(--onacc);font-weight:600}
+.heroviz svg text{font:12px Inter,sans-serif;fill:currentColor}
+.heroviz svg text.oa{fill:var(--onacc);font-weight:600}
+.heroviz figcaption{font-size:12.5px;opacity:.8;margin-top:4px}
+svg.prof{width:100%;height:280px;display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;touch-action:none}
+svg.prof text{font:11.5px Inter,sans-serif;fill:var(--mut)}
+svg.prof .handle{cursor:ns-resize}
+.packsel{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}
+.packsel button[aria-pressed=true]{background:var(--acc);color:var(--onacc)}
+.packsel button[aria-pressed=false]{background:transparent;color:var(--acc);border:1px solid var(--acc)}
+.warnline{color:var(--warn);background:var(--warnbg);border-radius:8px;padding:8px 12px;font-size:14.5px;margin:8px 0}
+.chain{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:14.5px}
+.chain span{background:var(--acc2);color:var(--acc);border-radius:6px;padding:4px 9px;font-weight:600}
+.chain i{font-style:normal;color:var(--mut)}
+pre.code{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:12px 14px;font-size:13.5px;line-height:1.5}
+.nw td:not(:first-child){white-space:nowrap}
+.kbd{font-family:"SF Mono",Menlo,monospace;background:var(--soft);border:1px solid var(--line);border-radius:4px;padding:0 5px;font-size:.9em}
+</style>
+</head>
+<body data-day="8">
+<header class="lesson-head"><div class="hero">
+  <div>
+    <div id="coursepath"></div>
+    <span class="tag">TamAir Research Lab · Day 8 of 14</span>
+    <h1>Batteries, motors and propellers</h1>
+    <p>Every second your Lark flies, the battery hands out a few tens of joules. Most of that energy never reaches the air. Today you follow it from the battery cells to the propeller wake, learn the electricity you need to do that, and find out whether Flightory's "over 4 hours" is believable.</p>
+    <div class="plan"><span>10 min · last time + the question</span><span>25 min · electricity from scratch</span><span>25 min · batteries + trade-offs</span><span>20 min · motor, ESC, propeller</span><span>15 min · power budget</span><span>15 min · calculus + energy lab</span><span>15 min · simulator step 7</span><span>15 min · mission, quiz, exercise</span></div>
+  </div>
+  <figure class="heroviz">
+    <svg id="heroSvg" viewBox="0 0 600 310" role="img" aria-label="Where the battery power goes at cruise: avionics, ESC, motor and propeller losses peel off, leaving about 23 watts pushed into the air."></svg>
+    <figcaption id="heroCap">Where about 49 W of battery power goes at cruise (model numbers, tagged later in the lesson).</figcaption>
+  </figure>
+</div></header>
+
+<main class="wrap">
+
+<!-- ===================== 1. THE QUESTION ===================== -->
+<section class="step" id="question" data-title="The question">
+  <h2>1 · How long can the Lark stay up?</h2>
+  <p class="focus">Focus: the one question today's lesson answers, and what you already know that helps.</p>
+  <p class="lead">Flightory says that with the recommended motor, propeller and 4S battery, the Lark "maintains steady level flight at around 30% power, drawing an average current of 4A and delivering over 4 hours of flight time." <span class="mfr">manufacturer</span> The page doesn't say which pack; only its largest listed one, a 21 Ah lithium-ion pack, holds enough charge for that (screen 15). Your 2025 flights lasted about 5 minutes at most. Where does flight time come from, and what limits it?</p>
+  <div class="soft" style="margin:12px 0"><p style="margin:0"><b>Today:</b> the electricity, batteries, motors and propellers that power the Lark, and how long one battery lasts. The cruise speed is the course's 15 m/s (≈ 29 kt ≈ 34 mph) and the mass 1.5 kg (≈ 3.3 lb), both assumptions. <b>Time:</b> about 2 h 20 min (the time chips at the top break it down); you can stop at any screen and come back, your answers are saved.</p><p style="margin:6px 0 0"><b>By the end you will be able to</b> turn a battery label (4S, 2300 mAh) into volts, amp-hours, watt-hours and joules, use \(P = UI\) and \(I^2R\) heating, explain voltage sag and LiPo vs Li-ion, follow the efficiency chain from battery to air, compute flight time as \(E = \int P\,dt\), and judge Flightory's "over 4 hours" claim.</p></div>
+  <div class="card soft">
+    <h3>Last time → today</h3>
+    <p>On <a href="Day07_Three_Flights.html">Day 7</a> you investigated the three 2025 flights like an engineer: separate what was <b>seen</b> from what is <b>guessed</b>, write rival hypotheses, and change one thing at a time. The causes are still <b>not established</b>. Today you look inside the propulsion system those flights depended on, and turn "throttle" and "battery" into numbers with units.</p>
+    <div class="checkq" data-answer="c"><p class="qq">Warm-up 1 (Day 7). "The Lark failed to climb on May 4" is…</p>
+      <div class="opts"><label><input type="radio" name="d8w1" value="a"> <span>a hypothesis about the cause</span></label><label><input type="radio" name="d8w1" value="b"> <span>a proven conclusion</span></label><label><input type="radio" name="d8w1" value="c"> <span>an observation</span></label><label><input type="radio" name="d8w1" value="d"> <span>a model result</span></label></div>
+      <div class="why">It's what was seen, so it's an observation. A hypothesis would be a possible <i>reason</i> (for example "airspeed was too low"), and it needs evidence before it becomes a conclusion.</div></div>
+    <div class="checkq" data-answer="a"><p class="qq">Warm-up 2 (Day 7). Why does a good test change only one thing at a time?</p>
+      <div class="opts"><label><input type="radio" name="d8w2" value="a"> <span>so a difference in the result can be tied to that one change</span></label><label><input type="radio" name="d8w2" value="b"> <span>because changing two things is against the rules of INAV</span></label><label><input type="radio" name="d8w2" value="c"> <span>to save battery</span></label><label><input type="radio" name="d8w2" value="d"> <span>it doesn't matter how many things change</span></label></div>
+      <div class="why">If two things change together (say throttle and launch angle), you can't tell which one made the difference. That mixing is called confounding, and it's why the flights can't be explained yet.</div></div>
+  </div>
+  <div class="card" style="margin-top:12px">
+    <h3>Where this fits</h3>
+    <ul>
+      <li><a href="Day03_Calculus_of_Motion.html">Day 3</a>: work, energy and power \(P = Fv\); the integral as accumulated area; Euler's method as a left Riemann sum.</li>
+      <li><a href="Day04_Lift_Drag_Stall.html">Day 4</a>: the power the wing needs, \(P = DV\) (drag magnitude times airspeed).</li>
+      <li><a href="Day05_Rotation_Stability.html">Day 5</a>: torque as force × lever arm.</li>
+    </ul>
+  </div>
+  <div class="predict">
+    <h4>Prediction 1 · flight time on a small pack</h4>
+    <p>A common 4-cell lithium-polymer (LiPo) battery pack holds about 34 watt-hours (Wh). If the Lark at cruise draws about 50 W from it, and you land with 20% left, roughly how long can you cruise?</p>
+    <div class="opts">
+      <label><input type="radio" name="d8p1" value="a"> about 5 minutes</label>
+      <label><input type="radio" name="d8p1" value="b"> about 30 minutes</label>
+      <label><input type="radio" name="d8p1" value="c"> about 2 hours</label>
+      <label><input type="radio" name="d8p1" value="d"> over 4 hours</label>
+    </div>
+    <button type="button" class="ghost" data-reveal="d8r1">Check</button>
+    <div class="reveal" id="d8r1">About 30 minutes. Usable energy ≈ 0.8 × 34 Wh = 27 Wh. A watt is a joule per second, so a watt-hour is the energy of 1 W for 1 hour. Time = energy ÷ power = 27 Wh ÷ 50 W ≈ 0.54 h ≈ 33 min. Your 5-minute flights didn't use most of the pack. Flightory's 4-hour pack holds about nine times the energy (302 Wh vs 34 Wh), more than 4 ÷ 0.54 ≈ 7 times, because the heavier plane needs more power. By the end of today you'll be able to check every step of that sentence.</div>
+  </div>
+</section>
+
+<!-- ===================== 2. INTUITION ===================== -->
+<section class="step" id="intuition" data-title="Energy chain">
+  <h2>2 · Energy changes form four times before it pushes air</h2>
+  <p class="focus">Focus: the chain battery → ESC → motor → propeller → air, and what flows at each link.</p>
+  <p>Think of the flight as an energy relay race. Each runner hands the energy on, and each one drops some of it as heat or wasted air motion.</p>
+  <svg class="fig" viewBox="0 0 720 200" role="img" aria-label="Chain: battery stores chemical energy, ESC switches current, motor turns electricity into rotation, propeller turns rotation into a stream of air pushed backward, and the air pushes the plane forward.">
+    <defs><marker id="d8a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="fa"/></marker></defs>
+    <g>
+      <rect x="10" y="40" width="110" height="70" rx="8" class="fs sa" stroke-width="1.5"/>
+      <text x="65" y="68" text-anchor="middle" class="big">Battery</text><text x="65" y="88" text-anchor="middle" class="small">chemical energy</text>
+      <rect x="160" y="40" width="110" height="70" rx="8" class="fs sa" stroke-width="1.5"/>
+      <text x="215" y="68" text-anchor="middle" class="big">ESC</text><text x="215" y="88" text-anchor="middle" class="small">switches current</text>
+      <rect x="310" y="40" width="110" height="70" rx="8" class="fs sa" stroke-width="1.5"/>
+      <text x="365" y="68" text-anchor="middle" class="big">Motor</text><text x="365" y="88" text-anchor="middle" class="small">electric → rotation</text>
+      <rect x="460" y="40" width="110" height="70" rx="8" class="fs sa" stroke-width="1.5"/>
+      <text x="515" y="68" text-anchor="middle" class="big">Propeller</text><text x="515" y="88" text-anchor="middle" class="small">rotation → airflow</text>
+      <text x="662" y="68" text-anchor="middle" class="big">Air</text><text x="662" y="88" text-anchor="middle" class="small">pushed back</text>
+      <line x1="122" y1="75" x2="156" y2="75" class="sa" stroke-width="2.5" marker-end="url(#d8a1)"/>
+      <line x1="272" y1="75" x2="306" y2="75" class="sa" stroke-width="2.5" marker-end="url(#d8a1)"/>
+      <line x1="422" y1="75" x2="456" y2="75" class="sa" stroke-width="2.5" marker-end="url(#d8a1)"/>
+      <line x1="572" y1="75" x2="606" y2="75" class="sa" stroke-width="2.5" marker-end="url(#d8a1)"/>
+      <text x="140" y="140" text-anchor="middle" class="small">current I<tspan font-size="9" dy="3">bat</tspan></text><text x="140" y="156" text-anchor="middle" class="small">at voltage U</text>
+      <text x="290" y="140" text-anchor="middle" class="small">3 switched</text><text x="290" y="156" text-anchor="middle" class="small">wires</text>
+      <text x="440" y="140" text-anchor="middle" class="small">torque τ at</text><text x="440" y="156" text-anchor="middle" class="small">speed ω<tspan font-size="9" dy="3">m</tspan></text>
+      <text x="595" y="140" text-anchor="middle" class="small">mass flow ṁ,</text><text x="595" y="156" text-anchor="middle" class="small">speed-up Δv</text>
+      <text x="360" y="188" text-anchor="middle" class="small">Every link loses some energy as heat. The losses multiply.</text>
+    </g>
+  </svg>
+  <div class="grid3" style="margin-top:16px">
+    <div class="card"><h4>Electric links</h4><p>Battery and ESC. What moves is electric charge. We need current, voltage and power.</p></div>
+    <div class="card"><h4>Mechanical link</h4><p>The motor turns the shaft. What matters is torque and spin rate.</p></div>
+    <div class="card"><h4>Air link</h4><p>The propeller throws air backward. Newton's laws in momentum form give the thrust.</p></div>
+  </div>
+  <p style="margin-top:14px">The plane itself only needs the power on the far right: \(P = DV\) from Day 4. Everything to its left is the price of delivering it.</p>
+</section>
+
+<!-- ===================== 3. CHARGE, CURRENT, VOLTAGE ===================== -->
+<section class="step" id="charge" data-title="Current, voltage, power">
+  <h2>3 · Current is charge per second, voltage is energy per charge</h2>
+  <p class="focus">Focus: what an amp and a volt measure, and why multiplying them gives power, \(P = UI\).</p>
+  <div class="grid2">
+    <div class="card">
+      <h3>Charge \(Q\) and current \(I\)</h3>
+      <p><b>Everyday example.</b> Rub a balloon on your hair and it sticks to the wall: electrons moved. That moved stuff is <b>electric charge</b> \(Q\), a <b>scalar</b> measured in <b>coulombs (C)</b>. One coulomb is about \(6.24\times10^{18}\) electrons <span class="ver">constant</span>.</p>
+      <p><b>Current</b> is like liters per second from a hose, but for charge: the rate charge passes a point.</p>
+      <div class="eq">\[ I = \frac{dQ}{dt} \qquad \text{(scalar equation)} \]</div>
+      <div class="units">\([I] = \dfrac{\text{C}}{\text{s}} = \text{A}\), the <b>ampere</b>. A derivative, like velocity from position (Day 3).</div>
+  <svg class="fig" viewBox="0 0 360 150" style="margin-top:8px" role="img" aria-label="A wire with charges drifting to the right through a dashed counting window; current equals charge through the window per second.">
+    <defs><marker id="d8a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="fa"/></marker></defs>
+    <rect x="10" y="40" width="340" height="44" rx="22" class="fs sl" stroke-width="1.5"/>
+    <g class="fa"><circle cx="40" cy="62" r="6"/><circle cx="85" cy="54" r="6"/><circle cx="125" cy="70" r="6"/><circle cx="215" cy="56" r="6"/><circle cx="255" cy="68" r="6"/><circle cx="295" cy="58" r="6"/><circle cx="330" cy="66" r="6"/></g>
+    <rect x="150" y="30" width="44" height="64" class="nof si" stroke-dasharray="5 4" stroke-width="1.5"/>
+    <text x="172" y="22" text-anchor="middle">count charge passing here</text>
+    <line x1="120" y1="110" x2="240" y2="110" class="sa" stroke-width="2.5" marker-end="url(#d8a2)"/>
+    <text x="180" y="130" text-anchor="middle">current I (charge per second)</text>
+    <text x="180" y="146" text-anchor="middle" class="small">a signed scalar: + one way, − the other</text>
+  </svg>
+    </div>
+    <div class="card">
+      <h3>Voltage \(U\): the water picture</h3>
+      <svg class="fig" viewBox="0 0 340 210" role="img" aria-label="Water loop: a pump lifts water to a high tank, water flows down through a narrow pipe and turns a wheel, then returns. Height difference is like voltage, flow rate like current, narrow pipe like resistance.">
+        <defs><marker id="d8a3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="fa"/></marker></defs>
+        <rect x="20" y="20" width="90" height="40" rx="4" class="fs sa" stroke-width="1.5"/><text x="65" y="45" text-anchor="middle">high tank</text>
+        <rect x="20" y="160" width="90" height="34" rx="4" class="fs sa" stroke-width="1.5"/><text x="65" y="182" text-anchor="middle">low tank</text>
+        <line x1="65" y1="158" x2="65" y2="64" class="sa" stroke-width="3" marker-end="url(#d8a3)"/>
+        <text x="72" y="115" class="small">pump</text><text x="72" y="129" class="small">= battery</text>
+        <path d="M110,40 H250 V160 H112" class="nof sm" stroke-width="10" stroke-linecap="round" opacity=".35"/>
+        <path d="M250,70 V150" class="nof sa" stroke-width="3" marker-end="url(#d8a3)"/>
+        <circle cx="250" cy="110" r="21" class="fc sa" stroke-width="2"/><text x="250" y="114" text-anchor="middle" class="small">wheel</text>
+        <text x="276" y="100" class="small">= motor</text>
+        <line x1="150" y1="40" x2="190" y2="40" class="si" stroke-width="3"/>
+        <text x="185" y="28" text-anchor="middle" class="small">narrow pipe = resistance</text>
+        <line x1="10" y1="40" x2="10" y2="177" class="sm" stroke-dasharray="3 3"/>
+        <text x="14" y="206" class="small">height difference = voltage U · flow rate = current I</text>
+      </svg>
+      <div class="eq">\[ U = \frac{E}{Q} \qquad \text{(scalar equation)} \]</div>
+      <div class="units">\([U] = \dfrac{\text{J}}{\text{C}} = \text{V}\), the <b>volt</b>. A 14.8 V Lark pack gives each coulomb about ten times the energy a 1.5 V AA cell does.</div>
+      <p class="vars"><b>Where the analogy breaks:</b> charge needs a <b>closed loop</b>; cut one wire and current stops everywhere at once. <b>Notation:</b> \(U\) or \(V_{\text{bat}}\), never a bare \(V\) (that's airspeed).</p>
+    </div>
+  </div>
+  <div class="grid2" style="margin-top:14px">
+    <div class="card">
+      <h3>Deriving power \(P = UI\)</h3>
+      <div class="eq">\[ U\cdot I = \frac{\text{energy}}{\text{charge}}\cdot\frac{\text{charge}}{\text{second}} = \frac{\text{energy}}{\text{second}} = P \qquad \text{(scalar equation)} \]</div>
+      <div class="units">\(\text{V}\cdot\text{A} = \tfrac{\text{J}}{\text{C}}\cdot\tfrac{\text{C}}{\text{s}} = \tfrac{\text{J}}{\text{s}} = \text{W}\), the <b>watt</b>.</div>
+      <p><b>Number check.</b> Flightory's 4 A <span class="mfr">manufacturer</span> at 14.4 V (a 4-cell Li-ion pack's nominal voltage): \(P = 14.4 \times 4 = 57.6\) W <span class="ver">derived</span>.</p>
+    </div>
+    <div class="card">
+      <h3>mAh on a label is a charge</h3>
+      <p>\(2300\ \text{mAh} = 2.3\ \text{A}\cdot\text{h} = 2.3\ \tfrac{\text{C}}{\text{s}} \times 3600\ \text{s} = 8280\ \text{C}\).</p>
+      <div class="units">\(1\ \text{A}\cdot\text{h} = 3600\ \text{C}\): capacity is a charge, not an energy.</div>
+      <p><b>Number check.</b> 4 A for 4 hours: \(4 \times 4 = 16\) Ah, which is 76% of Flightory's 21 Ah pack. The charge adds up. Energy comes next.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== 5. RESISTANCE ===================== -->
+<section class="step" id="ohm" data-title="Resistance & heat">
+  <h2>4 · Resistance turns electrical energy into heat</h2>
+  <p class="focus">Focus: Ohm's law \(U = IR\), and why heating grows with current squared.</p>
+  <div class="grid2">
+    <div class="card">
+      <h3>Resistance \(R\) and Ohm's law</h3>
+      <p><b>Everyday example.</b> A long, thin phone cable charges slowly and gets warm. Thin, long wires resist the flow of charge more than short, thick ones.</p>
+      <p><b>Definition.</b> For many materials (metals at steady temperature), the voltage needed to push a current is proportional to that current. The constant is the resistance:</p>
+      <div class="eq">\[ U = I\,R \qquad \text{(scalar equation, Ohm's law)} \]</div>
+      <div class="units">\([R] = \dfrac{\text{V}}{\text{A}} = \Omega\), the <b>ohm</b>. A milliohm is m\(\Omega\) = 0.001 \(\Omega\).</div>
+      <p><b>Number check.</b> A battery lead with \(R = 0.01\ \Omega\) <span class="assume">assumption</span> carrying 40 A loses \(U = 40 \times 0.01 = 0.4\) V along its length.</p>
+    </div>
+    <div class="card">
+      <h3>Heating: \(P = I^2R\)</h3>
+      <p>The voltage drop across a resistance is energy each coulomb gives up as heat. Use \(P = UI\) with \(U = IR\):</p>
+      <div class="eq">\[ P_{\text{heat}} = U I = (IR)\,I = I^2 R \qquad \text{(scalar equation)} \]</div>
+      <div class="units">\(\text{A}^2\cdot\Omega = \text{A}^2\cdot\tfrac{\text{V}}{\text{A}} = \text{A}\cdot\text{V} = \text{W}\).</div>
+      <p><b>Number check.</b> In that same lead:</p>
+      <table>
+        <tr><th>Current</th><th>Heat \(I^2R\)</th><th>When</th></tr>
+        <tr><td>4 A</td><td>\(16 \times 0.01 = 0.16\) W</td><td>gentle cruise</td></tr>
+        <tr><td>40 A</td><td>\(1600 \times 0.01 = 16\) W</td><td>full-throttle climb</td></tr>
+      </table>
+      <p style="margin-top:8px">Ten times the current gives <b>a hundred times</b> the heat. That's why high-current packs use thick wires and fat connectors, and why gentle cruising wastes so little in the wiring.</p>
+    </div>
+  </div>
+  <aside class="link">The squared law is a power function. If \(P_{\text{heat}} = R I^2\), then \(dP_{\text{heat}}/dI = 2RI\): the heat grows faster and faster as current rises. At 40 A, each extra amp adds \(2 \times 0.01 \times 40 = 0.8\) W of heat.</aside>
+</section>
+
+<!-- ===================== 6. CELLS AND CAPACITY ===================== -->
+<section class="step" id="cells" data-title="Cells & capacity">
+  <h2>5 · Cells in series add voltage, cells in parallel add capacity</h2>
+  <p class="focus">Focus: what "4S" and "6P" mean, and the unit chain mAh → Ah → C → Wh → J.</p>
+  <svg class="fig" viewBox="0 0 720 210" role="img" aria-label="Left: four cells in series, 3.7 V each, add to 14.8 V with the same capacity. Right: a 4S2P pack: two strings in parallel, same voltage, double capacity.">
+    <g>
+      <text x="20" y="22" class="big">4S: four cells in series</text>
+      <g class="fs sa" stroke-width="1.5">
+        <rect x="20" y="50" width="70" height="50" rx="6"/><rect x="100" y="50" width="70" height="50" rx="6"/><rect x="180" y="50" width="70" height="50" rx="6"/><rect x="260" y="50" width="70" height="50" rx="6"/>
+      </g>
+      <text x="55" y="80" text-anchor="middle">3.7 V</text><text x="135" y="80" text-anchor="middle">3.7 V</text><text x="215" y="80" text-anchor="middle">3.7 V</text><text x="295" y="80" text-anchor="middle">3.7 V</text>
+      <line x1="20" y1="120" x2="330" y2="120" class="sa" stroke-width="2"/>
+      <text x="175" y="140" text-anchor="middle">U = 4 × 3.7 = 14.8 V · capacity stays 2.3 Ah</text>
+      <text x="175" y="160" text-anchor="middle" class="small">the same charge flows through every cell, one after another</text>
+    </g>
+    <g>
+      <text x="390" y="22" class="big">4S2P: two strings in parallel</text>
+      <g class="fs sa" stroke-width="1.5">
+        <rect x="410" y="40" width="60" height="36" rx="6"/><rect x="478" y="40" width="60" height="36" rx="6"/><rect x="546" y="40" width="60" height="36" rx="6"/><rect x="614" y="40" width="60" height="36" rx="6"/>
+        <rect x="410" y="90" width="60" height="36" rx="6"/><rect x="478" y="90" width="60" height="36" rx="6"/><rect x="546" y="90" width="60" height="36" rx="6"/><rect x="614" y="90" width="60" height="36" rx="6"/>
+      </g>
+      <line x1="398" y1="58" x2="398" y2="108" class="si" stroke-width="2"/><line x1="398" y1="58" x2="410" y2="58" class="si" stroke-width="2"/><line x1="398" y1="108" x2="410" y2="108" class="si" stroke-width="2"/>
+      <line x1="686" y1="58" x2="686" y2="108" class="si" stroke-width="2"/><line x1="674" y1="58" x2="686" y2="58" class="si" stroke-width="2"/><line x1="674" y1="108" x2="686" y2="108" class="si" stroke-width="2"/>
+      <text x="542" y="150" text-anchor="middle">U = 14.8 V · capacity = 2 × 2.3 = 4.6 Ah</text>
+      <text x="542" y="170" text-anchor="middle" class="small">the current splits between the two strings</text>
+    </g>
+    <text x="20" y="200" class="small">Flightory's endurance pack is 4S6P: 4 in series × 6 in parallel = 24 cells.</text>
+  </svg>
+  <div class="grid2" style="margin-top:14px">
+    <div class="card">
+      <h3>From capacity to energy</h3>
+      <p>Energy is charge times voltage (\(E = QU\), because voltage is energy per coulomb). For a 4S 2300 mAh LiPo:</p>
+      <ol class="steps">
+        <li><span class="num">2300 mAh</span> ÷ 1000 = <span class="num">2.3 Ah</span></li>
+        <li>× 3600 s/h = <span class="num">8280 C</span></li>
+        <li>× 14.8 V = <span class="num">122,544 J</span></li>
+        <li>÷ 3600 J/Wh = <span class="num">34.0 Wh</span></li>
+      </ol>
+      <div class="units">\(\text{Ah}\cdot\text{V} = \text{Wh}\) and \(1\ \text{Wh} = 1\ \tfrac{\text{J}}{\text{s}} \times 3600\ \text{s} = 3600\ \text{J}\).</div>
+      <p class="vars" style="margin-top:8px"><b>Which pack is which in this course.</b> Today's light example is this 4S 2.3 Ah LiPo (34.0 Wh, the Tattu pack on screen 7); it is the pack inside the 1.5 kg placeholder mass. Today also uses Flightory's 4S6P 21 Ah Li-ion endurance pack. <a href="Day09_Hover_vs_Cruise_VTOL.html">Day 9</a> and Day 13 assume a bigger 4S 5 Ah LiPo: \(4 \times 3.7\ \text{V} \times 5\ \text{Ah} = 74\) Wh, or 59.2 Wh usable with a 20% reserve, so a mission with hovering fits. None of them is your pack: yours is <span class="unk">unknown</span>.</p>
+    </div>
+    <div class="card">
+      <h3>Why "Ah × V" is only approximate</h3>
+      <p>The voltage isn't constant. A LiPo cell reads about 4.2 V full and about 3.3–3.5 V empty under load <span class="ver">constant</span>. 3.7 V is a typical average, the "nominal" voltage. The honest energy is the integral of power over the discharge:</p>
+      <div class="eq">\[ E = \int_0^{t_{\text{end}}} U(t)\,I(t)\,dt \qquad \text{(scalar equation)} \]</div>
+      <p>If \(U\) were constant it would come out of the integral: \(E = U\int I\,dt = UQ\). Nominal voltage is the constant that makes that shortcut roughly right. You'll compute the real integral in the simulator.</p>
+    </div>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <h4 style="margin-top:0">Same idea, different ways to write it: battery units</h4>
+    <div class="scroll"><table>
+      <tr><th>Idea</th><th>Forms you'll meet</th><th>Where</th><th>This course</th></tr>
+      <tr><td>Charge (capacity)</td><td>2300 mAh = 2.3 Ah = 8280 C = 8280 A·s</td><td>battery labels (mAh), datasheets (Ah), physics (C)</td><td>C inside calculations; Ah for labels</td></tr>
+      <tr><td>Energy</td><td>34.0 Wh = 34.0 W·h = 122,544 J = 122.5 kJ = 0.034 kWh</td><td>packs and airline rules (Wh), physics (J), houses and cars (kWh)</td><td>J inside calculations; Wh for packs</td></tr>
+      <tr><td>Power</td><td>W = J/s = V·A = N·m/s = kg·m²/s³ = kg·m²·s⁻³</td><td>electric (V·A), mechanical (N·m/s), International System (SI) base units (kg·m²/s³)</td><td>W</td></tr>
+      <tr><td>Capacity in code</td><td><code>2.3 * 3600</code> (C) or <code>2300e-3</code> (Ah)</td><td>Python</td><td>SI in the file</td></tr>
+    </table></div>
+  </div>
+  <div class="grid2" style="margin-top:14px">
+    <figure class="photo"><img src="img/photos/d08_lipo_pack_3s.jpg" alt="A red shrink-wrapped flat battery pack with a white label reading 11.1 V and 3200 mAh, lying above a metal ruler." loading="lazy">
+      <figcaption>A <b>lithium-polymer (LiPo) battery pack</b>, 3S: the label's 11.1 V is 3 cells in series × 3.7 V, and 3200 mAh is its capacity (a charge). The small white plug is the <b>balance lead</b>. <span class="credit">Photo: "Lithium polymer battery (11.1 volts)" by Achimd, Public domain, via Wikimedia Commons (resized).</span></figcaption></figure>
+    <div class="checkq" data-answer="b"><p class="qq">Quick check. A pack is labeled 4S2P, with 2.3 Ah LiPo cells. What are its nominal voltage and capacity?</p>
+      <div class="opts"><label><input type="radio" name="d8c1" value="a"> <span>7.4 V, 9.2 Ah</span></label><label><input type="radio" name="d8c1" value="b"> <span>14.8 V, 4.6 Ah</span></label><label><input type="radio" name="d8c1" value="c"> <span>29.6 V, 2.3 Ah</span></label><label><input type="radio" name="d8c1" value="d"> <span>14.8 V, 2.3 Ah</span></label></div>
+      <div class="why">Series (4S) adds voltage: 4 × 3.7 = 14.8 V. Parallel (2P) adds capacity: 2 × 2.3 = 4.6 Ah. Answer d forgets that the parallel string doubles the capacity.</div></div>
+  </div>
+</section>
+
+<!-- ===================== 7. VOLTAGE SAG LAB ===================== -->
+<section class="step" id="sag" data-title="Voltage sag lab">
+  <h2>6 · A battery's voltage drops when you pull current</h2>
+  <p class="focus">Focus: internal resistance, voltage sag, C-rating and state of charge, in one interactive.</p>
+  <div class="grid2">
+    <div>
+      <p>A real battery behaves like a perfect voltage source \(U_{\text{oc}}\) (the "open-circuit" or resting voltage) with a small resistance \(R_{\text{int}}\) hidden inside it. The resting voltage depends on the <b>state of charge (SoC)</b>, how full the pack is. Pull a current \(I_{\text{bat}}\) and part of the voltage is lost inside the battery:</p>
+      <div class="eq">\[ U = U_{\text{oc}}(\text{SoC}) - I_{\text{bat}}\,R_{\text{int}} \qquad \text{(scalar equation)} \]</div>
+      <div class="units">\(\text{V} - \text{A}\cdot\Omega = \text{V} - \text{V}\). Both terms are volts.</div>
+      <p><b>SoC</b> is the fraction of the charge still in the pack: 1 (100%) full, 0 empty. \(U_{\text{oc}}\) falls as SoC falls.</p>
+      <p><b>C-rate</b> is the current divided by the capacity: 4.6 A from a 2.3 Ah pack is \(4.6/2.3 = 2\)C. A "75C" label is the maker's maximum (Tattu's 2300 mAh 4S pack is sold as 75C <span class="mfr">manufacturer</span>). Treat such labels as optimistic upper limits; heat is the real limit.</p>
+      <p class="vars">A real datasheet value: the Molicel P42A lithium-ion cell lists a direct-current (DC) resistance of 16 mΩ (10 A for 1 s) <span class="mfr">datasheet</span>.</p>
+    </div>
+    <div>
+      <div class="packsel" id="packsel">
+        <button type="button" data-pack="lipo" aria-pressed="true">LiPo 4S 2.3 Ah</button>
+        <button type="button" data-pack="liion" aria-pressed="false">Li-ion 4S6P 21 Ah</button>
+      </div>
+      <div class="ctrl" id="sagctl"></div>
+      <div class="readout" id="sagout"></div>
+      <div id="sagwarn"></div>
+      <svg class="chart" id="sagchart" aria-label="Pack voltage under load versus current"></svg>
+    </div>
+  </div>
+  <div class="predict">
+    <h4>Prediction 2 · double the current</h4>
+    <p>On the LiPo at 50% SoC, the pack sags about 0.4 V at 10 A. At 40 A (a hard climb), what happens to the heat made inside the pack?</p>
+    <div class="opts">
+      <label><input type="radio" name="d8p2" value="a"> 4 times the heat at 10 A</label>
+      <label><input type="radio" name="d8p2" value="b"> 16 times the heat at 10 A</label>
+      <label><input type="radio" name="d8p2" value="c"> about the same</label>
+    </div>
+    <button type="button" class="ghost" data-reveal="d8r2">Check</button>
+    <div class="reveal" id="d8r2">16 times. The sag \(I R_{\text{int}}\) grows 4 times (0.4 V → 1.6 V), and the heat \(I^2R_{\text{int}}\) grows \(4^2 = 16\) times (4 W → 64 W with the assumed 40 mΩ). Move the current slider to see both. This is also why a pack that looked fine on the bench can trip a low-voltage warning in a climb, then "recover" when you throttle back: the voltage you read depends on the current.</div>
+  </div>
+</section>
+
+<!-- ===================== 8. CHEMISTRY & SAFETY ===================== -->
+<section class="step" id="chem" data-title="LiPo vs Li-ion">
+  <h2>7 · LiPo gives big currents, Li-ion stores more energy per kilogram</h2>
+  <p class="focus">Focus: the trade-off between the two chemistries in two bar charts, and the battery safety rules.</p>
+  <div class="grid2">
+    <div class="card"><svg class="fig" viewBox="0 0 340 176" role="img" aria-label="Energy per kilogram (Wh/kg)">
+  <text x="0" y="16" class="big">Energy per kilogram (Wh/kg)</text>
+  <text x="0" y="52">LiPo pack</text><text x="0" y="67" class="small">Tattu 4S 2300</text>
+  <rect x="112" y="40" width="86" height="22" rx="3" class="fm" opacity=".55"/>
+  <text x="204" y="56">126</text>
+  <text x="0" y="96">Li-ion cell</text><text x="0" y="111" class="small">Molicel P42A</text>
+  <rect x="112" y="84" width="148" height="22" rx="3" class="fa"/>
+  <text x="266" y="100">216</text>
+  <text x="0" y="140">Li-ion cell</text><text x="0" y="155" class="small">Molicel M35A</text>
+  <rect x="112" y="128" width="177" height="22" rx="3" class="fa"/>
+  <text x="295" y="144">259</text>
+</svg>
+      <p class="vars">Taller is better for long flights. Li-ion wins, by roughly 2×.</p></div>
+    <div class="card"><svg class="fig" viewBox="0 0 340 176" role="img" aria-label="Max continuous current (C-rate)">
+  <text x="0" y="16" class="big">Max continuous current (C-rate)</text>
+  <text x="0" y="52">LiPo pack</text><text x="0" y="67" class="small">label, optimistic</text>
+  <rect x="112" y="40" width="154" height="22" rx="3" class="fa"/>
+  <text x="272" y="56">75C</text>
+  <text x="0" y="96">Li-ion cell</text><text x="0" y="111" class="small">Molicel P42A</text>
+  <rect x="112" y="84" width="22" height="22" rx="3" class="fm" opacity=".55"/>
+  <text x="140" y="100">10.7C</text>
+  <text x="0" y="140">Li-ion cell</text><text x="0" y="155" class="small">Molicel M35A</text>
+  <rect x="112" y="128" width="6" height="22" rx="3" class="fm" opacity=".55"/>
+  <text x="124" y="144">2.9C</text>
+</svg>
+      <p class="vars">Taller is better for hard climbs and big currents. LiPo wins by a lot.</p></div>
+  </div>
+  <div class="scroll" style="margin-top:12px">
+  <table>
+    <tr><th>Item</th><th>Type</th><th>Energy</th><th>Mass</th><th>Energy per kg</th><th>Max continuous current</th></tr>
+    <tr><td>Tattu 2300 mAh 4S 75C</td><td>LiPo <b>pack</b></td><td>2.3 Ah × 14.8 V = 34.0 Wh</td><td>270 g</td><td>126 Wh/kg <span class="ver">derived</span></td><td>"75C" label <span class="mfr">manufacturer</span></td></tr>
+    <tr><td>Molicel INR-21700-P42A</td><td>Li-ion <b>cell</b></td><td>4.2 Ah × 3.6 V = 15.1 Wh</td><td>70 g max</td><td>216 Wh/kg <span class="ver">derived</span></td><td>45 A (about 10.7C) <span class="mfr">datasheet</span></td></tr>
+    <tr><td>Molicel INR-18650-M35A</td><td>Li-ion <b>cell</b></td><td>3.45 Ah × 3.6 V = 12.4 Wh</td><td>48 g max</td><td>259 Wh/kg <span class="ver">derived</span></td><td>10 A (about 2.9C) <span class="mfr">datasheet</span></td></tr>
+  </table>
+  </div>
+  <p class="vars" style="margin-top:6px">Fair-comparison warning: the LiPo is a whole pack (wires, connector, wrap); the Li-ion numbers are bare cells. A built Li-ion pack lands somewhat lower <span class="assume">assumption</span>.</p>
+  <div class="grid3" style="margin-top:12px">
+    <div class="card">
+      <h3>Why choose which?</h3>
+      <ul>
+        <li><b>LiPo</b>: high current, small voltage sag, light for short flights. The usual first-person-view (FPV) choice.</li>
+        <li><b>Li-ion</b>: about twice the energy per kg, but a lower current limit and more sag. The long-range choice.</li>
+        <li>At cruise the Lark draws only a few amps, so Li-ion's limit doesn't bite. In a hard climb it might.</li>
+      </ul>
+      <p class="vars">Flightory's 4S6P with 3.5 Ah cells: 6 × 3.5 = 21 Ah; 24 cells × 48 g ≈ 1.15 kg <span class="ver">derived</span>. Heavier plane, more power needed (Day 4).</p>
+    </div>
+    <figure class="photo"><img src="img/photos/d08_18650_liion_cells.jpg" alt="Two green cylindrical battery cells on graph paper, with a matchstick lying in front for size." loading="lazy">
+      <figcaption>Two 18650 <b>battery cells</b> for a <b>lithium-ion (Li-ion) battery pack</b>: 18 mm wide, 65 mm long. Packs like Flightory's 4S6P are built from cells like these. <span class="credit">Photo: "LiIon-18650-match" by Lead holder, CC BY-SA 3.0, via Wikimedia Commons (resized).</span></figcaption></figure>
+    <div class="card">
+      <h3>Safety rules (both chemistries)</h3>
+      <ul>
+        <li>Charge only with a <b>balance charger</b> set to the right chemistry and cell count, never unattended, on a non-flammable surface or in a LiPo bag.</li>
+        <li>Store at about half charge (around 3.8 V per cell), somewhere cool.</li>
+        <li>Land with reserve. Retire any pack that is puffed, dented or hot after gentle use.</li>
+        <li>Unplug the battery before working on the plane. Props off for any bench test.</li>
+      </ul>
+      <p class="vars">Why: a dead short through 40 mΩ at 15 V would try to push \(15/0.04 \approx 375\) A, so \(I^2R\) inside the pack would be thousands of watts <span class="ver">derived</span>. That's a fire.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== 9b. PACK CHOICE ===================== -->
+<section class="step" id="packchoice" data-title="Choosing a pack">
+  <h2>8 · Choosing a pack: how many cells in series, and how big</h2>
+  <p class="focus">Focus: two pictures: how cell count changes current and heat, and why a bigger pack gives diminishing returns.</p>
+  <div class="card" style="margin-bottom:14px">
+    <p><b>What it does on your unmanned aerial vehicle (UAV).</b> The pack is the Lark's only energy store. It feeds the ESC and motor, and the flight controller (FC) board's regulators that power the receiver, Global Positioning System (GPS) module, servos and video transmitter (VTX).
+    <b>Flightory recommends</b> 4S, with "max 4S6P 21Ah Li-Ion"; "3S battery also possible" <span class="mfr">manufacturer</span>. <b>Your power distribution board (PDB)</b>, part of your SpeedyBee F405 WING APP flight-controller set, accepts 7–26 V (2–6S LiPo) and has a built-in battery current sensor rated 90 A continuous <span class="mfr">manual</span>, so it can measure your real current. <b>Unknown:</b> which pack you fly.</p>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <h3>3S vs 4S vs 6S: same power, different current</h3>
+      <p>\(I = P/U\): more cells in series means a higher voltage, so less current for the same power, and the heat \(I^2R\) falls with the <i>square</i> of the current. Heat uses an assumed 40 mΩ for pack + wires <span class="assume">assumption</span>. Move the power.</p>
+      <div class="ctrl" id="sctl"></div>
+      <svg class="fig" id="sbars" viewBox="0 0 340 252" role="img" aria-label="Bar chart of battery current and wire heat for 3S, 4S and 6S packs at the chosen power."></svg>
+      <div class="scroll"><table>
+        <tr><th></th><th>3S</th><th>4S</th><th>6S</th></tr>
+        <tr><td>Nominal LiPo voltage</td><td>11.1 V</td><td>14.8 V</td><td>22.2 V</td></tr>
+        <tr><td>KV for the same rpm as 1300KV on 4S</td><td>≈ 1730</td><td>1300</td><td>≈ 870</td></tr>
+      </table></div>
+      <ul style="margin-top:8px">
+        <li><b>Higher voltage, pros:</b> less current, less heat, thinner wires, cooler ESC and connectors.</li>
+        <li><b>Cons:</b> needs a lower-KV motor or a smaller prop (rpm ≈ KV × U); every part must be rated for it; more cells add weight and cost; a bigger short-circuit hazard.</li>
+      </ul>
+      <p class="vars" style="margin-top:6px">KV row: \(1300 \times 14.8/11.1 \approx 1730\), \(1300 \times 14.8/22.2 \approx 870\) <span class="ver">derived</span>. At cruise (about 50 W) the heat difference is under 1 W, which is why small fixed-wings settle on 3S–4S. The gap only matters in a hard climb.</p>
+    </div>
+    <div class="card">
+      <h3>Capacity vs weight: diminishing returns</h3>
+      <p>A bigger pack carries more energy, but makes the plane heavier, and a heavier plane needs more power (Day 4: induced drag grows with \(C_L^2\)). Model: plane without battery 1.23 kg <span class="assume">assumption</span>, LiPo 126 Wh/kg, Li-ion 12.5 Wh per 48 g cell plus 5% wiring, 15 m/s, land at 20%.</p>
+      <svg class="chart" id="capchart" aria-label="Cruise time to 20 percent reserve versus pack energy, for LiPo and Li-ion packs"></svg>
+      <div class="legend"><span>solid: LiPo (126 Wh/kg)</span><span>dashed: Li-ion cells + 5%</span><span>thin: if the pack weighed nothing</span></div>
+      <div class="scroll"><table class="nw">
+        <tr><th>Pack</th><th>Energy</th><th>Pack mass</th><th>AUW</th><th>Battery power</th><th>Cruise to 20%</th></tr>
+        <tr><td>LiPo 4S 1300 mAh</td><td>19 Wh</td><td>0.15 kg</td><td>1.38 kg</td><td>48 W</td><td>19 min</td></tr>
+        <tr><td>LiPo 4S 2300 mAh</td><td>34 Wh</td><td>0.27 kg</td><td>1.50 kg</td><td>49 W</td><td>33 min</td></tr>
+        <tr><td>LiPo 4S 6000 mAh</td><td>89 Wh</td><td>0.70 kg</td><td>1.93 kg</td><td>56 W</td><td>76 min</td></tr>
+        <tr><td>Li-ion 4S2P 7 Ah</td><td>100 Wh</td><td>0.40 kg</td><td>1.63 kg</td><td>51 W</td><td>94 min</td></tr>
+        <tr><td>Li-ion 4S6P 21 Ah</td><td>300 Wh</td><td>1.21 kg</td><td>2.44 kg</td><td>67 W</td><td>215 min</td></tr>
+        <tr><td>Li-ion 4S8P 28 Ah</td><td>400 Wh</td><td>1.61 kg</td><td>2.84 kg</td><td>77 W</td><td>248 min</td></tr>
+      </table></div>
+      <p class="vars" style="margin-top:6px">All <span class="ver">derived</span> from the model (all-up weight, AUW = 1.23 kg + pack). 4S8P has a third more energy than 4S6P but adds only about 15% flight time, and pushes toward Flightory's 3.0 kg maximum. For a short creek survey, a light pack is the better choice.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== 9. MOTOR ===================== -->
+<section class="step" id="motor" data-title="Motor: torque & KV">
+  <h2>9 · A motor delivers torque at a spin rate, and \(P = \tau\,\omega_m\)</h2>
+  <p class="focus">Focus: derive mechanical power from work on a circle, then read what "1300 KV" means.</p>
+  <div class="grid2">
+    <div class="card">
+      <h3>Deriving \(P = \tau\,\omega_m\)</h3>
+      <svg class="fig" viewBox="0 0 330 220" role="img" aria-label="A force F pushes tangentially at radius r on a rotating disk; turning through angle delta theta moves the point along an arc of length r times delta theta.">
+        <defs><marker id="d8a4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="fa"/></marker></defs>
+        <circle cx="140" cy="115" r="80" class="fs sl" stroke-width="1.5"/>
+        <circle cx="140" cy="115" r="4" class="fi"/>
+        <line x1="140" y1="115" x2="220" y2="115" class="si" stroke-width="1.5"/><text x="175" y="132" text-anchor="middle">r</text>
+        <path d="M220,115 A80,80 0 0,0 196.6,58.4" class="nof sa" stroke-width="4"/>
+        <text x="228" y="80">arc s = r Δθ</text>
+        <line x1="220" y1="115" x2="220" y2="40" class="sa" stroke-width="3" marker-end="url(#d8a4)"/>
+        <text x="226" y="46" class="big">F</text><path d="M226,31 h9 m-3,-2.5 l3,2.5 l-3,2.5" class="nof si" stroke-width="1.2"/>
+        <path d="M165,115 A25,25 0 0,0 157.7,97.3" class="nof si" stroke-width="1.5"/><text x="170" y="104" class="small">Δθ</text>
+        <text x="10" y="212" class="small">The force is perpendicular to the radius (tangent to the circle).</text>
+      </svg>
+      <ol class="steps">
+        <li>Work = force × distance along the force (Day 3). The point moves along the arc \(s = r\,\Delta\theta\) (with \(\Delta\theta\) in radians; that's the definition of a radian).</li>
+        <li>\(W = F\,s = F\,r\,\Delta\theta = \tau\,\Delta\theta\), using torque \(\tau = F r\) (Day 5).</li>
+        <li>Divide by \(\Delta t\) and let \(\Delta t \to 0\): \(P = \dfrac{dW}{dt} = \tau\,\dfrac{d\theta}{dt} = \tau\,\omega_m\).</li>
+      </ol>
+      <div class="eq">\[ P_{\text{mech}} = \tau\,\omega_m \qquad \text{(scalar equation about the shaft axis)} \]</div>
+      <div class="units">\(\text{N}\cdot\text{m}\cdot\tfrac{\text{rad}}{\text{s}} = \tfrac{\text{N}\cdot\text{m}}{\text{s}} = \tfrac{\text{J}}{\text{s}} = \text{W}\). The radian has no unit (an arc length divided by a radius). Torque's N·m has the same base units as the joule but means something else: a twist, not an energy.</div>
+      <p class="vars">Torque is really a vector along the shaft. For one shaft only its component along the axis matters, so we treat \(\tau\) as a signed scalar, like the pitch moment on Day 5. Convert rpm (revolutions per minute) to rad/s with \(\omega_m = \text{rpm}\times 2\pi/60\).</p>
+    </div>
+    <div class="card">
+      <h3>KV and the back-voltage</h3>
+      <p>The <b>brushless DC motor (outrunner)</b>, such as the T-Motor F90, has coils on the fixed inner part (the stator) and magnets on the spinning outer can (the bell). Current in the coils makes magnetic forces that pull the magnets around.</p>
+      <p><b>The back-voltage idea.</b> A spinning motor is also a generator. Spin it by hand and it makes a voltage. Running as a motor, it generates a voltage \(U_b\) that pushes <i>against</i> the supply, and \(U_b\) grows with speed: \(U_b = \omega_m / K_v\).</p>
+      <p>The current in the coils is set by what's left over: \(I_m = (U_m - U_b)/R_m\). With no load, the motor speeds up until \(U_b\) almost equals the applied voltage and only a tiny current flows. So:</p>
+      <div class="eq">\[ \text{rpm}_{\text{no-load}} \approx KV \times U \qquad \text{(scalar equation)} \]</div>
+      <p><b>KV</b> (the motor velocity constant) is in rpm per volt. Flightory recommends the T-Motor F90 1300KV <span class="mfr">manufacturer</span>. On a full 4S LiPo (16.8 V): 1300 × 16.8 ≈ 21,800 rpm no-load. At 14.8 V: about 19,200 rpm <span class="ver">derived</span>. A loaded propeller slows it below that.</p>
+      <h4>Torque per amp, from energy</h4>
+      <p>The power the current "spends" against the back-voltage, \(U_b I_m\), is exactly the mechanical power \(\tau\omega_m\). So \(\tau = U_b I_m/\omega_m = I_m/K_v\). In SI units, \(K_v = 1300 \times 2\pi/60 = 136\) rad/s per V, so each amp gives \(1/136 = 0.0073\) N·m <span class="ver">derived</span>. High-KV motors spin fast but give less torque per amp.</p>
+      <div class="units">\(\tfrac{\text{A}}{(\text{rad/s})/\text{V}} = \tfrac{\text{A}\cdot\text{V}}{1/\text{s}} = \text{W}\cdot\text{s} = \text{J}\), which is N·m: a torque.</div>
+    </div>
+  </div>
+  <div class="grid2" style="margin-top:14px">
+    <figure class="photo"><img src="img/photos/d08_outrunner_motor_labeled.jpg" alt="Close-up of a silver outrunner motor with copper windings visible at the base and an orange propeller on top, with explanatory text." loading="lazy">
+      <figcaption>A <b>brushless DC motor (outrunner)</b>: the outer can with the magnets (the bell) spins; the copper coils on the stator inside stay still. <span class="credit">Photo: "Outrunner" by 1sfoerster, CC BY-SA 3.0, via Wikimedia Commons (resized).</span></figcaption></figure>
+    <div class="checkq" data-answer="d"><p class="qq">Quick check. Using \(\text{rpm}_{\text{no-load}} \approx KV \times U\), about how fast does a 1000KV motor spin with no load on a 10 V supply?</p>
+      <div class="opts"><label><input type="radio" name="d8c2" value="a"> <span>100 rpm</span></label><label><input type="radio" name="d8c2" value="b"> <span>1000 rpm</span></label><label><input type="radio" name="d8c2" value="c"> <span>1010 rpm</span></label><label><input type="radio" name="d8c2" value="d"> <span>10,000 rpm</span></label></div>
+      <div class="why">KV is rpm per volt, so multiply: 1000 rpm/V × 10 V = 10,000 rpm. KV is not kilovolts. A propeller's load slows the motor below this no-load number.</div></div>
+  </div>
+</section>
+
+<!-- ===================== 10. ESC + EFFICIENCY CHAIN ===================== -->
+<section class="step" id="esc" data-title="ESC & efficiency">
+  <h2>10 · The ESC sets the motor's power, and efficiencies multiply</h2>
+  <p class="focus">Focus: what the electronic speed controller does, and why the chain's efficiency is a product.</p>
+  <div class="grid2">
+    <div class="card">
+      <h3>What the ESC does</h3>
+      <p>The battery gives direct current (DC), one steady direction. A brushless DC motor needs its three coil wires energized in a rotating pattern, timed to where the magnets are. The ESC is a fast electronic switch box that does that:</p>
+      <ul>
+        <li>It switches the battery onto pairs of motor wires in turn, many thousands of times a second, following the magnets as they go around.</li>
+        <li>It reads the throttle command from the flight controller (FC) and sets how much of each switching period the battery is connected. Half the time on is roughly half the average voltage at the motor.</li>
+        <li>Many ESCs also contain a battery eliminator circuit (BEC) for 5 V electronics. In your set, the BECs sit on the power distribution board (PDB) that comes with your flight controller (FC), the SpeedyBee F405 WING APP board (FC 5.2 V, servos 4.9 V, video 9 V) <span class="mfr">manual</span>.</li>
+      </ul>
+      <figure class="photo"><img src="img/photos/d08_esc_brushless.jpg" alt="A small blue circuit board with thick red, black and yellow power wires and a thin three-wire signal lead." loading="lazy">
+        <figcaption>An <b>electronic speed controller (ESC)</b>, rated 35 A: thick battery wires on one side, three motor wires on the other, and a thin lead for the throttle signal. <span class="credit">Photo: "ESC 35A" by Avsar Aras, CC BY-SA 3.0, via Wikimedia Commons (resized).</span></figcaption></figure>
+    </div>
+    <div class="card">
+      <h3>The efficiency chain</h3>
+      <p>Efficiency \(\eta\) (eta) is output power ÷ input power, a number between 0 and 1. If each link keeps a fraction of what it receives, the fractions multiply:</p>
+      <div class="eq">\[ P_{\text{air}} = \underbrace{\eta_{\text{ESC}}\,\eta_{\text{mot}}}_{\eta_d}\,\eta_p\;P_{\text{prop},\text{bat}} \qquad \text{(scalar equation)} \]</div>
+      <div class="units">\(\eta\) has no unit (W/W). \(P_{\text{air}}\) and \(P_{\text{prop},\text{bat}}\) are both in W.</div>
+      <table>
+        <tr><th>Link</th><th>\(\eta\) used</th><th>Tag</th></tr>
+        <tr><td>ESC</td><td>about 0.95</td><td><span class="assume">assumption</span></td></tr>
+        <tr><td>Motor at cruise load</td><td>about 0.84</td><td><span class="assume">assumption</span></td></tr>
+        <tr><td><b>Drive</b> (motor + ESC), \(\eta_d\)</td><td id="etaD"><b>0.80</b></td><td>course value <code>eta_drive</code>, also Days 9 and 13</td></tr>
+        <tr><td>Propeller at cruise, \(\eta_p\)</td><td id="etaP">0.65</td><td>course value <code>eta_prop</code>, also Day 9</td></tr>
+        <tr><td><b>Whole chain</b> \(\eta_d\eta_p\)</td><td id="etaT"><b>0.52</b></td><td><span class="ver">derived</span></td></tr>
+      </table>
+      <p class="vars" style="margin-top:6px">The split 0.95 × 0.84 ≈ 0.80 is only there to show where the drive's losses happen; the lesson's math uses \(\eta_d = 0.80\) and \(\eta_p = 0.65\), both from the shared course data.</p>
+      <p style="margin-top:8px">These are typical small-drone values, not measurements. A thrust stand with a power meter, set up and run by an experienced adult, would measure your real chain. Never run a motor with a prop fitted on the bench yourself.</p>
+    </div>
+  </div>
+  <div class="predict">
+    <h4>Prediction 3 · the weakest link</h4>
+    <p>If you could improve just one link by 0.05 (say ESC 0.95 → 1.00, or prop 0.65 → 0.70), which saves the most battery power at cruise?</p>
+    <div class="opts">
+      <label><input type="radio" name="d8p3" value="a"> the ESC</label>
+      <label><input type="radio" name="d8p3" value="b"> the motor</label>
+      <label><input type="radio" name="d8p3" value="c"> the propeller</label>
+      <label><input type="radio" name="d8p3" value="d"> all the same</label>
+    </div>
+    <button type="button" class="ghost" data-reveal="d8r3">Check</button>
+    <div class="reveal" id="d8r3">The propeller. Battery power for propulsion is \(P_{\text{air}}/(\eta_{\text{ESC}}\eta_{\text{mot}}\eta_p)\). Raising one factor by 0.05 multiplies the product by \((\eta+0.05)/\eta\), which is biggest when \(\eta\) is smallest: prop \(0.70/0.65 = 1.077\) (7.7% less power), motor \(0.89/0.84 = 1.060\), ESC \(1.00/0.95 = 1.053\). In calculus terms, holding the other two links fixed, \(\dfrac{d\ln P}{d\eta} = -\dfrac{1}{\eta}\): the least efficient link has the most leverage. Choosing the right propeller is the cheapest efficiency upgrade.</div>
+  </div>
+</section>
+
+<!-- ===================== 11. THRUST FROM MOMENTUM ===================== -->
+<section class="step" id="thrust" data-title="Thrust from momentum">
+  <h2>11 · Thrust is how fast the propeller hands momentum to the air</h2>
+  <p class="focus">Focus: derive \(T = \dot m\,\Delta v\) from Newton's second law, then apply it to the Lark at cruise.</p>
+  <div class="grid2">
+    <div class="card">
+      <h3>Momentum and Newton's second law</h3>
+      <p><b>Momentum</b> is mass times velocity, a <b>vector</b>: \(\vec p = m\vec v\). A heavy, fast thing has a lot of it.</p>
+      <p>Newton's second law, in its general form, says a net force changes momentum:</p>
+      <div class="eq">\[ \sum\vec F = \frac{d\vec p}{dt} = \frac{d(m\vec v)}{dt} \qquad \text{(vector equation)} \]</div>
+      <p>If \(m\) is constant this is \(m\,d\vec v/dt = m\vec a\), the Day 3 form. The momentum form also works when mass keeps flowing through, like air through a propeller.</p>
+      <h4>Derivation for a stream of air</h4>
+      <ol class="steps">
+        <li>In a short time \(\Delta t\), a chunk of air of mass \(\Delta m = \dot m\,\Delta t\) passes through the propeller. \(\dot m\) (m-dot) is the <b>mass flow rate</b> in kg/s.</li>
+        <li>It arrives at speed \(v_{\text{in}}\) and leaves at \(v_{\text{out}}\), both backward along \(x\). Its momentum changes by \(\Delta m\,(v_{\text{out}}-v_{\text{in}})\).</li>
+        <li>Force on the air = momentum change ÷ time: \(\Delta m\,(v_{\text{out}}-v_{\text{in}})/\Delta t = \dot m\,\Delta v\).</li>
+        <li>Newton's third law: the air pushes the propeller forward just as hard.</li>
+      </ol>
+      <div class="eq">\[ T = \dot m\,\Delta v, \quad \dot m = \rho A v_{\text{disk}} \qquad \text{(scalar equations along } x\text{)} \]</div>
+      <div class="units">\([\dot m] = \tfrac{\text{kg}}{\text{m}^3}\cdot\text{m}^2\cdot\tfrac{\text{m}}{\text{s}} = \tfrac{\text{kg}}{\text{s}}\) and \([\dot m\,\Delta v] = \tfrac{\text{kg}}{\text{s}}\cdot\tfrac{\text{m}}{\text{s}} = \tfrac{\text{kg}\cdot\text{m}}{\text{s}^2} = \text{N}\).</div>
+      <h4>Same idea, different ways to write it: mass flow</h4>
+      <div class="scroll"><table>
+        <tr><th>Form</th><th>Where you'll meet it</th></tr>
+        <tr><td>\(\dot m\) ("m-dot")</td><td>engineering, National Aeronautics and Space Administration (NASA) propulsion pages (this course)</td></tr>
+        <tr><td>\(dm/dt\)</td><td>calculus and physics class; same thing, Leibniz notation</td></tr>
+        <tr><td>\(\rho A v\)</td><td>fluids: density × area × speed</td></tr>
+        <tr><td>\(\Delta m/\Delta t\), <code>mdot = rho*A*v</code></td><td>a measurement or a line of code</td></tr>
+      </table></div>
+    </div>
+    <div class="card">
+      <h3>A picture of the stream</h3>
+      <svg class="fig" viewBox="0 0 330 190" role="img" aria-label="Stream tube through a pusher propeller: air enters slower and wider, leaves faster and narrower; thrust vector points forward on the propeller.">
+        <defs><marker id="d8a5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="fa"/></marker>
+        <marker id="d8a5b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="fm"/></marker></defs>
+        <path d="M20,40 C120,45 140,62 165,62 C200,62 240,70 310,72" class="nof sm" stroke-width="1.5"/>
+        <path d="M20,150 C120,145 140,128 165,128 C200,128 240,120 310,118" class="nof sm" stroke-width="1.5"/>
+        <rect x="160" y="58" width="10" height="74" rx="3" class="fa"/>
+        <text x="165" y="50" text-anchor="middle" class="small">disk area A</text>
+        <line x1="232" y1="95" x2="292" y2="95" class="sm" stroke-width="2" marker-end="url(#d8a5b)"/>
+        <line x1="40" y1="95" x2="90" y2="95" class="sm" stroke-width="2" marker-end="url(#d8a5b)"/>
+        <text x="20" y="178" class="small">air in: v_in (slow, wide)</text>
+        <text x="190" y="178" class="small">air out: v_out (fast, narrow)</text>
+        <line x1="165" y1="30" x2="110" y2="30" class="sa" stroke-width="3" marker-end="url(#d8a5)"/>
+        <text x="88" y="26" class="big">T</text><path d="M88,11 h9 m-3,-2.5 l3,2.5 l-3,2.5" class="nof si" stroke-width="1.2"/>
+        <text x="200" y="22" class="small">← flight direction</text>
+        <text x="160" y="22" class="small" text-anchor="start"></text>
+      </svg>
+      <p class="vars">Drawn in the plane's frame: the air streams back past the plane. The Lark is a pusher, so the propeller sits behind the wing, but the physics is the same.</p>
+      <h4>The Lark at cruise</h4>
+      <p>In level cruise thrust balances drag: \(T = D \approx 1.53\) N at 15 m/s and 1.5 kg <span class="ver">derived</span> (Day 4 drag polar, worked out in the worked example). A 7-inch (0.178 m) propeller <span class="mfr">manufacturer</span> sweeps \(A = \pi(0.089)^2 = 0.0249\) m².</p>
+      <p><b>Preview of Day 9:</b> at the disk the air has gained half of its final speed-up, so \(v_{\text{disk}} = v_{\text{in}} + \Delta v/2\). Accept that for today. Then \(1.53 = 1.225 \times 0.0249 \times (15 + \Delta v/2)\,\Delta v\) gives \(\Delta v \approx 3.0\) m/s and \(\dot m \approx 0.50\) kg/s <span class="ver">derived</span>. Half a kilogram of air per second, sped up by only 3 m/s, holds the Lark at cruise.</p>
+    </div>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <h3>The ideal propulsive efficiency</h3>
+    <p>Useful power is thrust × flight speed: \(T v_{\text{in}}\). The power put into the air is the kinetic energy added per second, \(\tfrac12\dot m(v_{\text{out}}^2 - v_{\text{in}}^2)\). Divide and factor \(v_{\text{out}}^2 - v_{\text{in}}^2 = (v_{\text{out}}-v_{\text{in}})(v_{\text{out}}+v_{\text{in}})\):</p>
+    <div class="eq">\[ \eta_{p,\text{ideal}} = \frac{\dot m\,(v_{\text{out}}-v_{\text{in}})\,v_{\text{in}}}{\tfrac12\dot m\,(v_{\text{out}}-v_{\text{in}})(v_{\text{out}}+v_{\text{in}})} = \frac{2}{1 + v_{\text{out}}/v_{\text{in}}} \qquad \text{(scalar equation)} \]</div>
+    <div class="units">a ratio of watts to watts: no unit.</div>
+    <p>For the Lark: \(2/(1 + 18.0/15) \approx 0.91\) <span class="ver">derived</span>. Real propellers reach well below this (we assumed 0.65) because blades have drag and the wake swirls. But the formula already holds the big lesson: <b>a small speed-up of a lot of air is efficient</b>. Jet engines have learned the same thing (see "Bigger machines").</p>
+    <p><b>Static vs moving thrust.</b> On the ground, \(v_{\text{in}} = 0\): the same propeller makes its biggest thrust, but \(\eta_p = 0\) because nothing is moving forward yet. As airspeed rises, each blade meets the air at a smaller angle of attack and thrust falls. It reaches about zero near the <b>pitch speed</b>, pitch × revolutions per second. A 7×5 prop (5-inch pitch = 0.127 m) at 9000 rpm: \(0.127 \times 150 = 19\) m/s <span class="ver">derived</span>, rpm <span class="assume">assumption</span>. So at cruise the prop works not far below that limit.</p>
+  </div>
+</section>
+
+<!-- ===================== 12. THROTTLE != THRUST ===================== -->
+<section class="step" id="throttle" data-title="Throttle ≠ thrust">
+  <h2>12 · Half throttle is not half thrust</h2>
+  <p class="focus">Focus: why thrust grows like rpm squared and power like rpm cubed, in an interactive.</p>
+  <div class="grid2">
+    <div>
+      <p>On the bench (static, no forward speed) a propeller's thrust and power follow power laws in its rotation rate \(n\) (revolutions per second). From \(T = \dot m\,\Delta v\): spin twice as fast and the blades move about twice as much air per second (\(\dot m \propto n\)), and speed it up about twice as much (\(\Delta v \propto n\)). So</p>
+      <div class="eq">\[ T \propto n^2, \qquad P = T\cdot(\text{air speed at disk}) \propto n^3 \qquad \text{(scalar proportionalities)} \]</div>
+      <p>Engineers write these as \(T = C_T\,\rho\,n^2 D_p^4\) and \(P = C_P\,\rho\,n^3 D_p^5\), with \(C_T, C_P\) dimensionless numbers from a test.</p>
+      <div class="units">\(\tfrac{\text{kg}}{\text{m}^3}\cdot\tfrac{1}{\text{s}^2}\cdot\text{m}^4 = \tfrac{\text{kg}\cdot\text{m}}{\text{s}^2} = \text{N}\) ✓ and \(\tfrac{\text{kg}}{\text{m}^3}\cdot\tfrac{1}{\text{s}^3}\cdot\text{m}^5 = \tfrac{\text{kg}\cdot\text{m}^2}{\text{s}^3} = \tfrac{\text{N}\cdot\text{m}}{\text{s}} = \text{W}\) ✓</div>
+      <p class="vars">Simplification in the lab: we pretend rpm is proportional to throttle. Real ESC and motor behavior is not that tidy, and battery voltage changes rpm too (KV × U). The qualitative message survives.</p>
+    </div>
+    <div>
+      <div class="ctrl" id="thrctl"></div>
+      <div class="readout" id="throut"></div>
+      <svg class="chart" id="thrchart" aria-label="Thrust and power fractions vs throttle fraction"></svg>
+      <div class="legend"><span>solid: thrust fraction \((n/n_{\text{max}})^2\)</span><span>dashed: power fraction \((n/n_{\text{max}})^3\)</span><span>dotted: if thrust were linear</span></div>
+    </div>
+  </div>
+  <div class="predict">
+    <h4>Prediction 4 · Flight 1's 60% throttle</h4>
+    <p>Flight 1 was flown at 60% throttle. In this idealized static model, about what fraction of full static thrust is that?</p>
+    <div class="opts">
+      <label><input type="radio" name="d8p4" value="a"> about 60%</label>
+      <label><input type="radio" name="d8p4" value="b"> about 36%</label>
+      <label><input type="radio" name="d8p4" value="c"> about 22%</label>
+    </div>
+    <button type="button" class="ghost" data-reveal="d8r4">Check</button>
+    <div class="reveal" id="d8r4">About 36% (\(0.6^2 = 0.36\)), and about 22% of full power (\(0.6^3 = 0.216\)). Set the slider to 60 to check. Careful: this is an idealized bench model. It ignores forward speed, the real throttle curve of the ESC, battery sag and the actual motor and prop (which are unknown). It shows that throttle percent can mislead you about thrust. It does <b>not</b> explain Flight 1: we have no measurements, and the cause of that flight is not established.</div>
+  </div>
+</section>
+
+<!-- ===================== 12b. DRIVE CHOICE ===================== -->
+<section class="step" id="drivechoice" data-title="Motor, prop, ESC choices">
+  <h2>13 · Choosing the motor, propeller and ESC</h2>
+  <p class="focus">Focus: the trade-offs between KV and prop size, prop diameter and pitch, and ESC ratings and firmware.</p>
+  <div class="card" style="margin-bottom:14px">
+    <p><b>What they do on your UAV.</b> The motor turns the propeller; the propeller makes the thrust; the ESC sets the motor's power from the FC's throttle command. <b>Flightory recommends</b> the T-Motor F90 1300KV, a 7×4 / 7×5 / 7×6 propeller and a BLHeli_S ESC of 30–40 A (page) or 40 A (manual), on 4S <span class="mfr">manufacturer</span>. <b>Unknown:</b> the motor, propeller and ESC actually on your Lark. Prop labels read diameter × pitch in inches: 7×5 is 7 in across and would screw forward 5 in per turn in a perfect "nut".</p>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <h3>KV vs prop size</h3>
+      <div class="scroll"><table>
+        <tr><th></th><th>Low KV + big prop</th><th>High KV + small prop</th></tr>
+        <tr><td>Example</td><td>Flightory Moose: 2812 910KV, 9–10 in <span class="mfr">manufacturer</span></td><td>Lark: 1300KV, 7 in (higher KV, smaller prop than the Moose)</td></tr>
+        <tr><td>Pros</td><td>more torque per amp, moves more air gently, efficient</td><td>light, compact, fast prop speed, good top speed</td></tr>
+        <tr><td>Cons</td><td>heavier motor, needs clearance, slower response</td><td>less efficient static thrust, more current for the same thrust</td></tr>
+      </table></div>
+      <p class="vars">Rule: the motor's speed (≈ KV × U) must match a prop it can turn without overheating. A big prop on a high-KV motor draws too much current.</p>
+    </div>
+    <div class="card">
+      <h3>Prop diameter and pitch</h3>
+      <div class="scroll"><table>
+        <tr><th>Change</th><th>Pros</th><th>Cons</th></tr>
+        <tr><td>More diameter</td><td>more air, smaller \(\Delta v\): higher efficiency, more static thrust</td><td>more torque and current; clearance from the boom and ground; weight</td></tr>
+        <tr><td>More pitch</td><td>higher pitch speed, better at high airspeed</td><td>more load at low speed (launch, climb); blades can stall at launch</td></tr>
+      </table></div>
+      <p style="margin-top:6px"><b>Number check</b> at 9000 rpm (150 rev/s) <span class="assume">assumption</span>: pitch speed = pitch × rev/s. 7×4: \(0.102 \times 150 = 15\) m/s. 7×5: 19 m/s. 7×6: 23 m/s <span class="ver">derived</span>. A 7×4 at that rpm would barely push at 15 m/s cruise, so it must spin faster. A 7×6 is the "fast cruise" choice.</p>
+    </div>
+  </div>
+  <div class="card" style="margin-top:14px">
+      <h3>ESC rating and firmware</h3>
+      <p><b>Current rating.</b> Choose an ESC rated above the highest current your motor and prop actually draw at full throttle, with margin (20–30% is a common rule of thumb <span class="assume">assumption</span>). T-Motor's store lists the F90 1300KV at 45.1 A peak for 60 s <span class="unk">verify</span>, a test at the motor's limit; Flightory recommends 30–40 A for the Lark's 7-inch props <span class="mfr">manufacturer</span>. Your FC's current sensor can log the real number during a normal, supervised flight. <b>Pros of a bigger ESC:</b> cooler, more margin. <b>Cons:</b> heavier, bigger, more expensive.</p>
+      <div class="scroll"><table>
+        <tr><th>Firmware</th><th>What it is</th></tr>
+        <tr><td>BLHeli_S</td><td>open-source firmware on 8-bit ESCs; what Flightory recommends</td></tr>
+        <tr><td>Bluejay</td><td>open-source successor to BLHeli_S (from revision 16.7), same chips; adds bidirectional DShot with rpm telemetry <span class="mfr">project page</span></td></tr>
+        <tr><td>BLHeli_32</td><td>closed-source firmware for 32-bit ESCs; its company stopped operating in June 2024 (reported), so no further updates</td></tr>
+        <tr><td>AM32</td><td>open-source (GPL-3.0) firmware for 32-bit ARM ESCs; DShot, bidirectional DShot, telemetry <span class="mfr">project page</span></td></tr>
+      </table></div>
+      <p class="vars">DShot is a digital throttle signal (numbers instead of pulse lengths). Both Bluejay and AM32 say they target multirotors; a plane only needs a reliable ESC and a correct throttle range.</p>
+    </div>
+  <div class="photos" style="margin-top:14px">
+    <figure class="photo"><img src="img/photos/d08_propellers_three_sizes.jpg" alt="Three black two-blade propellers of decreasing length lying on a wooden table." loading="lazy">
+      <figcaption><b>Propellers</b> labeled diameter × <b>propeller pitch</b> in inches: 12×4.5, 10×4.5 and 8×4.5. Same pitch, different diameter: the big one moves more air but needs more torque. <span class="credit">Photo: "12x4.5 10x4.5 8x4.5 Propellers" by Jromanch0088, CC BY-SA 3.0, via Wikimedia Commons (resized).</span></figcaption></figure>
+    <figure class="photo"><img src="img/photos/d08_brushless_motor_with_prop.jpg" alt="A small motor with a long black two-blade propeller attached and three red bullet connectors on its wires." loading="lazy">
+      <figcaption>A <b>brushless DC motor</b> with its <b>propeller</b> fitted. The three connectors go to the ESC; swapping any two reverses the spin. <span class="credit">Photo: "A10 13L Hacker Brushless Motor with Propellor" by Dcaldero8983, CC BY-SA 3.0, via Wikimedia Commons (resized).</span></figcaption></figure>
+  </div>
+</section>
+
+<!-- ===================== 13. THE MODEL ===================== -->
+<section class="step" id="model" data-title="The model">
+  <h2>14 · The whole power model on one screen</h2>
+  <p class="focus">Focus: the chain of equations from airspeed to battery current, and every quantity in it.</p>
+  <ol class="steps">
+    <li><span class="where">Day 4</span> Power into the air: \(P_{\text{air}} = D\,V\) with \(D = qSC_D\), \(C_D = C_{D0} + kC_L^2\), \(C_L = mg/(qS)\), \(q = \tfrac12\rho V^2\), \(k = 1/(\pi e AR)\). Scalar equations (magnitudes).</li>
+    <li><span class="where">Efficiency chain</span> Battery power: \(P_{\text{bat}} = \dfrac{P_{\text{air}}}{\eta_d\,\eta_p} + P_{\text{av}}\), with \(\eta_d = \eta_{\text{ESC}}\eta_{\text{mot}} = 0.80\), \(\eta_p = 0.65\), and \(P_{\text{av}} = 5\) W the avionics load (FC, receiver, GPS, servos, video).</li>
+    <li><span class="where">Power + sag</span> Current with sag: \(P_{\text{bat}} = U I_{\text{bat}}\) and \(U = U_{\text{oc}} - I_{\text{bat}}R_{\text{int}}\) give \(R_{\text{int}}I_{\text{bat}}^2 - U_{\text{oc}}I_{\text{bat}} + P_{\text{bat}} = 0\), so \(I_{\text{bat}} = \dfrac{U_{\text{oc}} - \sqrt{U_{\text{oc}}^2 - 4R_{\text{int}}P_{\text{bat}}}}{2R_{\text{int}}}\) (the smaller root).</li>
+    <li><span class="where">Calc BC</span> Energy and charge over time: \(E(t) = \int_0^t P_{\text{bat}}\,dt'\), \(Q(t) = \int_0^t I_{\text{bat}}\,dt'\), \(\text{SoC} = 1 - Q/Q_{\text{full}}\).</li>
+  </ol>
+  <div class="units">Step 3: \(\Omega\cdot\text{A}^2 = \text{W}\), \(\text{V}\cdot\text{A} = \text{W}\), and W: all three terms are watts. Step 4: \(\text{W}\cdot\text{s} = \text{J}\), \(\text{A}\cdot\text{s} = \text{C}\).</div>
+  <h3>Quantities table</h3>
+  <div class="scroll"><table class="qty">
+    <tr><th>Symbol</th><th>Quantity</th><th>Scalar or vector</th><th>SI unit</th><th>Value used</th><th>Where it comes from</th></tr>
+    <tr><td>\(Q\)</td><td>Charge (capacity when full: \(Q_{\text{full}}\))</td><td>scalar</td><td>C (1 Ah = 3600 C)</td><td>2.3 Ah or 21 Ah</td><td>Tattu page; Flightory page <span class="mfr">manufacturer</span></td></tr>
+    <tr><td>\(I_{\text{bat}}\)</td><td>Battery current</td><td>scalar (signed)</td><td>A = C/s</td><td>computed; Flightory says 4 A</td><td><span class="ver">derived</span> / <span class="mfr">manufacturer</span></td></tr>
+    <tr><td>\(U\), \(V_{\text{bat}}\)</td><td>Voltage (pack, under load)</td><td>scalar</td><td>V = J/C</td><td>14.8 V nominal LiPo 4S; 14.4 V Li-ion 4S</td><td>3.7 V or 3.6 V per cell × 4 <span class="ver">constant</span></td></tr>
+    <tr><td>\(U_{\text{oc}}\)</td><td>Open-circuit (resting) voltage</td><td>scalar</td><td>V</td><td>table vs SoC</td><td>typical curve shape <span class="assume">assumption</span></td></tr>
+    <tr><td>\(R_{\text{int}}\)</td><td>Pack internal resistance</td><td>scalar</td><td>Ω = V/A</td><td>40 mΩ LiPo, 28 mΩ Li-ion</td><td><span class="assume">assumption</span> (P42A cell: 16 mΩ <span class="mfr">datasheet</span>)</td></tr>
+    <tr><td>SoC</td><td>State of charge</td><td>scalar</td><td>(none, 0–1)</td><td>starts at 1</td><td>definition</td></tr>
+    <tr><td>\(P\)</td><td>Power</td><td>scalar</td><td>W = J/s</td><td>computed</td><td><span class="ver">derived</span></td></tr>
+    <tr><td>\(E\)</td><td>Energy</td><td>scalar</td><td>J (1 Wh = 3600 J)</td><td>34 Wh LiPo; about 300 Wh Li-ion</td><td><span class="ver">derived</span> from capacity × nominal voltage</td></tr>
+    <tr><td>\(\eta_d\), \(\eta_p\)</td><td>Drive (ESC × motor) and propeller efficiency</td><td>scalar</td><td>(none)</td><td id="qEta">0.80, 0.65</td><td>lark-data.js <code>eta_drive</code>, <code>eta_prop</code> <span class="assume">assumption</span></td></tr>
+    <tr><td>\(P_{\text{av}}\)</td><td>Avionics + video power (FC, receiver, GPS, servos, VTX and camera)</td><td>scalar</td><td>W</td><td id="qPav">5 W</td><td>lark-data.js <code>P_av</code> <span class="assume">assumption</span>; measure it</td></tr>
+    <tr><td>\(\tau\)</td><td>Motor torque</td><td>scalar (axis component)</td><td>N·m</td><td>0.0073 N·m per A</td><td><span class="ver">derived</span> from KV</td></tr>
+    <tr><td>\(\omega_m\)</td><td>Motor angular speed</td><td>scalar</td><td>rad/s</td><td>no-load ≈ KV × U</td><td><span class="ver">derived</span></td></tr>
+    <tr><td>\(K_V\)</td><td>Motor velocity constant (KV)</td><td>scalar</td><td>rpm/V (136 rad/s per V)</td><td>1300</td><td>Flightory recommendation <span class="mfr">manufacturer</span></td></tr>
+    <tr><td>\(\vec T\), \(T\)</td><td>Thrust and its magnitude</td><td>vector / magnitude</td><td>N</td><td>1.53 N at cruise</td><td><span class="ver">derived</span> (\(T = D\))</td></tr>
+    <tr><td>\(\vec p\)</td><td>Momentum</td><td>vector</td><td>kg·m/s</td><td>—</td><td>definition</td></tr>
+    <tr><td>\(\dot m\)</td><td>Mass flow rate through the prop</td><td>scalar</td><td>kg/s</td><td>0.50 kg/s</td><td><span class="ver">derived</span></td></tr>
+    <tr><td>\(\Delta v\)</td><td>Speed-up of the air</td><td>scalar (component)</td><td>m/s</td><td>3.0 m/s</td><td><span class="ver">derived</span></td></tr>
+    <tr><td>\(A\), \(D_p\)</td><td>Prop disk area, diameter</td><td>scalar</td><td>m², m</td><td>0.0249 m², 0.178 m</td><td>7 in recommended <span class="mfr">manufacturer</span></td></tr>
+    <tr><td>\(V\)</td><td>Airspeed (\(|\vec V_a|\))</td><td>magnitude</td><td>m/s</td><td id="qV">15</td><td><span class="assume">assumption</span></td></tr>
+    <tr><td>\(m\)</td><td>Mass (all-up weight, AUW)</td><td>scalar</td><td>kg</td><td>1.5 (LiPo), 2.1 (Li-ion)</td><td><span class="assume">assumption</span></td></tr>
+    <tr><td>\(\rho, S, C_{D0}, e, AR, g\)</td><td>Day 4 values</td><td>scalars</td><td>kg/m³, m², —, —, —, m/s²</td><td id="qD4"></td><td>lark-data.js</td></tr>
+    <tr><td>\(v_e\), \(m_0/m_f\)</td><td>Rocket exhaust speed, mass ratio (rocket screen)</td><td>scalar</td><td>m/s, (none)</td><td>4433 m/s, 4</td><td>RS-25 <span class="mfr">manufacturer</span>; ratio <span class="assume">assumption</span></td></tr>
+  </table></div>
+</section>
+
+<!-- ===================== 14. WORKED EXAMPLE ===================== -->
+<section class="step" id="worked" data-title="Worked example">
+  <h2>15 · Is "4 A for over 4 hours" believable?</h2>
+  <p class="focus">Focus: one full calculation with Lark numbers, then an honest verdict on Flightory's claim.</p>
+  <div class="grid2">
+    <div class="card">
+      <h3>A. Light LiPo Lark (m = 1.5 kg, V = 15 m/s)</h3>
+      <ol class="steps">
+        <li>\(q = \tfrac12(1.225)(15^2) = 137.8\) Pa</li>
+        <li>\(C_L = \dfrac{1.5 \times 9.81}{137.8 \times 0.24} = 0.445\)</li>
+        <li>\(k = \dfrac{1}{\pi(0.8)(6.93)} = 0.0574\); \(C_D = 0.035 + 0.0574(0.445^2) = 0.0464\)</li>
+        <li>\(D = 137.8 \times 0.24 \times 0.0464 = 1.53\) N; \(P_{\text{air}} = 1.53 \times 15 = 23.0\) W</li>
+        <li>\(P_{\text{bat}} = \dfrac{23.0}{0.80 \times 0.65} + 5 = 44.2 + 5 = 49.2\) W</li>
+        <li>\(I_{\text{bat}} \approx 49.2/14.8 = 3.3\) A (about 1.4C for a 2.3 Ah pack)</li>
+        <li>Time to 20% reserve: \(0.8 \times 34.0\ \text{Wh}/49.2\ \text{W} = 0.55\) h ≈ 33 min</li>
+      </ol>
+      <div class="units">step 4: N·m/s = W · step 5: W/(no unit) + W · step 6: W/V = A · step 7: Wh/W = h.</div>
+    </div>
+    <div class="card">
+      <h3>B. Flightory's endurance build (Li-ion 4S6P, 21 Ah)</h3>
+      <ol class="steps">
+        <li>Charge check: \(4\ \text{A} \times 4\ \text{h} = 16\ \text{Ah}\), 76% of 21 Ah.</li>
+        <li>Pack energy: \(21\ \text{Ah} \times 14.4\ \text{V} \approx 302\) Wh (24 cells × 12.4 Wh ≈ 300 Wh, M35A-class <span class="mfr">datasheet</span>).</li>
+        <li>Which pack: Flightory's claim doesn't name one, but 16 Ah only fits in its largest listed pack, so we assume the 4S6P 21 Ah Li-ion <span class="assume">assumption</span>.</li>
+        <li>Mass: the cells alone are about 1.15 kg, about 1.2 kg with wiring. The plane without battery is <span class="unk">unknown</span>. Try two values: 0.9 kg (a light build; Flightory's lowest AUW is 1.1 kg) and 1.23 kg (the course's 1.5 kg placeholder minus a 0.27 kg LiPo) <span class="assume">assumption</span>. AUW ≈ 2.1 kg or 2.4 kg.</li>
+        <li>Same steps as A. At 2.1 kg: \(C_L = 0.623\), \(C_D = 0.0573\), \(D = 1.89\) N, \(P_{\text{air}} = 28.4\) W, \(P_{\text{bat}} = 28.4/0.52 + 5 = 59.6\) W, \(I_{\text{bat}} \approx 59.6/14.4 = 4.1\) A.</li>
+        <li>At 2.4 kg: \(P_{\text{air}} \approx 31.8\) W, \(P_{\text{bat}} \approx 66\) W, \(I_{\text{bat}} \approx 4.6\) A.</li>
+        <li>4 hours needs \(59.6 \times 4 = 239\) Wh (79% of 302 Wh) or \(66 \times 4 = 265\) Wh (88%).</li>
+      </ol>
+    </div>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <h3>Verdict, with honest caveats</h3>
+    <p>With our assumed drag and efficiencies, the model gives 4.1–4.6 A, about 4–15% above Flightory's 4 A, and the 4-hour energy fits in the pack only if the build is light. The light build's 4 hours fits inside the pack with a 20% reserve (79%); the heavier one (88%) would dip into the reserve. So the claim is <b>consistent with the physics for a light, clean build</b>, and sits at the optimistic end of our model. It is not <b>proven</b> by this check, and it isn't disproven either:</p>
+    <ul>
+      <li>Our \(C_{D0}\), \(e\), efficiencies and avionics power are assumptions. A 10% lower drag or a better propeller would close the gap.</li>
+      <li>"Over 4 hours" means flying the pack down to about 10–20%, in calm air, mostly straight and level. Climbs, wind, turns and cold weather all cost extra.</li>
+      <li>Flying slower, near the minimum-power speed (Day 4), would stretch the time; the mission lab near the end lets you find it.</li>
+      <li>Your own Lark's motor, propeller, battery and mass are <span class="unk">unknown</span>. Weigh it, and log current in flight: the power distribution board (PDB) of your SpeedyBee F405 WING APP set has a current sensor, and the on-screen display can show it once the sensor scale is set in INAV, the flight-control firmware on your board (a setup step on the bench with the props off; the manual gives the scale value).</li>
+    </ul>
+    <p><b>Sanity check.</b> 4 A × 14.4 V ≈ 58 W. A bright desk lamp uses about that. Keeping a 2 kg plane in the air for the power of a lamp is reasonable for a wing with lift-to-drag ratio \(L/D = C_L/C_D \approx 0.623/0.0573 \approx 11\) (Day 4).</p>
+  </div>
+</section>
+
+<!-- ===================== 15. CALC BC + ENERGY LAB ===================== -->
+<section class="step" id="calc" data-title="Calc BC: E = ∫P dt lab">
+  <h2>16 · Energy is the area under the power curve</h2>
+  <p class="focus">Focus: \(E = \int P\,dt\), done by hand on a climb, then as a Riemann sum you can drag.</p>
+  <aside class="link">
+    <p>Power is the rate of energy use, \(P = dE/dt\). By the Fundamental Theorem of Calculus, the energy used between \(t = 0\) and \(t_{\text{end}}\) is</p>
+    <div class="eq">\[ E = \int_0^{t_{\text{end}}} P(t)\,dt \qquad \text{(scalar equation)} \]</div>
+    <div class="units">\(\text{W}\cdot\text{s} = \tfrac{\text{J}}{\text{s}}\cdot\text{s} = \text{J}\). The area under a power-vs-time graph is an energy.</div>
+    <p>A computer can't do the integral symbolically for a messy flight, so it adds thin rectangles: the <b>left Riemann sum</b> \(E \approx \sum_k P(t_k)\,\Delta t\). That's exactly the Euler update from Day 3, with energy as the state: \(E_{k+1} = E_k + P(t_k)\,\Delta t\).</p>
+  </aside>
+  <div class="grid2">
+    <div class="card">
+      <h3>On paper: a climb that eases off</h3>
+      <p>After launch, suppose battery power falls linearly from 200 W to 80 W over 60 s as the Lark settles into its climb <span class="assume">assumption</span>: \(P(t) = 200 - 2t\) W for \(0 \le t \le 60\) s.</p>
+      <p><b>Exact:</b> \(E = \int_0^{60}(200 - 2t)\,dt = \big[200t - t^2\big]_0^{60} = 12{,}000 - 3600 = 8400\) J = 2.33 Wh.</p>
+      <p><b>Left sum, \(\Delta t = 20\) s:</b> \(P(0) + P(20) + P(40) = 200 + 160 + 120 = 480\); \(480 \times 20 = 9600\) J. Too big by 1200 J (14%).</p>
+      <p><b>Why too big?</b> \(P\) is decreasing, so each rectangle's height is taken at its highest point. For a decreasing function the left sum overestimates. Halving \(\Delta t\) to 10 s gives 9000 J: the error halves, like Euler's method on Day 3.</p>
+    </div>
+    <div class="card">
+      <h4 style="margin-top:0">Same idea, different ways to write it: energy from power</h4>
+      <div class="scroll"><table>
+        <tr><th>Form</th><th>Where you'll meet it</th></tr>
+        <tr><td>\(E = \int_0^{t_{\text{end}}} P(t)\,dt\)</td><td>calculus and physics (this course)</td></tr>
+        <tr><td>\(E \approx \sum_{k} P(t_k)\,\Delta t\)</td><td>Calc BC Riemann sums; what a computer does</td></tr>
+        <tr><td>\(E_{k+1} = E_k + P_k\,\Delta t\)</td><td>Euler step (Day 3)</td></tr>
+        <tr><td><code>e = e + p * dt</code></td><td>Python, in <code>day08_energy.py</code></td></tr>
+        <tr><td>\(E = \bar P\,t\)</td><td>quick estimates: "50 W for 0.5 h = 25 Wh"</td></tr>
+      </table></div>
+    </div>
+  </div>
+  <h3 style="margin-top:18px">Lab: drag the power profile of a 15-minute flight</h3>
+  <div class="lab">
+    <div>
+      <div class="ctrl" id="profctl"></div>
+      <div class="readout" id="profout"></div>
+    </div>
+    <div>
+      <svg class="prof" id="profsvg" aria-label="Power profile of a 15 minute flight with draggable phase levels and Riemann-sum rectangles"></svg>
+      <p class="vars" style="margin:6px 0 10px">Drag the round handles up or down (or use the sliders). The shaded rectangles are the left Riemann sum with your \(\Delta t\). The curve has 4-second ramps between phases.</p>
+      <svg class="chart" id="cumchart" aria-label="Accumulated energy versus time"></svg>
+    </div>
+  </div>
+  <div class="grid2">
+    <div class="predict">
+      <h4>Prediction 5 · what costs the most?</h4>
+      <p>With the default profile (launch 300 W for 8 s, climb 150 W for 52 s, cruise 49 W, turns 60 W), which phase uses the most energy in total?</p>
+      <div class="opts">
+        <label><input type="radio" name="d8p5" value="a"> launch</label>
+        <label><input type="radio" name="d8p5" value="b"> climb</label>
+        <label><input type="radio" name="d8p5" value="c"> cruise</label>
+      </div>
+      <button type="button" class="ghost" data-reveal="d8r5">Check</button>
+      <div class="reveal" id="d8r5">Cruise, by far. Launch: 300 W × 8 s ≈ 2400 J. Climb: 150 × 52 ≈ 7800 J. Cruise: about 49 W × 660 s ≈ 32,000 J. High power for a short time is a small area. Long, modest power is a big area. To save energy on a survey, make the cruise cheaper (speed, mass, propeller) before worrying about the launch.</div>
+    </div>
+    <div class="predict">
+      <h4>Prediction 6 · the step size</h4>
+      <p>Set \(\Delta t\) to 1 s, then to 60 s. Most of this flight is flat cruise. Will the Riemann-sum error stay under 5% at 60 s?</p>
+      <div class="opts">
+        <label><input type="radio" name="d8p6" value="a"> yes, under 5%</label>
+        <label><input type="radio" name="d8p6" value="b"> no, much more</label>
+      </div>
+      <button type="button" class="ghost" data-reveal="d8r6">Check</button>
+      <div class="reveal" id="d8r6">Much more: about 0.3% at 1 s, but about 22% at 60 s. Flat cruise is counted exactly by rectangles of any width, so the whole error comes from the few places where power changes fast. The first rectangle samples the 300 W launch at \(t = 0\) and keeps that height for the whole \(\Delta t\), even though the launch lasts only 8 s. Try 59 s and 60 s: the error jumps around, depending on where the samples land. That's why simulators use small steps, at least near rapid changes (and why the Python file uses 1 s).</div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================== 17. SIMULATOR ===================== -->
+<section class="step" id="sim" data-title="Simulator step 7">
+  <h2>17 · Simulator step 7: a battery that drains as you fly</h2>
+  <p class="focus">Focus: add a battery state (E, Q, SoC) to the time loop, then run and fill the gaps in <code>day08_energy.py</code>.</p>
+  <div class="grid2">
+    <div class="card">
+      <h3>The algorithm in words</h3>
+      <p>Until now the simulator's state was the plane's position, velocity, angle and rate (Days 3–7). Today we add the battery. <b>Reused:</b> Day 4's cruise power \(P = DV\) (provided as <code>cruise_power_aero</code>) and Day 3's step-by-step loop. To keep the new piece clear, the file doesn't fly the full Day 5–7 model; a simple power profile (launch, climb, cruise with turns, descent) stands in for the flight. At each time step:</p>
+      <ol>
+        <li>Ask the flight what power it needs right now, \(P(t)\).</li>
+        <li>Look up the resting voltage at the current SoC, \(U_{\text{oc}}\).</li>
+        <li>Solve for the current that delivers \(P\) despite the sag.</li>
+        <li>Add the thin rectangles: \(E \mathrel{+}= P\,\Delta t\), \(Q \mathrel{+}= I\,\Delta t\).</li>
+        <li>Update SoC \(= 1 - Q/Q_{\text{full}}\). Stop if the voltage under load drops below the cutoff.</li>
+      </ol>
+      <h4>Pseudocode</h4>
+<pre class="code">t, E, Q, SoC = 0, 0, 0, 1
+while t &lt; t_end:
+    P    = profile(t)
+    U_oc = n_s * ocv_cell(SoC)
+    I    = current_from_power(P, U_oc, R)
+    U    = U_oc - I*R
+    if U &lt; cutoff: stop
+    E = E + P*dt;  Q = Q + I*dt
+    SoC = 1 - Q/Q_full;  t = t + dt</pre>
+    </div>
+    <div class="card">
+      <h3>The new code (from the solution file, gaps shown)</h3>
+<pre class="code">def battery_power(p_aero, eta_total=ETA_TOTAL,
+                  p_avionics=P_AVIONICS):
+    # gap 1: propulsion / chain efficiency + avionics
+    ...
+
+def current_from_power(p, u_oc, r):
+    disc = u_oc*u_oc - 4.0*r*p
+    if disc &lt; 0: raise ValueError("too much power")
+    # gap 2: smaller root of R I^2 - U_oc I + P = 0
+    ...
+
+# inside simulate_battery(), each step:
+    p    = profile(t)
+    u_oc = n_s * ocv_cell(soc, pack["ocv"])
+    i    = current_from_power(p, u_oc, r)
+    u    = u_oc - i*r
+    # gap 3: e = e + ...      (J)
+    # gap 4: q = q + ...      (C)
+    #        soc = 1 - ...</pre>
+      <p class="vars"><b>Line by line.</b> <code>ocv_cell</code> reads the resting voltage from an 11-point table by straight-line interpolation (provided). The quadratic comes from \(P = UI\) with \(U = U_{\text{oc}} - IR\); we take the minus root, because the plus root is a nonsense state where most of the power heats the battery. <code>check()</code> tests each piece against a hand calculation: 50 W for 600 s must give exactly 30,000 J, and a ramp must match its exact integral.</p>
+    </div>
+  </div>
+  <div style="margin-top:14px">
+    <div class="card">
+      <h3>The same idea for charge</h3>
+      <p>Current is \(dQ/dt\), so the charge taken out is \(Q = \int I_{\text{bat}}\,dt\), and</p>
+      <div class="eq">\[ \text{SoC}(t) = 1 - \frac{1}{Q_{\text{full}}}\int_0^t I_{\text{bat}}(t')\,dt' \]</div>
+      <p><b>Number check.</b> The worked example's 3.3 A for 30 min removes \(3.3 \times 0.5 = 1.65\) Ah from a 2.3 Ah pack: SoC = \(1 - 1.65/2.3 = 0.28\). By the Fundamental Theorem of Calculus, \(d(\text{SoC})/dt = -I_{\text{bat}}/Q_{\text{full}}\): SoC is a differential equation, and the battery is one more state in your simulator, next to position and velocity.</p>
+      <p class="vars">Battery "fuel gauges" in flight controllers do exactly this sum: they add up measured current × time ("mAh used").</p>
+    </div>
+  </div>
+  <div class="soft" style="margin:12px 0"><b>How to do this lab:</b> (1) Press <b>Run</b> once. Lines saying TODO or "not written yet" are expected. (2) Fill in each <code># YOUR CODE</code> line in the editor, using the hint just above it. (3) Press <b>Run</b> again. (4) Look for <b>PASS</b> on every check line. A FAIL line names the piece to fix: reread its hint and run again.</div>
+  <div class="pylab" data-file="day08_energy.py"></div>
+  <p class="vars">File: <code>exercises/day08_energy.py</code> (run with <span class="kbd">python3 day08_energy.py</span> or the Run button above). When every check passes it plots SoC and pack voltage for the two packs. Expected with the solution: the LiPo reaches 20% SoC after about 32 minutes (a bit under the worked example's 33, because of the launch, climb and turns, and voltage sag); the 2.1 kg Li-ion build after about 248 minutes, a little over 4 hours. The answer is in <code>exercises/solutions/day08_energy_solution.py</code>, look only after trying.</p>
+</section>
+
+<!-- ===================== 18. BIGGER MACHINES + ROCKET PREVIEW ===================== -->
+<section class="step" id="bigger" data-title="Bigger machines · rockets">
+  <h2>18 · Same physics, bigger machines: turbofans, electric airplanes, rockets</h2>
+  <p class="focus">Focus: \(T = \dot m\,\Delta v\) and \(E = \int P\,dt\) at full scale, then back to your Lark.</p>
+  <div class="grid3">
+    <div class="card">
+      <h3>Turbofans: lots of air, gently</h3>
+      <p>A jet engine makes thrust as \(T = \dot m\,\Delta v\), with the same ideal efficiency \(2/(1 + v_{\text{out}}/v_{\text{in}})\).</p>
+      <p><b>Illustration</b> <span class="assume">assumption</span>, cruising at 230 m/s: exhaust at 600 m/s gives \(2/(1 + 600/230) = 0.55\); a big fan stream at 330 m/s gives \(2/(1 + 330/230) = 0.82\).</p>
+      <p class="vars">That's why airliner engines have huge fans with most air bypassing the hot core. The LEAP-1A, built by CFM International (the joint company of GE Aerospace in the U.S. and Safran in France) for the Airbus A320neo family, has a bypass ratio of about 10 to 11 to 1 (engine-maker figures): roughly ten times more air goes around the core than through it.</p>
+    </div>
+    <div class="card">
+      <h3>Electric airplanes: a heavy "tank"</h3>
+      <figure class="photo"><img src="img/photos/d08_electric_aircraft_pipistrel_velis.jpg" alt="A white two-seat high-wing airplane with VELIS ELECTRO on the wing, flying over green hills." loading="lazy">
+        <figcaption>The Pipistrel Velis Electro: a battery, motor controller and electric motor, like your drone, scaled up. <span class="credit">Photo: "Pipistrel Velis Electro 9992" by Airjuice Photography, CC BY-SA 4.0, via Wikimedia Commons (resized).</span></figcaption></figure>
+      <p>In June 2020 the European Union Aviation Safety Agency (EASA) gave it the first type certificate for a fully electric airplane, a two-seat trainer <span class="mfr">EASA</span>. (EASA is Europe's regulator, shown here only as a comparison; in the U.S. the Federal Aviation Administration (FAA) certifies aircraft.) At about 130–260 Wh/kg for lithium batteries, energy is scarce, and short training loops near an airport fit that budget.</p>
+    </div>
+    <div class="card">
+      <h3>Rockets (short preview)</h3>
+      <figure class="photo"><img src="img/photos/d08_rs25_hot_fire_test.jpg" alt="A rocket engine nozzle firing downward in a test stand, with a bright exhaust plume and steam." loading="lazy">
+        <figcaption>An RS-25 engine on a NASA test stand. It produces <b>thrust</b> by throwing its own propellant backward, no air needed. <span class="credit">Photo: "RS-25 Engine Hot Fire Test" by NASA &amp; Aerojet Rocketdyne, Public domain, via Wikimedia Commons (resized).</span></figcaption></figure>
+      <p>Momentum balance \(m\,dv = -v_e\,dm\), separated and integrated (a Calc BC move), gives the <b>Tsiolkovsky rocket equation</b>:</p>
+      <div class="eq">\[ \Delta v = v_e \ln\frac{m_0}{m_f} \qquad \text{(scalar equation)} \]</div>
+      <p class="vars"><b>Specific impulse</b> \(I_{\text{sp}}\) is how rocket people rate an engine's fuel economy: thrust divided by the weight of propellant burned per second, which comes out in seconds. Multiply by standard gravity \(g_0 = 9.80665\) m/s² and you get the exhaust speed, \(v_e = I_{\text{sp}}\,g_0\). Higher \(I_{\text{sp}}\) = faster exhaust = more \(\Delta v\) from the same propellant.</p>
+      <p class="vars">RS-25: specific impulse 452 s in vacuum (L3Harris <span class="mfr">manufacturer</span>), so \(v_e = 452 \times 9.80665 = 4433\) m/s. With 3/4 of the mass as propellant (\(m_0/m_f = 4\), <span class="assume">assumption</span>): \(\Delta v = 4433 \ln 4 \approx 6100\) m/s, short of the ≈ 7700 m/s orbital speed. That's why rockets drop stages. Preview only, not quizzed.</p>
+    </div>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <h3>Same idea, two companies: lithium-ion batteries in airliners</h3>
+    <p>The Boeing 787 was the first big airliner to use lithium-ion main and auxiliary power unit (APU) batteries. In January 2013 one caught fire on a parked Japan Airlines 787 in Boston; the National Transportation Safety Board (NTSB) investigated, and the FAA grounded the U.S. 787 fleet until Boeing added cell insulation, a sealed steel case and a vent line to the outside <span class="unk">verify</span>. Weeks later Airbus (Toulouse, France) said the new A350 would enter service with older nickel-cadmium main batteries instead of the lithium-ion ones it had planned <span class="unk">verify</span>.</p>
+    <p class="vars">The physics is today's: one cell that overheats (\(I^2R\), screen 4) can heat its neighbors, which is why your LiPo rules on screen 7 matter. Lithium-ion wins on energy per kilogram; each company traded that against how hard it is to contain a failure.</p>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <h3>Real aviation &amp; rockets, and your mission</h3>
+    <p>NASA's X-57 Maxwell was the agency's first all-electric experimental airplane, built to test battery-powered cruise; it was ground-tested, but the project ended in 2023 before it flew. If you build rockets, motors are labeled by total impulse (the letter) and average thrust in newtons (the number); fly them under the National Association of Rocketry (NAR) or Tripoli Rocketry Association safety code, with an adult. For the mission: a battery Lark makes no exhaust over the creek it surveys; its real footprint is the electricity that charged it.</p>
+  </div>
+  <div class="card soft" style="margin-top:14px">
+    <p><b>For your UAV this means:</b> your 7-inch prop at cruise speeds the air up only about 3 m/s, so its ideal efficiency is high (0.91); a bigger, slower prop would be even more efficient, at the cost of weight and clearance. And unlike a rocket or a fuel airplane, the Lark's battery weighs the same full or empty, so its flight time is simply usable energy ÷ power.</p>
+  </div>
+</section>
+
+<!-- ===================== 20. MISSION ===================== -->
+<section class="step" id="mission" data-title="Your mission">
+  <h2>19 · Your mission: an energy budget for a creek survey</h2>
+  <p class="focus">Focus: will one battery cover a trash survey along a waterway, with reserve? Change one slider at a time.</p>
+  <div class="lab">
+    <div>
+      <div class="ctrl" id="misctl"></div>
+    </div>
+    <div>
+      <div class="readout" id="misout"></div>
+      <div id="miswarn"></div>
+      <svg class="chart" id="mischart" aria-label="Battery power versus airspeed, with the chosen speed marked"></svg>
+      <p class="vars" style="margin-top:6px">Curve: battery power vs airspeed for this mass and these efficiencies (Day 4 drag model), starting at the stall speed \(V_s = \sqrt{2mg/(\rho S C_{L,\text{max}})}\) with \(C_{L,\text{max}} = 1.1\) <span class="assume">assumption</span>. The dot is the lowest power at least 20% above stall.</p>
+    </div>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <h4>How the survey numbers are computed</h4>
+      <p>Lawnmower pattern: survey path length ≈ area ÷ swath (the width of ground each pass images). Day 10 derives the swath from the camera; here it's an <span class="assume">assumption</span>. Add a fixed overhead: launch and climb (about 3 Wh, from the energy lab) plus 3 minutes of transit and turns at cruise power.</p>
+      <p class="vars"><b>Presets:</b> "Light LiPo Lark" is today's 2.3 Ah, 34 Wh pack. "Days 9 and 13 pack" is the 4S 5 Ah LiPo (74 Wh) those lessons assume; they keep the 1.5 kg placeholder mass, though a real 74 Wh LiPo (about 0.6 kg at 126 Wh/kg) would make the plane nearer 1.8 kg (screen 8) <span class="assume">assumption</span>.</p>
+      <p class="vars">Example: a 500 m × 200 m stretch of creek = 0.1 km² = 100,000 m². With a 40 m swath, path ≈ 2500 m. At 15 m/s that's 167 s, under 3 minutes. The survey itself is cheap; most of a pack is margin.</p>
+    </div>
+    <div class="predict">
+      <h4>Prediction 7 · the endurance speed</h4>
+      <p>For the light LiPo Lark, which airspeed gives the longest flight time: below 15 m/s, exactly 15 m/s, or above?</p>
+      <div class="opts">
+        <label><input type="radio" name="d8p7" value="a"> below 15 m/s</label>
+        <label><input type="radio" name="d8p7" value="b"> 15 m/s</label>
+        <label><input type="radio" name="d8p7" value="c"> above 15 m/s</label>
+      </div>
+      <button type="button" class="ghost" data-reveal="d8r7">Check</button>
+      <div class="reveal" id="d8r7">Below 15 m/s. In this model the battery power keeps falling as you slow down, almost to the stall: the drag polar's own minimum-power point would need \(C_L = \sqrt{3C_{D0}/k} \approx 1.35\), more than the wing's \(C_{L,\text{max}} \approx 1.1\). So the practical endurance speed is set by a safety margin above stall. With 1.2 × the stall speed (9.5 m/s at 1.5 kg), that's about 11.5 m/s, and battery power drops from about 49 W to about 34 W in this model, and the cruise time grows from about 33 to about 48 minutes. (Flightory's "optimal" 50–60 km/h is 13.9–16.7 m/s, faster than this; their number may favor handling and wind margin. That's a guess, not something they state.) Is it worth it? Slow flight near stall leaves little margin in gusts, and real propeller efficiency changes with speed. For a survey, the energy per meter of path, \(P/V\), matters more; in this model it is lowest near 12 m/s, and slower ground speed also means less motion blur in photos (Day 10). The best speed depends on what you optimize.</div>
+    </div>
+  </div>
+  <p class="vars">Honesty label: every number here is a model with assumed drag, efficiencies and avionics power. Your plane's real power use is <span class="unk">unknown</span> until you log current in flight.</p>
+</section>
+
+<!-- ===================== KEY TERMS ===================== -->
+<section class="step" id="keyterms" data-title="Key terms">
+  <h2>20 · Key terms</h2>
+  <p class="focus">Focus: learn the official name of each part and idea from today, and recognize it in the photo.</p>
+  <div class="keyterms" data-terms="voltage,current,power,energy,capacity,cell,series-parallel,lipo,liion,c-rating,internal-resistance,soc,balance-lead,bldc,kv,back-emf,esc,bec,pdb,current-sensor,propeller,prop-pitch,thrust,mass-flow,efficiency,propulsive-efficiency,riemann-sum,specific-impulse"></div>
+</section>
+
+<!-- ===================== QUIZ ===================== -->
+<section class="step" id="quiz" data-title="Check your understanding">
+  <h2>21 · Check your understanding</h2>
+  <p class="focus">Focus: ten quick questions on today's ideas. Each one explains itself after you answer.</p>
+  <div class="grid2">
+  <div class="checkq" data-answer="c"><p class="qq">1 · A battery label says 2300 mAh. What kind of quantity is that?</p>
+    <div class="opts"><label><input type="radio" name="d8q1" value="a"> <span>an energy</span></label><label><input type="radio" name="d8q1" value="b"> <span>a power</span></label><label><input type="radio" name="d8q1" value="c"> <span>a charge</span></label><label><input type="radio" name="d8q1" value="d"> <span>a voltage</span></label></div>
+    <div class="why">mAh is current × time, and current is charge per second, so mAh is a charge (2300 mAh = 8280 C). To get energy you multiply by the voltage: Ah × V = Wh.</div></div>
+  <div class="checkq" data-answer="b"><p class="qq">2 · Which of these is a vector?</p>
+    <div class="opts"><label><input type="radio" name="d8q2" value="a"> <span>battery current</span></label><label><input type="radio" name="d8q2" value="b"> <span>thrust</span></label><label><input type="radio" name="d8q2" value="c"> <span>voltage</span></label><label><input type="radio" name="d8q2" value="d"> <span>energy</span></label></div>
+    <div class="why">Thrust has a size and a direction (forward along the prop axis), so it's a vector \(\vec T\). Current, voltage and energy are scalars: a number (sometimes with a sign) and no direction.</div></div>
+  <div class="checkq" data-answer="d"><p class="qq">3 · Which part is this?</p>
+    <figure class="photo" style="max-width:340px"><img src="img/photos/d08_esc_brushless.jpg" alt="A small circuit board with thick power wires on one end and three wires on the other, plus a thin signal lead." loading="lazy"><figcaption><span class="credit">Photo: "ESC 35A" by Avsar Aras, CC BY-SA 3.0, via Wikimedia Commons (resized).</span></figcaption></figure>
+    <div class="opts"><label><input type="radio" name="d8q3" value="a"> <span>the flight controller (FC)</span></label><label><input type="radio" name="d8q3" value="b"> <span>the power distribution board (PDB)</span></label><label><input type="radio" name="d8q3" value="c"> <span>the brushless DC motor</span></label><label><input type="radio" name="d8q3" value="d"> <span>the electronic speed controller (ESC)</span></label></div>
+    <div class="why">It's an ESC: thick battery wires in, three motor wires out, and a thin throttle-signal lead from the flight controller. The FC is the board with the sensors and processor.</div></div>
+  <div class="checkq" data-answer="a"><p class="qq">4 · Using \(P = UI\): a pack at 15 V delivers 4 A. What power is that?</p>
+    <div class="opts"><label><input type="radio" name="d8q4" value="a"> <span>60 W</span></label><label><input type="radio" name="d8q4" value="b"> <span>19 W</span></label><label><input type="radio" name="d8q4" value="c"> <span>3.75 W</span></label><label><input type="radio" name="d8q4" value="d"> <span>11 W</span></label></div>
+    <div class="why">Multiply: 15 V × 4 A = 60 W. Volts are joules per coulomb and amps are coulombs per second, so their product is joules per second, a watt.</div></div>
+  <div class="checkq" data-answer="c"><p class="qq">5 · For the same power, why does a 6S pack make less wire heat than a 3S pack?</p>
+    <div class="opts"><label><input type="radio" name="d8q5" value="a"> <span>6S packs have thicker wires</span></label><label><input type="radio" name="d8q5" value="b"> <span>6S packs are always lighter</span></label><label><input type="radio" name="d8q5" value="c"> <span>higher voltage means less current, and heat grows with current squared</span></label><label><input type="radio" name="d8q5" value="d"> <span>higher voltage means more current</span></label></div>
+    <div class="why">\(I = P/U\), so doubling the voltage halves the current, and \(I^2R\) heat falls to a quarter. The cost: you need a motor and ESC suited to the higher voltage.</div></div>
+  <div class="checkq" data-answer="b"><p class="qq">6 · Flightory's 4-hour build uses Li-ion cells instead of a LiPo. What is the main reason?</p>
+    <div class="opts"><label><input type="radio" name="d8q6" value="a"> <span>Li-ion gives much bigger currents</span></label><label><input type="radio" name="d8q6" value="b"> <span>Li-ion stores more energy per kilogram</span></label><label><input type="radio" name="d8q6" value="c"> <span>Li-ion has no voltage sag</span></label><label><input type="radio" name="d8q6" value="d"> <span>Li-ion packs can't catch fire</span></label></div>
+    <div class="why">Li-ion cells store roughly twice the energy per kilogram, which is what endurance needs. LiPo wins on current. Both chemistries need careful charging.</div></div>
+  <div class="checkq" data-answer="d"><p class="qq">7 · The propeller must put 26 W into the air. The whole chain efficiency is \(\eta_d\eta_p = 0.80 \times 0.65 = 0.52\). About how much battery power does propulsion need?</p>
+    <div class="opts"><label><input type="radio" name="d8q7" value="a"> <span>13.5 W</span></label><label><input type="radio" name="d8q7" value="b"> <span>26 W</span></label><label><input type="radio" name="d8q7" value="c"> <span>39 W</span></label><label><input type="radio" name="d8q7" value="d"> <span>50 W</span></label></div>
+    <div class="why">Battery power = 26 W ÷ 0.52 = 50 W. Dividing by an efficiency always makes the input bigger than the output, because each link loses some energy as heat. Multiplying (answer a) gets it backwards.</div></div>
+  <div class="checkq" data-answer="a"><p class="qq">8 · A flight draws a constant 50 W for 600 s. Using \(E = \int P\,dt\) (the area under the power curve), how much energy is that?</p>
+    <div class="opts"><label><input type="radio" name="d8q8" value="a"> <span>30,000 J</span></label><label><input type="radio" name="d8q8" value="b"> <span>650 J</span></label><label><input type="radio" name="d8q8" value="c"> <span>12 J</span></label><label><input type="radio" name="d8q8" value="d"> <span>3000 J</span></label></div>
+    <div class="why">For a constant power the area is a rectangle: 50 W × 600 s = 30,000 J (about 8.3 Wh). That's the same check the Python file runs.</div></div>
+  <div class="checkq" data-answer="c"><p class="qq">9 · In the idealized bench model, thrust grows like rpm squared. If rpm is proportional to throttle, about what fraction of full static thrust is 50% throttle?</p>
+    <div class="opts"><label><input type="radio" name="d8q9" value="a"> <span>50%</span></label><label><input type="radio" name="d8q9" value="b"> <span>12.5%</span></label><label><input type="radio" name="d8q9" value="c"> <span>25%</span></label><label><input type="radio" name="d8q9" value="d"> <span>100%</span></label></div>
+    <div class="why">\(0.5^2 = 0.25\), so about 25%. Throttle percent is not thrust percent. (Power grows like rpm cubed, so it's about 12.5% of full power, which is answer b's number.)</div></div>
+  <div class="checkq" data-answer="b"><p class="qq">10 · In the energy lab's 15-minute Lark flight, which part used the most energy?</p>
+    <div class="opts"><label><input type="radio" name="d8q10" value="a"> <span>the 8-second launch at 300 W</span></label><label><input type="radio" name="d8q10" value="b"> <span>the long cruise at about 49 W</span></label><label><input type="radio" name="d8q10" value="c"> <span>the turns</span></label><label><input type="radio" name="d8q10" value="d"> <span>the descent</span></label></div>
+    <div class="why">Energy is power × time. The launch is a tall but very thin rectangle; the cruise is low but very long, so its area is by far the biggest. To fly longer, make cruise cheaper.</div></div>
+  </div>
+  <p><span class="quizscore"></span></p>
+  <button type="button" class="ghost" data-quiz-reset>Try the quiz again</button>
+</section>
+
+<!-- ===================== 21. EXERCISE ===================== -->
+<section class="step" id="exercise" data-title="Exercise">
+  <h2>22 · Exercise</h2>
+  <p class="focus">Focus: answer in your own words and show your work; then copy everything for Claude.</p>
+  <div class="q"><label for="q1">1 · Explain. In your own words, what's the difference between voltage and current? Use the water analogy, then name one place where the analogy breaks.</label><textarea id="q1"></textarea></div>
+  <div class="q"><label for="q2">2 · Units. Show that 1 Wh = 3600 J, and that torque × angular speed (N·m × rad/s) is a watt. Why is the radian allowed to "disappear"?</label><textarea id="q2"></textarea></div>
+  <div class="q"><label for="q3">3 · Calculation. A 4S 1800 mAh LiPo (nominal 3.7 V per cell). (a) Energy in Wh and in J. (b) At 3.5 A cruise, what C-rate is that? (c) Time to 20% reserve at 3.5 A. <span class="hint">Show each unit step.</span></label><textarea id="q3"></textarea></div>
+  <div class="q"><label for="q4">4 · Calculus. During a climb, battery power rises as \(P(t) = 80 + t\) W for 0 ≤ t ≤ 40 s. (a) Find the exact energy with an integral. (b) Find the left Riemann sum with Δt = 10 s. (c) Does it over- or underestimate, and why?</label><textarea id="q4"></textarea></div>
+  <div class="q"><label for="q5">5 · Vector or scalar. Which of these are vectors: thrust, momentum, current, voltage, mass flow rate, torque on the shaft? Why is \(T = \dot m\,\Delta v\) written as a scalar equation even though momentum is a vector?</label><textarea id="q5"></textarea></div>
+  <div class="q"><label for="q6">6 · Code. In <code>simulate_battery()</code>, why do we solve a quadratic for the current instead of using \(I = P/14.8\)? What would the energy result be if you doubled <code>dt</code> for a constant-power flight, and why?</label><textarea id="q6"></textarea></div>
+  <div class="q"><label for="q7">7 · Your flights. Your 2025 flights lasted about 5 minutes each. Using the worked example's model (about 49 W at cruise), roughly what fraction of a 34 Wh pack would 5 minutes of cruise use? Then: list two things you'd need to measure to know your real power use. (Don't claim anything about why Flights 1 or 2 went the way they did; the cause isn't established.)</label><textarea id="q7"></textarea></div>
+  <div class="q"><label for="q8">8 · Mission. Use the mission lab. Pick a survey area and swath, and find a setup that covers it with at least 20% reserve. Write your settings, the survey time and the energy left. Which single slider changed the answer the most?</label><textarea id="q8"></textarea></div>
+  <div class="q"><label for="q9">9 · Reflection. What did you expect about flight time before today? What surprised you? What's still unclear? What would you ask next?</label><textarea id="q9"></textarea></div>
+  <button type="button" data-copy="answers">Copy all my answers</button>
+</section>
+
+<!-- ===================== 22. WRAP ===================== -->
+<section class="step" id="wrap" data-title="Wrap-up">
+  <h2>23 · Wrap-up</h2>
+  <p class="focus">Focus: check what you can now do, and what is still assumed.</p>
+  <svg class="fig" viewBox="0 0 720 230" role="img" aria-label="Visual summary of Day 8: battery energy in watt-hours flows through the ESC and motor (eta d 0.80) and the propeller (eta p 0.65) into the air as P equals D V; avionics take 5 W; flight time equals usable energy divided by power, and energy is the integral of power.">
+    <defs><marker id="d8a9" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="fa"/></marker></defs>
+    <g class="fs sa" stroke-width="1.5">
+      <rect x="10" y="30" width="150" height="80" rx="8"/><rect x="200" y="30" width="150" height="80" rx="8"/><rect x="390" y="30" width="150" height="80" rx="8"/><rect x="580" y="30" width="130" height="80" rx="8"/>
+    </g>
+    <text x="85" y="56" text-anchor="middle" class="big">Battery</text><text x="85" y="76" text-anchor="middle" class="small">E = Ah × V (Wh)</text><text x="85" y="94" text-anchor="middle" class="small">sag: U = U_oc − I R</text>
+    <text x="275" y="56" text-anchor="middle" class="big">ESC + motor</text><text x="275" y="76" text-anchor="middle" class="small">η_d = 0.80</text><text x="275" y="94" text-anchor="middle" class="small">P = τ ω_m, rpm ≈ KV × U</text>
+    <text x="465" y="56" text-anchor="middle" class="big">Propeller</text><text x="465" y="76" text-anchor="middle" class="small">η_p = 0.65</text><text x="465" y="94" text-anchor="middle" class="small">T = ṁ Δv, T ∝ rpm²</text>
+    <text x="645" y="56" text-anchor="middle" class="big">Air</text><text x="645" y="76" text-anchor="middle" class="small">P_air = D V</text><text x="645" y="94" text-anchor="middle" class="small">(Day 4)</text>
+    <line x1="162" y1="70" x2="196" y2="70" class="sa" stroke-width="2.5" marker-end="url(#d8a9)"/><line x1="352" y1="70" x2="386" y2="70" class="sa" stroke-width="2.5" marker-end="url(#d8a9)"/><line x1="542" y1="70" x2="576" y2="70" class="sa" stroke-width="2.5" marker-end="url(#d8a9)"/>
+    <line x1="85" y1="112" x2="85" y2="140" class="sm" stroke-width="2" stroke-dasharray="4 3"/>
+    <text x="85" y="156" text-anchor="middle" class="small">avionics P_av = 5 W</text>
+    <rect x="200" y="140" width="510" height="76" rx="8" class="fc sl" stroke-width="1.5"/>
+    <text x="455" y="164" text-anchor="middle">P_bat = P_air / (η_d η_p) + P_av ≈ 49 W at cruise</text>
+    <text x="455" y="186" text-anchor="middle">E = ∫ P dt ≈ Σ P Δt (Riemann sum = Euler step)</text>
+    <text x="455" y="207" text-anchor="middle" class="small">flight time ≈ usable energy ÷ power: 0.8 × 34 Wh ÷ 49 W ≈ 33 min</text>
+  </svg>
+  <div class="grid2">
+    <div class="card">
+      <h3>You should now be able to…</h3>
+      <ul>
+        <li>Define charge, current, voltage, resistance and power, and derive \(P = UI\) and \(P = I^2R\) with units.</li>
+        <li>Convert a battery label (4S, 2300 mAh) into Ah, C, Wh and J, and explain why nominal voltage is an approximation of an integral.</li>
+        <li>Explain voltage sag, C-rate and state of charge, and compare LiPo and Li-ion with sourced numbers.</li>
+        <li>Derive \(P = \tau\omega_m\), read a KV rating, and say what an ESC does.</li>
+        <li>Derive \(T = \dot m\,\Delta v\) and the ideal propulsive efficiency, and explain why thrust ∝ rpm².</li>
+        <li>Compute a Lark power budget and the energy of a flight as a Riemann sum, and judge a manufacturer's endurance claim.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>What we assumed / what is still unknown</h3>
+      <ul>
+        <li>Your motor, ESC, propeller, battery and all-up weight: <span class="unk">unknown</span>.</li>
+        <li>Drive efficiency \(\eta_d = 0.80\) (ESC × motor), propeller \(\eta_p = 0.65\), avionics power 5 W (shared course values): <span class="assume">assumption</span>.</li>
+        <li>Resting-voltage curves and pack resistances: typical shapes, <span class="assume">assumption</span>.</li>
+        <li>Drag model from Day 4 (\(C_{D0}\), \(e\)): <span class="assume">assumption</span>.</li>
+        <li>rpm ∝ throttle in the thrust lab: a simplification.</li>
+        <li>The Boeing 787 and Airbus A350 battery details on the bigger-machines screen: <span class="unk">verify</span>.</li>
+      </ul>
+      <h3>Next lesson</h3>
+      <p><a href="Day09_Hover_vs_Cruise_VTOL.html">Day 9</a>: hovering vs cruising. Next time you'll use today's \(T = \dot m\,\Delta v\) and battery energy budget to answer: how much more power does hovering cost than flying on a wing, and when is a VTOL worth it? You'll also derive the half-speed-up we borrowed today.</p>
+    </div>
+  </div>
+  <div class="card" style="margin-top:14px"><h3>Explore further</h3><ul>
+    <li><a href="https://www.grc.nasa.gov/www/k-12/airplane/propth.html" target="_blank" rel="noopener">NASA Glenn: Propeller Thrust</a>: the same \(T = \dot m\,\Delta v\) idea for a propeller, with diagrams.</li>
+    <li><a href="https://www.grc.nasa.gov/www/k-12/airplane/turbfan.html" target="_blank" rel="noopener">NASA Glenn: Turbofan Thrust</a>: why big fans and high bypass ratios save fuel on airliners.</li>
+    <li><a href="https://www.grc.nasa.gov/www/k-12/airplane/specimp.html" target="_blank" rel="noopener">NASA Glenn: Specific Impulse</a>: what the rocket engine's "452 s" means, step by step.</li>
+    <li><a href="https://www.nasa.gov/aeronautics/x-57-maxwell/" target="_blank" rel="noopener">NASA X-57 Maxwell</a>: NASA's all-electric experimental airplane, the full-size cousin of your battery-motor-prop chain.</li>
+    <li><a href="https://flightory.com/product/lark/" target="_blank" rel="noopener">Flightory Lark product page</a>: read the endurance claim yourself and compare it with screen 15.</li>
+  </ul></div>
+  <div class="soft" style="margin-top:14px"><b>To finish today:</b> go back to the Exercise screen, press <b>Copy all my answers</b>, paste the text to Claude, then open <a href="Day09_Hover_vs_Cruise_VTOL.html">Day 9: Hovering vs cruising</a>.</div>
+</section>
+
+</main>
+<footer id="lessonfoot" class="wrap"><p>Sources: Flightory Lark product page (<a href="https://flightory.com/product/lark/" target="_blank" rel="noopener">flightory.com/product/lark/</a>, endurance claim, motor, prop, ESC, battery, AUW); Molicel INR-21700-P42A and INR-18650-M35A product data sheets (capacity, voltage, mass, energy density, DC resistance, charge method); Tattu 2300 mAh 4S 75C product page (genstattu.com); SpeedyBee F405 WING APP manual (BEC ratings); EASA press release of June 10, 2020 (Velis Electro type certificate); L3Harris RS-25 engine page (specific impulse 452 s vacuum). Lesson written by Claude (AI) for Justin; numbers tagged by source.</p></footer>
+<script src="lark-data.js"></script>
+<script src="course.js"></script>
+<script src="acronyms.js"></script>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/contrib/auto-render.min.js"></script>
+<script src="lab.js"></script>
+<script>
+{
+  /* Day 8 lesson code. Written by Claude (AI). */
+  const $ = id => document.getElementById(id);
+  const L = k => LARK.v(k);
+  const NS = "http://www.w3.org/2000/svg";
+  const mk = (tag, attrs, parent) => Lab.svg(tag, attrs, parent);
+
+  /* ---------- shared model (Day 4 drag + Day 8 chain) ---------- */
+  const RHO = L("rho0"), S = L("S"), CD0 = L("CD0"), E_OSW = L("e"), AR = L("AR"), G = L("g");
+  // Shared course values (lark-data.js): drive = ESC x motor, propeller, avionics power.
+  const ETA_D = L("eta_drive"), ETA_P = L("eta_prop"), P_AV = L("P_av");
+  const ETA = { esc: 0.95, mot: ETA_D / 0.95, prop: ETA_P };   // split of eta_d only for the picture (assumption)
+  const ETA_T = ETA_D * ETA_P;                                  // 0.52
+  function pAir(m, V) {
+    const q = 0.5 * RHO * V * V, CL = m * G / (q * S), k = 1 / (Math.PI * E_OSW * AR);
+    const CD = CD0 + k * CL * CL; return q * S * CD * V;
+  }
+  $("qD4").textContent = `${RHO} kg/m³, ${S} m², ${CD0}, ${E_OSW}, ${AR}, ${G} m/s²`;
+  $("etaD").innerHTML = `<b>${Lab.fmt(ETA_D, 2)}</b>`; $("etaP").textContent = Lab.fmt(ETA_P, 2); $("etaT").innerHTML = `<b>${Lab.fmt(ETA_T, 2)}</b>`;
+  $("qEta").textContent = `${Lab.fmt(ETA_D, 2)}, ${Lab.fmt(ETA_P, 2)}`; $("qPav").textContent = `${P_AV} W`;
+
+  /* ---------- hero: where the battery power goes ---------- */
+  function drawHero() {
+    const el = $("heroSvg"); el.innerHTML = "";
+    const pa = pAir(L("m"), L("V")), pProp = pa / ETA_T, pBat = pProp + P_AV;
+    const pEscOut = pProp * ETA.esc, pMotOut = pEscOut * ETA.mot;
+    const stages = [
+      { w: pBat, label: "battery" }, { w: pProp, label: "to ESC" }, { w: pEscOut, label: "to motor" },
+      { w: pMotOut, label: "shaft" }, { w: pa, label: "into air" }];
+    const losses = ["avionics", "ESC heat", "motor heat", "prop losses"];
+    const k = 3.0, top = 40, xs = [10, 125, 240, 355, 470, 590];
+    const acc = "var(--acc)";
+    stages.forEach((s, i) => {
+      const h = s.w * k;
+      const x1 = xs[i], x2 = i === 4 ? 560 : xs[i + 1];
+      mk("rect", { x: x1, y: top, width: x2 - x1 + 0.5, height: h, style: `fill:${acc}` }, el);
+      if (i === 4) mk("path", { d: `M560,${top} L590,${top + h / 2} L560,${top + h} Z`, style: `fill:${acc}` }, el);
+      const t = mk("text", { x: x1 + 8, y: top + 18, class: "oa" }, el); t.textContent = `${Lab.fmt(s.w, 1)} W`;
+      const t2 = mk("text", { x: x1 + 8, y: top - 8 }, el); t2.textContent = s.label;
+    });
+    for (let i = 0; i < 4; i++) {
+      const hi = stages[i].w * k, hn = stages[i + 1].w * k, w = hi - hn, xb = xs[i + 1];
+      const yA = top + hn, yB = top + hi, R = w + 18;
+      mk("path", { d: `M${xb},${yA} Q${xb + R},${yA} ${xb + R},${yA + R} L${xb + R},272 L${xb + 18},272 L${xb + 18},${yB + 18} Q${xb + 18},${yB} ${xb},${yB} Z`, style: "fill:var(--mut);opacity:.45" }, el);
+      const t = mk("text", { x: xb + 18 + w / 2, y: 288, "text-anchor": "middle" }, el); t.textContent = losses[i];
+      const t2 = mk("text", { x: xb + 18 + w / 2, y: 303, "text-anchor": "middle" }, el); t2.textContent = `${Lab.fmt(stages[i].w - stages[i + 1].w, 1)} W`;
+    }
+  }
+  drawHero(); Lab.onTheme(drawHero);
+  $("heroCap").textContent = `Where about ${Lab.fmt(pAir(L("m"), L("V")) / ETA_T + P_AV, 0)} W of battery power goes at cruise (model numbers, tagged later in the lesson).`;
+
+  /* ---------- screen 9: 3S vs 4S vs 6S bars, capacity vs weight chart ---------- */
+  const R_PACK = 0.040;   // ohm, pack + wires (assumption)
+  const sctl = Lab.sliders($("sctl"), [
+    { id: "P", label: "Power drawn \\(P\\)", min: 20, max: 500, step: 10, value: 400, unit: "W", tag: "assume", note: "cruise ≈ 50 W, hard climb ≈ 400 W" }
+  ], drawBars, [{ label: "Cruise 50 W", values: { P: 50 } }, { label: "Climb 400 W", values: { P: 400 } }]);
+  function drawBars(v) {
+    const el = $("sbars"); el.innerHTML = "";
+    const packs = [["3S", 11.1], ["4S", 14.8], ["6S", 22.2]];
+    const Imax = 500 / 11.1, Hmax = Imax * Imax * R_PACK;
+    const t = (x, y, txt, cls, anchor) => { const e = mk("text", { x, y, "text-anchor": anchor || "start", class: cls || "" }, el); e.textContent = txt; return e; };
+    t(0, 16, "Battery current I = P/U", "big"); t(0, 130, "Heat in pack + wires, I²R", "big");
+    packs.forEach(([n, U], i) => {
+      const I = v.P / U, H = I * I * R_PACK, y1 = 28 + i * 30, y2 = 142 + i * 30;
+      t(0, y1 + 15, `${n} · ${U} V`);
+      mk("rect", { x: 95, y: y1, width: Math.max(2, 190 * I / Imax), height: 20, rx: 3, class: i === 1 ? "fa" : "fm", opacity: i === 1 ? 1 : 0.6 }, el);
+      t(100 + Math.max(2, 190 * I / Imax), y1 + 15, `${Lab.fmt(I, 1)} A`);
+      t(0, y2 + 15, n);
+      mk("rect", { x: 95, y: y2, width: Math.max(2, 190 * H / Hmax), height: 20, rx: 3, class: i === 1 ? "fa" : "fm", opacity: i === 1 ? 1 : 0.6 }, el);
+      t(100 + Math.max(2, 190 * H / Hmax), y2 + 15, `${Lab.fmt(H, H < 10 ? 1 : 0)} W`);
+    });
+    t(170, 246, "4S (accent) is what Flightory recommends", "small", "middle");
+  }
+  Lab.onTheme(() => drawBars(sctl.vals));
+  (function drawCap() {
+    const M0 = 1.23, res = 0.8;
+    const curve = (whPerKg) => { const pts = []; for (let e = 10; e <= 420; e += 5) { const m = M0 + e / whPerKg; pts.push([e, 60 * res * e / (pAir(m, L("V")) / ETA_T + P_AV)]); } return pts; };
+    const lipo = curve(126), liion = curve(12.5 / 0.048 / 1.05);
+    const draw = () => Lab.plot($("capchart"), { xLabel: "pack energy (Wh)", yLabel: "cruise time to 20% (min)", xMin: 0, xMax: 420, yMin: 0,
+      series: [{ pts: lipo, label: "LiPo (126 Wh/kg)" }, { pts: liion, dash: true, label: "Li-ion cells + 5%" }, { pts: [[0, 0], [420, 60 * res * 420 / (pAir(M0, L("V")) / ETA_T + P_AV)]], color: "mut", width: 1, label: "if mass didn't grow" }],
+      points: [{ x: 34, y: 60 * res * 34 / (pAir(1.5, L("V")) / ETA_T + P_AV), label: "2300 mAh LiPo" }, { x: 300, y: 60 * res * 300 / (pAir(M0 + 300 / (12.5 / 0.048 / 1.05), L("V")) / ETA_T + P_AV), label: "4S6P" }] });
+    draw(); Lab.onTheme(draw);
+  })();
+
+  /* ---------- battery packs (assumed OCV curves; see the Python file) ---------- */
+  const OCV = {
+    lipo: [3.30, 3.60, 3.70, 3.75, 3.79, 3.83, 3.87, 3.92, 3.98, 4.06, 4.20],
+    liion: [3.00, 3.35, 3.48, 3.56, 3.62, 3.68, 3.75, 3.84, 3.93, 4.04, 4.18]
+  };
+  const PACK = {
+    lipo: { name: "LiPo 4S 2.3 Ah", ns: 4, ah: 2.3, R: 0.040, ocv: OCV.lipo, umin: 3.3, imax: 2.3 * 75, imaxNote: "75C label" },
+    liion: { name: "Li-ion 4S6P 21 Ah", ns: 4, ah: 21, R: 0.028, ocv: OCV.liion, umin: 3.0, imax: 60, imaxNote: "6 × 10 A cell limit (M35A-class)" }
+  };
+  function ocvCell(soc, tab) {
+    soc = Math.min(1, Math.max(0, soc)); const x = soc * (tab.length - 1); const i = Math.min(Math.floor(x), tab.length - 2);
+    return tab[i] + (x - i) * (tab[i + 1] - tab[i]);
+  }
+
+  /* ---------- screen 7: voltage sag lab ---------- */
+  let packKey = "lipo";
+  const sag = Lab.sliders($("sagctl"), [
+    { id: "I", label: "Battery current \\(I_{bat}\\)", min: 0, max: 80, step: 1, value: 10, unit: "A", note: "cruise ≈ 3–5 A, full-throttle climb ≈ 30–40 A (assumption)" },
+    { id: "soc", label: "State of charge (SoC)", min: 0, max: 100, step: 1, value: 50, unit: "%" }
+  ], drawSag, [{ label: "Cruise", values: { I: 4, soc: 70 } }, { label: "Hard climb", values: { I: 40, soc: 70 } }, { label: "Climb on a tired pack", values: { I: 40, soc: 15 } }]);
+  document.querySelectorAll("#packsel button").forEach(b => b.addEventListener("click", () => {
+    packKey = b.dataset.pack;
+    document.querySelectorAll("#packsel button").forEach(x => x.setAttribute("aria-pressed", x === b));
+    drawSag(sag.vals);
+  }));
+  function drawSag(v) {
+    const p = PACK[packKey], soc = v.soc / 100, Uoc = p.ns * ocvCell(soc, p.ocv);
+    const U = Uoc - v.I * p.R, heat = v.I * v.I * p.R, Pout = U * v.I, crate = v.I / p.ah;
+    $("sagout").innerHTML = `<div><b>${Lab.fmt(Uoc, 2)} V</b><span>resting \\(U_{oc}\\)</span></div><div><b>${Lab.fmt(U, 2)} V</b><span>under load \\(U\\)</span></div><div><b>${Lab.fmt(Pout, 0)} W</b><span>delivered \\(UI\\)</span></div><div><b>${Lab.fmt(heat, 1)} W</b><span>heat inside \\(I^2R_{int}\\)</span></div><div><b>${Lab.fmt(crate, 1)}C</b><span>C-rate \\(I/\\text{capacity}\\)</span></div>`;
+    Lab.math($("sagout"));
+    const warn = [];
+    if (U < p.ns * p.umin) warn.push(`Voltage under load is below ${Lab.fmt(p.ns * p.umin, 1)} V (${p.umin} V per cell): land now, or ease the throttle.`);
+    if (v.I > p.imax) warn.push(`Above this pack's limit (${p.imaxNote}).`);
+    $("sagwarn").innerHTML = warn.map(w => `<div class="warnline">${w}</div>`).join("");
+    const pts = []; for (let i = 0; i <= 80; i += 2) pts.push([i, Uoc - i * p.R]);
+    Lab.plot($("sagchart"), { xLabel: "current I_bat (A)", yLabel: "pack voltage U (V)", xMin: 0, xMax: 80, yMin: 10, yMax: 17.5,
+      series: [{ pts, label: "U = U_oc − I R" }], hlines: [{ y: p.ns * p.umin, label: "low-voltage cutoff" }],
+      points: [{ x: v.I, y: U, label: Lab.fmt(U, 2) + " V" }], legend: true });
+  }
+
+  /* ---------- screen 12: throttle vs thrust ---------- */
+  const thr = Lab.sliders($("thrctl"), [
+    { id: "th", label: "Throttle (assumed ∝ rpm)", min: 0, max: 100, step: 1, value: 50, unit: "%" }
+  ], drawThr, [{ label: "30%", values: { th: 30 } }, { label: "60%", values: { th: 60 } }, { label: "100%", values: { th: 100 } }]);
+  function drawThr(v) {
+    const f = v.th / 100;
+    const rpm = f * L("KV") * (L("cells") * L("Vcell_lipo"));
+    $("throut").innerHTML = `<div><b>${Lab.fmt(100 * f * f, 0)}%</b><span>of full static thrust</span></div><div><b>${Lab.fmt(100 * f * f * f, 0)}%</b><span>of full static power</span></div><div><b>${Lab.fmt(rpm, 0)}</b><span>rpm if no-load (KV × 14.8 V × throttle)</span></div>`;
+    const a = [], b = [], c = []; for (let i = 0; i <= 100; i += 2) { const x = i / 100; a.push([i, 100 * x * x]); b.push([i, 100 * x * x * x]); c.push([i, i]); }
+    Lab.plot($("thrchart"), { xLabel: "throttle (%)", yLabel: "% of maximum", xMin: 0, xMax: 100, yMin: 0, yMax: 100,
+      series: [{ pts: a }, { pts: b, dash: true }, { pts: c, color: "mut", width: 1.2 }],
+      points: [{ x: v.th, y: 100 * f * f, label: `thrust ${Lab.fmt(100 * f * f, 0)}%` }] });
+  }
+
+  /* ---------- screen 16: power profile, Riemann sum ---------- */
+  const PH = [ // phases: [start, end, level key]
+    [0, 8, "launch"], [8, 60, "climb"], [60, 330, "cruise"], [330, 390, "turn"], [390, 660, "cruise"], [660, 720, "turn"], [720, 840, "cruise"], [840, 900, "descent"]];
+  const T_END = 900, RAMP = 4;
+  let profGeom = null;
+  const pCruise0 = pAir(L("m"), L("V")) / ETA_T + P_AV;
+  const prof = Lab.sliders($("profctl"), [
+    { id: "launch", label: "Launch power (0–8 s)", min: 0, max: 400, step: 5, value: 300, unit: "W", tag: "assume" },
+    { id: "climb", label: "Climb power (8–60 s)", min: 0, max: 400, step: 5, value: 150, unit: "W", tag: "assume" },
+    { id: "cruise", label: "Cruise power", min: 0, max: 400, step: 1, value: Math.round(pCruise0), unit: "W", note: "default = worked-example model, 1.5 kg at 15 m/s" },
+    { id: "turn", label: "Turn power (2 turns, 60 s each)", min: 0, max: 400, step: 1, value: 60, unit: "W", tag: "assume" },
+    { id: "descent", label: "Descent power (last 60 s)", min: 0, max: 400, step: 1, value: 30, unit: "W", tag: "assume" },
+    { id: "dt", label: "Riemann step \\(\\Delta t\\)", min: 1, max: 120, step: 1, value: 20, unit: "s" }
+  ], drawProf, [{ label: "Default flight", values: { launch: 300, climb: 150, cruise: Math.round(pCruise0), turn: 60, descent: 30, dt: 20 } }, { label: "Fine steps", values: { dt: 1 } }]);
+  function Pt(t, v) {
+    // piecewise-constant levels joined by linear ramps of RAMP seconds centred on each boundary
+    let i = PH.findIndex(p => t >= p[0] && t < p[1]); if (i < 0) i = PH.length - 1;
+    const lev = j => v[PH[j][2]];
+    const [a, b] = PH[i];
+    if (i > 0 && t < a + RAMP / 2) { const s = (t - (a - RAMP / 2)) / RAMP; return lev(i - 1) + s * (lev(i) - lev(i - 1)); }
+    if (i < PH.length - 1 && t > b - RAMP / 2) { const s = (t - (b - RAMP / 2)) / RAMP; return lev(i) + s * (lev(i + 1) - lev(i)); }
+    return lev(i);
+  }
+  function exactE(v) { let e = 0; const h = 0.1; for (let t = 0; t < T_END; t += h) e += 0.5 * (Pt(t, v) + Pt(t + h, v)) * h; return e; }
+  function drawProf(v) {
+    const el = $("profsvg"); const W = el.clientWidth || 600, H = el.clientHeight || 280;
+    el.setAttribute("viewBox", `0 0 ${W} ${H}`); el.innerHTML = "";
+    const m = { l: 50, r: 12, t: 16, b: 34 }, yMax = 420;
+    const X = t => m.l + (W - m.l - m.r) * t / T_END, Y = p => m.t + (H - m.t - m.b) * (1 - p / yMax);
+    profGeom = { m, H, yMax, Y };
+    const line = Lab.css("--line"), mut = Lab.css("--mut"), acc = Lab.css("--acc"), acc2 = Lab.css("--acc2"), ink = Lab.css("--ink");
+    [0, 100, 200, 300, 400].forEach(p => { mk("line", { x1: m.l, x2: W - m.r, y1: Y(p), y2: Y(p), stroke: line }, el); mk("text", { x: m.l - 6, y: Y(p) + 4, "text-anchor": "end" }, el).textContent = p; });
+    [0, 150, 300, 450, 600, 750, 900].forEach(t => mk("text", { x: X(t), y: H - m.b + 16, "text-anchor": "middle" }, el).textContent = t);
+    mk("text", { x: W - m.r, y: H - 6, "text-anchor": "end" }, el).textContent = "time t (s)";
+    mk("text", { x: m.l, y: 11 }, el).textContent = "battery power P (W)";
+    // Riemann rectangles
+    let eR = 0;
+    for (let t = 0; t < T_END - 1e-9; t += v.dt) {
+      const w = Math.min(v.dt, T_END - t), p = Pt(t, v); eR += p * w;
+      mk("rect", { x: X(t), y: Y(p), width: Math.max(0.5, X(t + w) - X(t)), height: Y(0) - Y(p), fill: acc2, stroke: acc, "stroke-opacity": 0.35 }, el);
+    }
+    // exact curve
+    let d = ""; for (let t = 0; t <= T_END; t += 1) d += (t ? "L" : "M") + X(t).toFixed(1) + "," + Y(Pt(t, v)).toFixed(1);
+    mk("path", { d, fill: "none", stroke: ink, "stroke-width": 2 }, el);
+    // handles at first occurrence of each level
+    const seen = {};
+    PH.forEach(([a, b, key]) => {
+      if (seen[key]) return; seen[key] = 1;
+      const cx = X((a + b) / 2), cy = Y(v[key]);
+      const g = mk("g", { class: "handle", "data-key": key, tabindex: 0, role: "slider", "aria-label": key + " power", "aria-valuenow": v[key] }, el);
+      mk("circle", { cx, cy, r: 16, fill: "transparent" }, g);
+      mk("circle", { cx, cy, r: 7.5, fill: acc, stroke: Lab.css("--card"), "stroke-width": 2 }, g);
+      mk("text", { x: cx, y: cy - 12, "text-anchor": "middle", style: `fill:${ink};font-weight:600` }, g).textContent = key;
+    });
+    const eX = exactE(v), err = 100 * (eR - eX) / eX;
+    $("profout").innerHTML = `<div><b>${Lab.fmt(eX / 3600, 2)} Wh</b><span>exact energy (fine integral) = ${Lab.fmt(eX / 1000, 1)} kJ</span></div><div><b>${Lab.fmt(eR / 3600, 2)} Wh</b><span>left Riemann sum, \\(\\Delta t\\) = ${v.dt} s</span></div><div><b>${(err >= 0 ? "+" : "") + Lab.fmt(err, 1)}%</b><span>Riemann error</span></div><div><b>${Lab.fmt(100 * eX / 3600 / 34.0, 0)}%</b><span>of a 34 Wh LiPo pack</span></div>`;
+    Lab.math($("profout"));
+    // cumulative energy chart
+    const cum = [], rie = []; let e = 0;
+    for (let t = 0; t <= T_END; t += 2) { cum.push([t, e / 3600]); e += 0.5 * (Pt(t, v) + Pt(t + 2, v)) * 2; }
+    let er = 0; rie.push([0, 0]); for (let t = 0; t < T_END - 1e-9; t += v.dt) { const w = Math.min(v.dt, T_END - t); er += Pt(t, v) * w; rie.push([t + w, er / 3600]); }
+    Lab.plot($("cumchart"), { xLabel: "time t (s)", yLabel: "energy used E(t) (Wh)", xMin: 0, xMax: T_END, yMin: 0,
+      series: [{ pts: cum, label: "exact ∫P dt" }, { pts: rie, dash: true, color: "ink", label: "Riemann sum" }], legend: true });
+  }
+  (function dragSetup() {
+    const el = $("profsvg"); let key = null;
+    const toP = ev => { const r = el.getBoundingClientRect(); const y = (ev.clientY - r.top) * (profGeom.H / r.height); const { m, H, yMax } = profGeom; const p = yMax * (1 - (y - m.t) / (H - m.t - m.b)); return Math.max(0, Math.min(400, Math.round(p))); };
+    el.addEventListener("pointerdown", ev => { const g = ev.target.closest(".handle"); if (!g) return; key = g.dataset.key; el.setPointerCapture(ev.pointerId); ev.preventDefault(); });
+    el.addEventListener("pointermove", ev => { if (!key) return; prof.set({ [key]: toP(ev) }); });
+    const end = () => { key = null; };
+    el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end);
+    el.addEventListener("keydown", ev => { const g = ev.target.closest && ev.target.closest(".handle"); if (!g) return; const k = g.dataset.key; const d = ev.key === "ArrowUp" ? 5 : ev.key === "ArrowDown" ? -5 : 0; if (!d) return; ev.preventDefault(); prof.set({ [k]: Math.max(0, Math.min(400, prof.vals[k] + d)) }); const ng = el.querySelector(`.handle[data-key="${k}"]`); ng && ng.focus(); });
+  })();
+  Lab.onTheme(() => drawProf(prof.vals));
+  if (typeof ResizeObserver !== "undefined") new ResizeObserver(() => drawProf(prof.vals)).observe($("profsvg"));
+
+  /* ---------- screen 20: mission power budget ---------- */
+  const mis = Lab.sliders($("misctl"), [
+    { id: "m", label: "All-up mass \\(m\\)", min: 1.1, max: 3.0, step: 0.05, value: L("m"), unit: "kg", tag: "assume", note: "Flightory's AUW range is 1.1–3.0 kg" },
+    { id: "V", label: "Airspeed \\(V\\)", min: 10, max: 22, step: 0.5, value: L("V"), unit: "m/s", tag: "assume" },
+    { id: "eta", label: "Chain efficiency \\(\\eta_d\\eta_p\\)", min: 0.3, max: 0.7, step: 0.01, value: ETA_T, unit: "", tag: "assume", note: "course values 0.80 × 0.65 = 0.52" },
+    { id: "pav", label: "Avionics power \\(P_{av}\\)", min: 2, max: 15, step: 0.5, value: P_AV, unit: "W", tag: "assume", note: "FC, receiver, GPS, servos, video transmitter (VTX) and camera" },
+    { id: "U", label: "Pack nominal voltage \\(U\\)", min: 10.8, max: 25.2, step: 0.1, value: 14.8, unit: "V", note: "14.8 V = 4S LiPo; 14.4 V = 4S Li-ion" },
+    { id: "Ewh", label: "Pack energy \\(E_{pack}\\)", min: 10, max: 320, step: 1, value: 34, unit: "Wh" },
+    { id: "area", label: "Survey area", min: 0.02, max: 1.0, step: 0.01, value: 0.1, unit: "km²" },
+    { id: "swath", label: "Swath (ground width per pass)", min: 10, max: 100, step: 5, value: 40, unit: "m", tag: "assume", note: "Day 10 computes this from the camera" },
+    { id: "res", label: "Reserve to keep", min: 0, max: 40, step: 5, value: 20, unit: "%" }
+  ], drawMis, [
+    { label: "Light LiPo Lark", values: { m: 1.5, V: 15, eta: ETA_T, pav: P_AV, U: 14.8, Ewh: 34 } },
+    { label: "Flightory claim (Li-ion 21 Ah)", values: { m: 2.1, V: 15, eta: ETA_T, pav: P_AV, U: 14.4, Ewh: 302 } },
+    { label: "Days 9 and 13 pack (LiPo 5 Ah)", values: { m: 1.5, V: 15, eta: ETA_T, pav: P_AV, U: 14.8, Ewh: 74 } }
+  ]);
+  function drawMis(v) {
+    const pa = pAir(v.m, v.V), pb = pa / v.eta + v.pav, I = pb / v.U;
+    const usable = v.Ewh * (1 - v.res / 100);
+    const tEnd = usable / pb;                         // h
+    const path = v.area * 1e6 / v.swath;              // m
+    const tSurvey = path / v.V;                       // s
+    const eSurvey = pb * (tSurvey + 180) / 3600 + 3;  // Wh: survey + 3 min transit/turns + 3 Wh launch/climb
+    const left = v.Ewh - eSurvey, leftPct = 100 * left / v.Ewh;
+    $("misout").innerHTML = `<div><b>${Lab.fmt(pa, 1)} W</b><span>into the air \\(P = DV\\)</span></div><div><b>${Lab.fmt(pb, 1)} W</b><span>from the battery</span></div><div><b>${Lab.fmt(I, 2)} A</b><span>battery current \\(P/U\\)</span></div><div><b>${Lab.fmt(tEnd * 60, 0)} min</b><span>cruise time to reserve</span></div><div><b>${Lab.fmt(path / 1000, 2)} km · ${Lab.fmt(tSurvey / 60, 1)} min</b><span>survey path and time</span></div><div><b>${Lab.fmt(eSurvey, 1)} Wh</b><span>mission energy</span></div><div><b>${Lab.fmt(leftPct, 0)}%</b><span>left at landing</span></div>`;
+    Lab.math($("misout"));
+    const Vs = Math.sqrt(2 * v.m * G / (RHO * S * L("CLmax")));   // stall speed, Day 4
+    const w = [];
+    if (leftPct < v.res) w.push(`This mission would land with ${Lab.fmt(leftPct, 0)}%, below your ${v.res}% reserve. Split it into two flights, or change the plan.`);
+    if (v.V < 1.2 * Vs) w.push(`${Lab.fmt(v.V, 1)} m/s is less than 1.2 × the stall speed (${Lab.fmt(Vs, 1)} m/s at this mass): too little margin.`);
+    $("miswarn").innerHTML = w.map(x => `<div class="warnline">${x}</div>`).join("");
+    const pts = []; for (let s = Math.ceil(Vs * 4) / 4; s <= 24; s += 0.25) pts.push([s, pAir(v.m, s) / v.eta + v.pav]);
+    let best = null; pts.forEach(p => { if (p[0] >= 1.2 * Vs && (!best || p[1] < best[1])) best = p; });
+    Lab.plot($("mischart"), { xLabel: "airspeed V (m/s)", yLabel: "battery power (W)", xMin: 8, xMax: 24, yMin: 0,
+      series: [{ pts }], vlines: [{ x: Vs, label: "stall" }, { x: v.V, label: "your V" }],
+      points: best ? [{ x: best[0], y: best[1], label: `lowest with margin, ${Lab.fmt(best[0], 1)} m/s` }] : [] });
+  }
+}
+</script>
+</body>
+</html>

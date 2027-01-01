@@ -1,0 +1,1397 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="../../images/logo.png">
+<script src="../firebase-config.js"></script>
+<script src="../cloud.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 1 · From stick to force</title>
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="lab.css">
+<style>
+/* Day 1 only: system map, side view, small figures */
+.d1-mapbar{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.d1-mapbar button{background:var(--soft);color:var(--ink);border:1px solid var(--line)}
+.d1-mapbar button.on{background:var(--acc);color:var(--onacc);border-color:var(--acc)}
+.d1-mapscroll{overflow-x:auto;border-radius:10px}
+#d1map{width:100%;min-width:720px;height:auto;display:block;background:var(--card);border:1px solid var(--line);border-radius:10px}
+#d1map .node rect{fill:var(--card);stroke:var(--ink);stroke-width:1.3}
+#d1map .node.sel rect{fill:var(--acc2);stroke:var(--acc);stroke-width:2.5}
+#d1map .node{cursor:pointer}
+#d1map .node:focus{outline:none}
+#d1map .node:focus rect{stroke:var(--acc);stroke-width:3}
+#d1map .node text{fill:var(--ink);font:600 13px Inter,sans-serif}
+#d1map .node text.sub{font:400 11px Inter,sans-serif;fill:var(--mut)}
+#d1map .node.ghost rect{stroke-dasharray:5 4;stroke:var(--mut)}
+#d1map .edge{fill:none;stroke-width:2;transition:opacity .2s}
+#d1map .edge.command{stroke:var(--acc)}
+#d1map .edge.feedback{stroke:var(--acc);stroke-dasharray:2 4}
+#d1map .edge.power{stroke:var(--ink);stroke-dasharray:9 5;stroke-width:2.4}
+#d1map .edge.video{stroke:var(--acc);stroke-dasharray:12 4 2 4}
+#d1map .elabel{font:500 10.5px Inter,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--card);stroke-width:4px;pointer-events:none}
+#d1map .region{fill:none;stroke:var(--line);stroke-width:1.5}
+#d1map .rlabel{font:600 12px Inter,sans-serif;fill:var(--mut)}
+#d1map .dim{opacity:.1}
+#d1panel h3{margin-top:0}
+#d1panel dl{margin:0;display:grid;grid-template-columns:minmax(0,9em) minmax(0,1fr);gap:6px 10px;font-size:14.5px}
+#d1panel dt{color:var(--mut);font-weight:600}
+#d1panel dd{margin:0}
+@media(max-width:600px){#d1panel dl{grid-template-columns:minmax(0,1fr)}#d1panel dd{margin-bottom:6px}}
+/* shared figure strokes (recolor automatically with the theme) */
+svg .ink{stroke:var(--ink);fill:none}
+svg .inkf{fill:var(--ink)}
+svg .acc{stroke:var(--acc);fill:none}
+svg .accf{fill:var(--acc)}
+svg .mut{stroke:var(--mut);fill:none}
+svg .mutf{fill:var(--mut)}
+svg .soft{fill:var(--acc2)}
+svg .bgf{fill:var(--card)}
+svg text.m{fill:var(--mut)}
+svg text.a{fill:var(--acc);font-weight:600}
+svg text.b{font-weight:600}
+.hero .heroviz svg text{font:12.5px Inter,sans-serif;fill:var(--ink)}
+.hero .heroviz figcaption{font-size:12.5px;color:var(--mut);padding:6px 4px 0;line-height:1.45}
+:root[data-theme=dark] .hero .heroviz figcaption{color:#a3abba}
+.d1-photo{width:100%;border-radius:10px;display:block;aspect-ratio:4/3;object-fit:cover}
+.d1-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.d1-chips span{font-family:"SF Mono",Menlo,monospace;font-size:13px;background:var(--acc2);color:var(--ink);border-radius:6px;padding:3px 8px}
+.d1-code{font-size:13px;line-height:1.5;background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:8px 0 14px;max-height:460px}
+.d1-choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,470px),1fr));gap:16px}
+.d1-choices table{font-size:14.5px}
+.d1-figscroll,.d1-planescroll{overflow-x:auto}
+@media(max-width:600px){.d1-planescroll svg{min-width:560px}}
+@media(max-width:600px){svg.fig.d1-wide{min-width:620px}}
+.d1-inv{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px}
+.d1-inv label{font-size:14.5px;font-weight:500;display:block;margin-bottom:4px}
+/* phone version of the system map: a vertical command chain + tappable parts */
+#d1mapP{display:none;width:100%;max-width:420px;height:auto;background:var(--card);border:1px solid var(--line);border-radius:10px}
+#d1mapP .node rect{fill:var(--card);stroke:var(--ink);stroke-width:1.3}
+#d1mapP .node.sel rect{fill:var(--acc2);stroke:var(--acc);stroke-width:2.5}
+#d1mapP .node{cursor:pointer}
+#d1mapP .node text{fill:var(--ink);font:600 14px Inter,sans-serif}
+#d1mapP .node text.sub{font:400 12px Inter,sans-serif;fill:var(--mut)}
+#d1mapP .node.ghost rect{stroke-dasharray:5 4;stroke:var(--mut)}
+#d1mapP .edge{fill:none;stroke-width:2}
+#d1mapP .edge.command{stroke:var(--acc)}
+#d1mapP .edge.feedback{stroke:var(--acc);stroke-dasharray:2 4}
+#d1mapP .elabel{font:500 12px Inter,sans-serif;fill:var(--mut)}
+#d1mapP .rlabel{font:600 13px Inter,sans-serif;fill:var(--mut)}
+@media(max-width:640px){.d1-mapscroll,.d1-mapbar{display:none}#d1mapP{display:block}.d1-maphint{display:none}}
+/* quantities table: one card per row on a phone */
+@media(max-width:640px){
+  table.qty thead{display:none}
+  table.qty,table.qty tbody,table.qty tr,table.qty td{display:block;width:100%;box-sizing:border-box;min-width:0}
+  table.qty tr{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:0 0 10px;background:var(--card)}
+  table.qty td{border:0;padding:2px 0;text-align:left;white-space:normal!important}
+  table.qty td:first-child{font-size:17px;font-weight:600}
+  table.qty td[data-l]:not(:first-child)::before{content:attr(data-l) ": ";color:var(--mut);font-weight:600;font-size:13px}
+  .scroll.d1-qtywrap{overflow:visible}
+}
+.d1-sum{width:100%;max-width:560px;height:auto;display:block;margin:8px auto}
+.d1-sum text{font:13px Inter,sans-serif;fill:var(--ink)}
+.d1-sum text.k{font-size:11.5px;fill:var(--mut)}
+.d1-sum text.v{font-weight:700;fill:var(--acc)}
+</style>
+</head>
+<body data-day="1">
+<header class="lesson-head"><div class="hero">
+  <div>
+    <div id="coursepath"></div>
+    <span class="tag">TamAir Research Lab · Day 1 of 14</span>
+    <h1>From stick to force</h1>
+    <p>You pull the pitch stick back. A fraction of a second later the Lark's nose starts to rise. Today you follow that one movement through every part of the plane, from your thumb to the air pushing on the tail, and you put a real number on every step.</p>
+    <div class="plan"><span>10 min · last time + the question</span><span>20 min · system map</span><span>30 min · foundations</span><span>15 min · the model + worked example</span><span>10 min · calculus</span><span>10 min · lab</span><span>15 min · simulator step 0</span><span>10 min · quiz</span><span>10 min · exercise</span></div>
+  </div>
+  <figure class="heroviz">
+    <div class="d1-planescroll"><svg id="d1hero" viewBox="0 0 640 250" role="img" aria-label="Side view of the Lark: the elevator trailing edge is up, the air pushes the tail down with 1.60 newtons, and the plane gets a nose-up moment of 0.88 newton-meters about its center of gravity"></svg></div>
+    <figcaption>Half-back stick at 15 m/s: 1250 µs → CRSF 591 → expo 0.369 → servo 184 µs off center → horn 14.75° → elevator 7.4° → ΔC<sub>L</sub> 0.26 → tail force 1.60 N down → moment +0.88 N·m → dω/dt = 12.6 rad/s².</figcaption>
+  </figure>
+</div></header>
+
+<main class="wrap">
+
+<!-- ============ 1 · THE QUESTION ============ -->
+<section class="step" id="question" data-title="The question">
+<h2>How much force does your thumb make?</h2>
+<p class="focus">Focus: a quick look back at vectors, then today's one question and your first guess at the answer.</p>
+  <p class="vars"><b>Today:</b> one stick movement, traced all the way to the tail. <b>About 2 hours</b> (fine to split across two days). <b>By the end you can</b> put a number and a unit on every stage, from your thumb to the force and torque on the tail.</p>
+<div class="card lastnext">
+<h3>Last time → today</h3>
+<p><a href="Day00_Vectors.html">Day 0 · Vectors</a>: a vector has a magnitude <i>and</i> a direction and is drawn as an arrow, \(\vec F\). Its magnitude \(F = |\vec F|\) is never negative. Its components \(F_x, F_y\) are signed numbers (with \(y\) up, "down" means a negative \(F_y\)), and Pythagoras turns components back into the magnitude.</p>
+<div class="checkq" data-answer="c"><p class="qq">Warm-up 1 (Day 0) · A 3 N force points straight down. With \(y\) pointing up, its y-component \(F_y\) is…</p>
+<div class="opts"><label><input type="radio" name="d1w1" value="a"> +3 N</label><label><input type="radio" name="d1w1" value="b"> 0 N, because it has no x-part</label><label><input type="radio" name="d1w1" value="c"> −3 N</label><label><input type="radio" name="d1w1" value="d"> −9.81 N</label></div>
+<div class="why"><b>−3 N.</b> The magnitude is 3 N (never negative), and the sign of the component carries the direction: down is the negative \(y\) direction. You'll use exactly this for the tail force today.</div></div>
+<div class="checkq" data-answer="a"><p class="qq">Warm-up 2 (Day 0) · A force has components \(F_x = 3\) N and \(F_y = 4\) N. Its magnitude \(F = \sqrt{F_x^2 + F_y^2}\) is…</p>
+<div class="opts"><label><input type="radio" name="d1w2" value="a"> 5 N</label><label><input type="radio" name="d1w2" value="b"> 7 N</label><label><input type="radio" name="d1w2" value="c"> 1 N</label><label><input type="radio" name="d1w2" value="d"> 25 N</label></div>
+<div class="why"><b>5 N.</b> \(\sqrt{9 + 16} = \sqrt{25} = 5\). Components at right angles don't simply add (that would be 7). 25 forgot the square root. Nice work if you had it.</div></div>
+<p><b>How today uses it:</b> the air's push on the tail is one force vector. Today only its up-down component matters, a signed scalar \(F_{t,y}\), and the turning effect it makes is a signed scalar too.</p>
+</div>
+<p class="lead">When you pull the pitch stick halfway back on your Lark, your uncrewed aerial vehicle (UAV), at cruise speed, how big is the force the air puts on the tail, which way does it point, and how fast does it start to rotate the plane?</p>
+<div class="grid2">
+<div>
+<p>By the end of today you can answer that with a number and a unit at every step: stick, radio, flight controller, servo, elevator, air, force, torque, rotation. Then you write it as code, the first piece of the flight simulator you build over these 14 days. Keep the <a href="Reference_Notation_Units.html">Reference page</a> open in another tab for units and symbols.</p>
+</div>
+<img class="d1-photo" src="img/lark_table.jpg" alt="Justin's blue TAM AIR Lark on a table: long blue wing with red TAM AIR lettering, pusher motor behind the wing, carbon tail boom and tail with red tips">
+</div>
+<div class="predict">
+<h4>Prediction 1 · the path of the message</h4>
+<p>You pull the pitch stick back halfway. List, in order, every part the "message" passes through before the nose moves. Guess if you're not sure. You'll compare with the real chain on the model screens.</p>
+<textarea id="d1p1" aria-label="Prediction 1: list the parts in order"></textarea>
+<button type="button" class="ghost" data-reveal="d1r1">Save my guess and show a hint</button>
+<div class="reveal" id="d1r1">Hint: there are about 11 stages, and they come in three kinds. Some are <b>electronics and software</b> (radio, link, flight controller), some are <b>mechanics</b> (servo, pushrod, elevator) and some are <b>physics of the air</b> (pressure, force, torque, rotation). Keep your list. You'll check it against the system map on the next screens.</div>
+</div>
+</section>
+
+<!-- ============ 2 · THREE FLIGHTS ============ -->
+<section class="step" id="flights" data-title="Three flights">
+<h2>Three flights, one question: who moves the elevator?</h2>
+<p class="focus">Focus: in MANUAL your stick moves the elevator; in ANGLE a program does.</p>
+<p class="lead">All three of your 2025 flights were on the same Lark, with three different results. Before anyone can explain them, you need to know exactly what happens between the stick and the plane.</p>
+<div class="scroll"><table>
+<thead><tr><th></th><th>Flight 1 · May 4, 2025</th><th>Flight 2 · May 31</th><th>Flight 3 · June 7</th></tr></thead>
+<tbody>
+<tr><td><b>Mode</b></td><td>ANGLE</td><td>ANGLE</td><td>MANUAL</td></tr>
+<tr><td><b>Conditions</b></td><td>60% throttle, tall grass, gusts 12–20 mph</td><td>Open pasture, calm (about 3 mph)</td><td>Same pasture, 5–8 mph</td></tr>
+<tr><td><b>Result</b></td><td>Never gained altitude</td><td>Flew, but oscillated up and down early in the climb</td><td>Smooth climbs, about 5 min each</td></tr>
+</tbody></table></div>
+<div class="grid2" style="margin-top:14px">
+<div class="card"><h3>MANUAL (Flight 3)</h3><p>Your stick position goes, through a curve called expo, straight to the elevator servo. No gyro, no stabilization. Today's chain is exactly this mode.</p></div>
+<div class="card"><h3>ANGLE (Flights 1 and 2)</h3><p>Your stick sets a <i>target pitch angle</i> (up to 45° by default). The flight controller measures the actual angle with its sensors, and a control program decides where the elevator goes. Day 6 teaches how.</p></div>
+</div>
+<p style="margin-top:12px"><b>What this does not say:</b> the mode is one difference between the flights. Wind, grass, launch speed and throttle also differed. <b>No cause has been established for any of the three flights.</b> Day 7 is the real investigation; today you build the map you'll need for it.</p>
+</section>
+
+<!-- ============ 3 · SYSTEM MAP ============ -->
+<section class="step" id="sysmap" data-title="System map">
+<h2>The system map: every part of your setup</h2>
+<p class="focus">Focus: click the flight controller, then follow the solid "command" arrows from your hands to the elevator.</p>
+<p>Every box is a real part of your Lark setup. Click one to see what it does, how it works, what it connects to and how it can fail (the details appear below the map). <span class="d1-maphint">The buttons show one kind of connection at a time.</span></p>
+<p class="vars">Short names used in the map, spelled out: transmitter (TX), the radio link's transmitting module; receiver (RX); flight controller (FC); INAV, the open-source flight-control firmware on your board; Crossfire serial protocol (CRSF); pulse-width modulation (PWM); electronic speed controller (ESC); battery eliminator circuit (BEC), a voltage regulator; inertial measurement unit (IMU), the gyro plus accelerometer; on-screen display (OSD); video transmitter (VTX); universal asynchronous receiver-transmitter (UART), a two-wire serial link; Global Positioning System (GPS) and global navigation satellite system (GNSS); power distribution board (PDB); center of gravity (CG).</p>
+<div class="d1-mapbar" role="group" aria-label="Connection layers">
+<button type="button" class="on" data-layer="all">All</button>
+<button type="button" data-layer="command">Command path</button>
+<button type="button" data-layer="feedback">Sensors &amp; feedback</button>
+<button type="button" data-layer="power">Power</button>
+<button type="button" data-layer="video">Video</button>
+</div>
+<div class="d1-mapscroll"><svg id="d1map" viewBox="0 0 1000 600" role="img" aria-label="Diagram of the Lark's radio, flight controller, servos, motor, power and video systems"></svg></div>
+<svg id="d1mapP" viewBox="0 0 360 696" role="img" aria-label="Phone version of the system map: the command path from the pilot down to the elevator as a column of boxes, a dashed sensor arrow back to the flight controller, and the other parts as tappable boxes"></svg>
+<div class="legend">
+<span><svg width="34" height="8" aria-hidden="true"><line x1="0" y1="4" x2="34" y2="4" class="acc" stroke-width="2"/></svg> command</span>
+<span><svg width="34" height="8" aria-hidden="true"><line x1="0" y1="4" x2="34" y2="4" class="acc" stroke-width="2" stroke-dasharray="2 4"/></svg> sensors / feedback</span>
+<span><svg width="34" height="8" aria-hidden="true"><line x1="0" y1="4" x2="34" y2="4" class="ink" stroke-width="2.4" stroke-dasharray="9 5"/></svg> power</span>
+<span><svg width="34" height="8" aria-hidden="true"><line x1="0" y1="4" x2="34" y2="4" class="acc" stroke-width="2" stroke-dasharray="12 4 2 4"/></svg> video</span>
+</div>
+<div class="card" id="d1panel" aria-live="polite" style="margin-top:14px"></div>
+<div class="photos" style="margin-top:14px">
+<figure class="photo"><img src="img/photos/d01_flight_controller_matek_f405_wse.jpg" alt="A small blue circuit board with chips and many solder pads, connected by colored wires to a little USB and buzzer board." loading="lazy"><figcaption>A <b>flight controller (FC)</b> made for fixed-wing planes (a Matek F405-WSE, a close cousin of your SpeedyBee F405 WING APP board). The processor and the inertial measurement unit (IMU) sit on the board; the pads go to the servos, ESC, GPS and receiver. <span class="credit">Photo: "MATEKSys F405-WSE FC" by SokilFPV, CC BY-SA 4.0, via Wikimedia Commons (resized).</span></figcaption></figure>
+<figure class="photo"><img src="img/photos/d01_rc_receiver_and_servos.jpg" alt="A small Futaba RC receiver with a thin wire antenna, connected to a small blue servo and a larger black servo, beside a metal ruler." loading="lazy"><figcaption>A <b>radio receiver (RX)</b> with two <b>servo actuators (servos)</b> plugged in. On your Lark the receiver feeds the flight controller instead, and the FC drives the servos. <span class="credit">Photo: "Rc reciver" by Віктор Ходєєв, Public domain, via Wikimedia Commons (resized).</span></figcaption></figure>
+</div>
+<p style="margin-top:12px" class="vars">Parts marked <span class="assume">verify</span> are Flightory's recommendations or a best guess; your exact models go in the homework form. Specs marked <span class="ver">doc</span> come from the SpeedyBee F405 WING APP manual in your build folder or the official INAV documentation.</p>
+</section>
+
+<!-- ============ 4 · LAYERS + CHOICES ============ -->
+<section class="step" id="layers" data-title="Hardware, firmware, choices">
+<h2>Hardware, firmware, protocols, apps, and why these parts</h2>
+<p class="focus">Focus: the same circuit board can behave completely differently depending on its firmware; and every part is a trade-off.</p>
+<p class="lead">People mix these words up all the time. Each layer sits on top of the one below it, and your gear has an example of every one.</p>
+<svg class="fig" viewBox="0 0 400 236" role="img" aria-label="Five stacked layers, top to bottom: application software, protocol, firmware, electronic hardware, mechanical hardware, each with an example from the Lark" style="max-width:460px"><rect x="6" y="6" width="388" height="40" rx="7" class="soft"/><rect x="6" y="6" width="388" height="40" rx="7" class="ink" stroke-width="1.2"/><text x="18" y="23" font-size="15" class="b">Application software</text><text x="18" y="40" font-size="13.5" class="m">INAV Configurator on your laptop</text><rect x="6" y="52" width="388" height="40" rx="7" class="bgf"/><rect x="6" y="52" width="388" height="40" rx="7" class="ink" stroke-width="1.2"/><text x="18" y="69" font-size="15" class="b">Protocol</text><text x="18" y="86" font-size="13.5" class="m">CRSF, PWM, UART: how parts talk</text><rect x="6" y="98" width="388" height="40" rx="7" class="soft"/><rect x="6" y="98" width="388" height="40" rx="7" class="ink" stroke-width="1.2"/><text x="18" y="115" font-size="15" class="b">Firmware</text><text x="18" y="132" font-size="13.5" class="m">INAV inside the flight controller</text><rect x="6" y="144" width="388" height="40" rx="7" class="bgf"/><rect x="6" y="144" width="388" height="40" rx="7" class="ink" stroke-width="1.2"/><text x="18" y="161" font-size="15" class="b">Electronic hardware</text><text x="18" y="178" font-size="13.5" class="m">the FC board, servos, ESC, RX</text><rect x="6" y="190" width="388" height="40" rx="7" class="bgf"/><rect x="6" y="190" width="388" height="40" rx="7" class="ink" stroke-width="1.2"/><text x="18" y="207" font-size="15" class="b">Mechanical hardware</text><text x="18" y="224" font-size="13.5" class="m">wing, tail, horns, pushrods</text></svg>
+<div class="scroll"><table>
+<thead><tr><th>Layer</th><th>What it is</th><th>Your examples</th><th>Analogy</th></tr></thead>
+<tbody>
+<tr><td><b>Mechanical hardware</b></td><td>Physical structure that carries loads and moves air</td><td>Wing, tail boom, horizontal stabilizer and elevator, hinges, control horns and pushrods, propeller</td><td>The body</td></tr>
+<tr><td><b>Electronic hardware</b></td><td>Circuits and chips you can touch</td><td>The flight controller (FC), your SpeedyBee F405 WING APP board (STM32F405 processor, ICM-42688-P gyro/accelerometer chip); servo actuators (servos); electronic speed controller (ESC); radio transmitter (TX) and radio receiver (RX)</td><td>Nerves and muscles</td></tr>
+<tr><td><b>Firmware</b></td><td>Software stored inside one device that makes its hardware do its job</td><td><b>INAV</b> on the flight controller, <b>EdgeTX</b> on the radio (likely, <span class="assume">verify</span>), <b>BLHeli_S</b> on the ESC (<span class="assume">verify</span>), Crossfire and Walksnail firmware</td><td>Reflexes</td></tr>
+<tr><td><b>Operating system</b></td><td>Software that manages a general-purpose computer and runs other programs</td><td>macOS on your laptop. EdgeTX acts a bit like one for the radio (menus, models, scripts). INAV is <i>not</i> an operating system; it's one dedicated control program</td><td>A manager</td></tr>
+<tr><td><b>Protocol</b></td><td>The agreed "language" two devices use to talk</td><td><b>CRSF</b> (Crossfire serial protocol, receiver → flight controller), <b>PWM</b> pulses (pulse-width modulation, flight controller → servos), <b>UART</b> serial links, <b>I²C</b> (inter-integrated circuit bus, compass), <b>SPI</b> (serial peripheral interface, gyro chip on the board)</td><td>A shared language</td></tr>
+<tr><td><b>Application software</b></td><td>Programs you run on a computer or phone</td><td>INAV Configurator, the SpeedyBee app, Blackbox Explorer</td><td>Tools you use to set things up</td></tr>
+</tbody></table></div>
+<h3 style="margin-top:16px">Three choices engineers make on the command path</h3>
+<div class="d1-choices">
+<div class="card">
+<h3>Firmware: INAV vs ArduPilot vs Betaflight</h3>
+<div class="scroll"><table>
+<thead><tr><th></th><th>INAV (on your Lark)</th><th>ArduPilot Plane</th><th>Betaflight</th></tr></thead>
+<tbody>
+<tr><td><b>What it is for</b></td><td>"Navigation-enabled flight control software" with "excellent support for fixed wing UAVs" <span class="ver">INAV README</span></td><td>Gives "fixed-wing aircraft full autonomous capability"; also covers vertical takeoff and landing (VTOL) planes <span class="ver">ardupilot.org</span></td><td>"Every kind of drone, from racing and freestyle to … wings" <span class="ver">Betaflight README</span>, built around racing and freestyle quadcopters</td></tr>
+<tr><td><b>Pros</b></td><td>Position hold, return to home, waypoint missions; simple Configurator app; runs on small wing boards like yours</td><td>The most complete autonomy: hundreds of 3D waypoints, automatic takeoff and landing, VTOL</td><td>Very refined rate control for multirotors; huge community</td></tr>
+<tr><td><b>Cons</b></td><td>Fewer advanced autonomy and VTOL features than ArduPilot</td><td>Steeper learning curve, many more settings; small flash-memory boards may get a reduced feature set <span class="assume">verify</span></td><td>Its README lists no GPS navigation features: not meant for a GPS survey plane</td></tr>
+</tbody></table></div>
+<p class="vars"><b>Lark:</b> INAV (version unknown). The SpeedyBee F405 WING APP manual lists both INAV and ArduPilot, so the <i>same hardware</i> could run different firmware and behave differently. When we ask "why did ANGLE mode oscillate on Flight 2?", we are asking about firmware settings acting on hardware in moving air.</p>
+</div>
+<div class="card">
+<h3>Radio link: Crossfire vs ExpressLRS</h3>
+<div class="scroll"><table>
+<thead><tr><th></th><th>Team BlackSheep (TBS) Crossfire (yours)</th><th>ExpressLRS (ELRS)</th></tr></thead>
+<tbody>
+<tr><td><b>Band</b></td><td>868 / 915 MHz <span class="ver">TBS</span></td><td>900 MHz <i>or</i> 2.4 GHz versions <span class="ver">expresslrs.org</span></td></tr>
+<tr><td><b>Update rate</b></td><td>150 Hz, a packet every 6.7 ms <span class="ver">TBS</span></td><td>Up to 1000 Hz, every 1 ms <span class="ver">expresslrs.org</span></td></tr>
+<tr><td><b>Openness, cost</b></td><td>Closed design from one company; usually costs more <span class="assume">verify</span></td><td>Fully open source, 50+ manufacturers <span class="ver">expresslrs.org</span>; usually cheaper <span class="assume">verify</span></td></tr>
+</tbody></table></div>
+<p class="vars">Trade-offs: lower frequencies (900 MHz) travel farther and bend around obstacles better but need bigger antennas; 2.4 GHz is compact and fast but has less range. A higher packet rate means less delay (1/150 Hz = 6.7 ms vs 1/500 Hz = 2 ms), but the fastest rates trade away range. <b>Lark:</b> you fly Crossfire (models unknown); Flightory's Lark page recommends a Matek R24-D ELRS receiver.</p>
+</div>
+<div class="card">
+<h3>Servos: analog vs digital, plastic vs metal gears</h3>
+<div class="scroll"><table>
+<thead><tr><th></th><th>Pros</th><th>Cons</th></tr></thead>
+<tbody>
+<tr><td><b>Analog</b></td><td>Cheaper; low idle current; happy with 50 Hz pulses</td><td>Softer holding, slower response near center <span class="assume">general</span></td></tr>
+<tr><td><b>Digital</b></td><td>"Faster control response … increased holding power when stationary" <span class="ver">Futaba</span></td><td>Draws more current, even while holding still <span class="assume">general, verify</span></td></tr>
+<tr><td><b>Plastic gears</b></td><td>Light, cheap, smooth</td><td>Teeth can strip in a crash or under flutter</td></tr>
+<tr><td><b>Metal gears</b></td><td>Survive hard landings and big loads</td><td>Heavier, pricier; can wear with slop over time <span class="assume">general</span></td></tr>
+</tbody></table></div>
+<p class="vars"><b>Lark:</b> Flightory recommends the EMAX ES08 MAII (product page) or the Corona 929MG (manual) <span class="mfr">manufacturer</span>; their exact types: <span class="assume">verify</span>. Your servos: <span class="unk">unknown</span>. Either way the servo is a small feedback system that turns until its horn matches the pulse width.</p>
+</div>
+</div>
+<p class="vars" style="margin-top:10px">Video (analog vs digital HD) and battery voltage (4S vs 6S) are trade-offs too. Days 8 and 10 cover them, when the physics they need has been taught.</p>
+</section>
+
+
+<!-- ============ 5 · INTUITION: THE PHYSICAL PICTURE ============ -->
+<section class="step" id="picture" data-title="The physical picture">
+<h2>The picture: bend the air one way, get pushed the other</h2>
+<p class="focus">Focus: when the elevator's trailing edge goes up, which way does the air push the tail?</p>
+<div class="predict">
+<h4>Prediction 2 · direction</h4>
+<p>Before you read on: you pull back, and the elevator trailing edge goes up. Which way does the air push on the tail? Predict, then read the screen and check.</p>
+<div class="opts">
+<label><input type="radio" name="d1p2" value="up"> up</label>
+<label><input type="radio" name="d1p2" value="down"> down</label>
+<label><input type="radio" name="d1p2" value="none"> no force, it just tilts</label>
+</div>
+<button type="button" class="ghost" data-reveal="d1r2">Check</button>
+<div class="reveal" id="d1r2"><b>Down.</b> A raised trailing edge bends the airflow upward. The air pushes back the opposite way (that's Newton's 3rd law: forces come in equal and opposite pairs), so the tail is pushed down. Tail down with the pivot at the CG means nose up. Many people guess "up" because pulling back makes the plane climb. The Federal Aviation Administration (FAA) <i>Pilot's Handbook of Aeronautical Knowledge</i>, chapter 6 (Flight Controls), says the same thing (Figure 6-10): the up-elevator position "creates a downward aerodynamic force" on the tail.</div>
+</div>
+<p>The <b>elevator</b> is the hinged back part of the <b>horizontal stabilizer</b>. Pull back and its trailing edge (back edge) tilts <b>up</b>. That bends the passing air upward. To bend the air up, the tail pushes on the air, so the air pushes the tail <b>down</b> just as hard. The tail sits far behind the center of gravity (CG), the balance point the plane rotates about, so it works like a seesaw: tail down, nose up.</p>
+<div class="d1-figscroll"><svg class="fig d1-wide" viewBox="0 0 760 270" role="img" aria-label="Left: a tail cross-section with the elevator trailing edge raised, air streamlines bent upward behind it, and a downward force arrow on the tail. Right: a seesaw with its pivot at the CG; pushing the tail end down raises the nose end.">
+<defs><marker id="d1m5" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="accf"/></marker>
+<marker id="d1m5i" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mutf"/></marker></defs>
+<text x="20" y="24" class="b">Tail, seen from the side (nose is to the right)</text>
+<!-- streamlines: air arrives from the right, flows left, bent up behind the raised elevator -->
+<path d="M380,80 L230,80 C180,80 130,70 40,44" class="mut" stroke-width="1.5" marker-end="url(#d1m5i)"/>
+<path d="M380,160 L220,160 C170,158 120,140 40,112" class="mut" stroke-width="1.5" marker-end="url(#d1m5i)"/>
+<text x="300" y="70" class="m">air arrives</text>
+<text x="40" y="180" class="m">air leaves bent upward</text>
+<!-- stabilizer + elevator -->
+<path d="M300,120 C296,113 260,112 200,116 L200,124 C260,128 296,127 300,120 Z" class="soft"/>
+<path d="M300,120 C296,113 260,112 200,116 L200,124 C260,128 296,127 300,120 Z" class="ink" stroke-width="1.6"/>
+<line x1="200" y1="120" x2="146" y2="98" class="acc" stroke-width="6" stroke-linecap="round"/>
+<circle cx="200" cy="120" r="3.5" class="inkf"/>
+<text x="40" y="204" class="a">elevator: trailing edge UP</text>
+<text x="206" y="108" class="m">hinge</text>
+<line x1="250" y1="132" x2="250" y2="212" class="acc" stroke-width="3.5" marker-end="url(#d1m5)"/>
+<text x="262" y="196" class="a">force on the tail: DOWN</text>
+<text x="262" y="214" class="m">(the air pushes back)</text>
+<!-- seesaw -->
+<text x="440" y="24" class="b">Same idea as a seesaw</text>
+<line x1="450" y1="150" x2="740" y2="110" class="ink" stroke-width="5" stroke-linecap="round"/>
+<path d="M600,130 L585,170 L615,170 Z" class="inkf"/>
+<text x="580" y="190" class="m">pivot = CG</text>
+<line x1="465" y1="100" x2="465" y2="140" class="acc" stroke-width="3.5" marker-end="url(#d1m5)"/>
+<text x="440" y="90" class="a">tail pushed down</text>
+<path d="M725,96 L725,62" class="acc" stroke-width="3.5" marker-end="url(#d1m5)"/>
+<text x="680" y="52" class="a">nose rises</text>
+<line x1="465" y1="225" x2="600" y2="225" class="mut" stroke-width="1"/>
+<line x1="465" y1="219" x2="465" y2="231" class="mut" stroke-width="1"/><line x1="600" y1="219" x2="600" y2="231" class="mut" stroke-width="1"/>
+<text x="470" y="248" class="m">long lever arm = big turning effect</text>
+</svg></div>
+<p class="vars" style="margin-top:10px">The tail force is small next to the weight, but it acts on a <b>long lever</b>, so it can rotate the whole plane. Then the wing meets the air at a steeper angle and the path curves up (Day 4). Today is only about the tail.</p>
+<div class="photos" style="margin-top:12px">
+<figure class="photo"><img src="img/photos/d01_elevator_cessna172_labeled.jpg" alt="Close-up of the blue horizontal tail of a Cessna 172 with red arrows labeling the elevator, the elevator trim tab and the rudder trim tab." loading="lazy"><figcaption>The <b>horizontal stabilizer and elevator</b> on a full-size Cessna 172. The elevator is the hinged back part; your Lark's works the same way. <span class="credit">Photo: "Labeled Cessna 172 trim tab" by Elliebutton408 at English Wikipedia, Public domain, via Wikimedia Commons (resized).</span></figcaption></figure>
+</div>
+</section>
+
+<!-- ============ 6 · FOUNDATIONS: FUNCTIONS + CHAIN RULE ============ -->
+<section class="step" id="f-chain" data-title="Functions & chain rule">
+<h2>Foundations: a chain of functions, and why slopes multiply</h2>
+<p class="focus">Focus: when machines are chained, the overall sensitivity is the product of each machine's slope.</p>
+<div class="grid2">
+<div class="card">
+<h3>A function is a machine</h3>
+<p><b>Everyday example:</b> a bike's gears. Turn the pedals once and the back wheel turns some number of times. "Pedal turns in, wheel turns out" is a function.</p>
+<p><b>Definition:</b> a function takes one input and gives exactly one output. We write \(y = f(x)\). A <b>pure</b> function always gives the same output for the same input and changes nothing else. Every stage of your Lark's pitch chain is like this: a stick number goes in, a pulse width comes out; a pulse width goes in, a servo angle comes out.</p>
+<p><b>Composition</b> means feeding one machine's output into the next: \(h(x) = g(f(x))\), read "g of f of x". The whole stick-to-force chain is one big composition.</p>
+<p><b>Number check:</b> if \(f(x) = 2x\) and \(g(u) = u + 3\), then \(g(f(5)) = g(10) = 13\).</p>
+</div>
+<div class="card">
+<h3>The chain rule is "multiply the slopes"</h3>
+<p>A slope (derivative) says how much the output moves per unit of input. If the pedal-to-crank gear has slope 2 and the crank-to-wheel gear has slope 3, one pedal turn gives \(2 \times 3 = 6\) wheel turns. Slopes of chained stages <b>multiply</b>.</p>
+<p>That is exactly the chain rule from BC (a scalar equation):</p>
+<div class="eq">\[ \frac{dh}{dx} = \frac{dg}{du}\cdot\frac{du}{dx}, \qquad u = f(x) \]</div>
+<p>For a chain of many stages, multiply all the slopes. Engineers call this product the chain's <b>gain</b> or <b>sensitivity</b>.</p>
+<p><b>Number check:</b> \(f(x)=2x\), \(g(u)=u+3\): slopes 2 and 1, so \(dh/dx = 2\). Indeed \(h(x) = 2x+3\).</p>
+</div>
+</div>
+<div class="d1-figscroll"><svg class="fig d1-wide" viewBox="0 0 760 150" role="img" aria-label="Six boxes in a row: stick s goes into expo, then servo, then linkage, then air coefficient, then pressure times area, out comes tail force F. Under each box is its slope." style="margin-top:14px">
+<defs><marker id="d1m6" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="accf"/></marker></defs>
+<g font-size="12.5">
+<text x="8" y="66" class="b">s</text>
+<line x1="22" y1="62" x2="40" y2="62" class="acc" stroke-width="2" marker-end="url(#d1m6)"/>
+<rect x="44" y="40" width="96" height="44" rx="8" class="soft"/><rect x="44" y="40" width="96" height="44" rx="8" class="ink" stroke-width="1.3"/><text x="92" y="66" text-anchor="middle">expo</text>
+<line x1="140" y1="62" x2="160" y2="62" class="acc" stroke-width="2" marker-end="url(#d1m6)"/><text x="150" y="34" text-anchor="middle" class="m">x</text>
+<rect x="164" y="40" width="96" height="44" rx="8" class="soft"/><rect x="164" y="40" width="96" height="44" rx="8" class="ink" stroke-width="1.3"/><text x="212" y="66" text-anchor="middle">servo pulse</text>
+<line x1="260" y1="62" x2="280" y2="62" class="acc" stroke-width="2" marker-end="url(#d1m6)"/><text x="270" y="34" text-anchor="middle" class="m">Δu</text>
+<rect x="284" y="40" width="96" height="44" rx="8" class="soft"/><rect x="284" y="40" width="96" height="44" rx="8" class="ink" stroke-width="1.3"/><text x="332" y="66" text-anchor="middle">servo horn</text>
+<line x1="380" y1="62" x2="400" y2="62" class="acc" stroke-width="2" marker-end="url(#d1m6)"/><text x="390" y="34" text-anchor="middle" class="m">δh</text>
+<rect x="404" y="40" width="96" height="44" rx="8" class="soft"/><rect x="404" y="40" width="96" height="44" rx="8" class="ink" stroke-width="1.3"/><text x="452" y="66" text-anchor="middle">linkage</text>
+<line x1="500" y1="62" x2="520" y2="62" class="acc" stroke-width="2" marker-end="url(#d1m6)"/><text x="510" y="34" text-anchor="middle" class="m">δe</text>
+<rect x="524" y="40" width="96" height="44" rx="8" class="soft"/><rect x="524" y="40" width="96" height="44" rx="8" class="ink" stroke-width="1.3"/><text x="572" y="66" text-anchor="middle">tail airfoil</text>
+<line x1="620" y1="62" x2="640" y2="62" class="acc" stroke-width="2" marker-end="url(#d1m6)"/><text x="630" y="34" text-anchor="middle" class="m">ΔCL</text>
+<rect x="644" y="40" width="80" height="44" rx="8" class="soft"/><rect x="644" y="40" width="80" height="44" rx="8" class="ink" stroke-width="1.3"/><text x="684" y="66" text-anchor="middle">× q·St</text>
+<line x1="724" y1="62" x2="744" y2="62" class="acc" stroke-width="2" marker-end="url(#d1m6)"/><text x="748" y="66" class="b">F</text>
+<text x="92" y="106" text-anchor="middle" class="m">dx/ds</text><text x="212" y="106" text-anchor="middle" class="m">dΔu/dx</text><text x="332" y="106" text-anchor="middle" class="m">dδh/dΔu</text><text x="452" y="106" text-anchor="middle" class="m">dδe/dδh</text><text x="572" y="106" text-anchor="middle" class="m">dΔCL/dδe</text><text x="684" y="106" text-anchor="middle" class="m">dF/dΔCL</text>
+<text x="380" y="136" text-anchor="middle" class="a">dF/ds = product of all six slopes (the chain rule)</text>
+</g></svg></div>
+<h3>Same idea, different ways to write it</h3>
+<div class="scroll"><table>
+<thead><tr><th>Form</th><th>How it looks</th><th>Where you'll meet it</th></tr></thead>
+<tbody>
+<tr><td><b>Leibniz</b> (fractions of d's)</td><td>\(\dfrac{dF}{ds} = \dfrac{dF}{d\delta_e}\cdot\dfrac{d\delta_e}{dx}\cdot\dfrac{dx}{ds}\)</td><td>Physics and engineering; this lesson. The "d's cancel" picture makes chains easy to read (it's a memory aid, not real cancelling).</td></tr>
+<tr><td><b>Lagrange</b> (primes)</td><td>\((f\circ g)'(s) = f'(g(s))\cdot g'(s)\)</td><td>Your Calc BC class and textbook</td></tr>
+<tr><td><b>Composition</b></td><td>\(F = f(g(h(s)))\) is the same function as \((f\circ g\circ h)(s)\)</td><td>Precalculus and Calc BC; "\(\circ\)" is read "composed with"</td></tr>
+<tr><td><b>Numeric, in code</b></td><td><code>(F(s + h) - F(s)) / h</code> with a small <code>h</code>, such as 0.0001</td><td>Your Python and the lab: it approximates the derivative without any algebra. The lesson uses the more accurate centered version <code>(F(s+h) - F(s-h)) / (2h)</code>.</td></tr>
+</tbody></table></div>
+<p class="vars" style="margin-top:8px">You will compute each of these six slopes for your Lark on the "Calc BC in action" screen. They multiply to about 3.96 newtons per unit of stick.</p>
+</section>
+
+<!-- ============ 7 · FOUNDATIONS: FORCE AS A VECTOR ============ -->
+<section class="step" id="f-force" data-title="Force is a vector">
+<h2>Foundations: a force is a vector</h2>
+<p class="focus">Focus: a force has a size (magnitude) and a direction; its y-component carries a sign.</p>
+<div class="grid2">
+<div class="card">
+<h3>What a force is</h3>
+<p><b>Everyday example:</b> pushing a shopping cart. How hard you push matters, and so does which way. Push forward and it rolls forward; push sideways and it doesn't.</p>
+<p><b>Definition:</b> a force is a push or a pull. It has a size and a direction, so it is a <b>vector</b>. Reminder from <a href="Day00_Vectors.html">Day 0</a>: a vector has a magnitude and a direction, is drawn as an arrow and is written with an arrow on top, \(\vec F\). Its <b>magnitude</b> is the plain letter \(F = |\vec F|\), never negative.</p>
+<p><b>Unit:</b> the newton, \(1\ \text{N} = 1\ \text{kg}\cdot\text{m/s}^2\): the force that speeds up 1 kg by 1 m/s every second. The weight of about 102 g (a small apple) is 1 N.</p>
+</div>
+<div class="card">
+<h3>Components: today, just up and down</h3>
+<p>Axes as on Day 0: \(x\) forward (horizontal), \(y\) <b>up</b>. The components \(F_x\) and \(F_y\) are signed numbers, and \(\vec F = (F_x, F_y)\): negative \(F_y\) means the arrow points down. Today we use only the vertical component.</p>
+<p><b>Same vector, different ways to write it:</b> an arrow on a drawing (physics diagrams); \(\vec F_t\) with an arrow on top (this course, your physics class); a bold letter, <b>F</b><sub>t</sub> (many textbooks, since it's easier to print); or its components, \(\vec F_t = (0,\ -1.60)\ \text{N}\) (Day 0, and in code as a pair of numbers like <code>(0.0, -1.60)</code>).</p>
+<p><b>Number check, the tail force:</b> the tail force vector \(\vec F_t\) points <b>down</b>. Its magnitude is \(F_t = 1.60\ \text{N}\) (you'll derive this). Its y-component is \(F_{t,y} = -1.60\ \text{N}\), and its x-component is about 0 in level flight.</p>
+</div>
+</div>
+<div class="d1-figscroll"><svg class="fig d1-wide" viewBox="0 0 760 210" role="img" aria-label="Axes with x forward and y up. Two arrows: a general force with its x and y components drawn as dashed lines, and the tail force pointing straight down with y-component minus 1.60 newtons." style="margin-top:14px">
+<defs><marker id="d1m7" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="accf"/></marker>
+<marker id="d1m7i" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="inkf"/></marker></defs>
+<line x1="60" y1="170" x2="330" y2="170" class="ink" stroke-width="1.3" marker-end="url(#d1m7i)"/><text x="336" y="174">x (forward)</text>
+<line x1="60" y1="170" x2="60" y2="20" class="ink" stroke-width="1.3" marker-end="url(#d1m7i)"/><text x="68" y="24">y (up)</text>
+<line x1="60" y1="170" x2="250" y2="60" class="acc" stroke-width="3.5" marker-end="url(#d1m7)"/>
+<text x="140" y="96" class="a"><tspan>F</tspan><tspan dx="-9" dy="-8" font-size="10">→</tspan><tspan dy="8"></tspan></text>
+<line x1="60" y1="170" x2="250" y2="170" class="mut" stroke-width="2" stroke-dasharray="6 5"/><text x="140" y="190" class="m">Fx (+)</text>
+<line x1="250" y1="170" x2="250" y2="66" class="mut" stroke-width="2" stroke-dasharray="6 5"/><text x="258" y="122" class="m">Fy (+)</text>
+<text x="90" y="44" class="m">arrow length = magnitude F</text>
+<!-- tail force -->
+<text x="470" y="30" class="b">The tail force today</text>
+<rect x="470" y="62" width="120" height="12" rx="4" class="soft"/><rect x="470" y="62" width="120" height="12" rx="4" class="ink" stroke-width="1.3"/>
+<text x="600" y="72" class="m">tail</text>
+<line x1="530" y1="78" x2="530" y2="170" class="acc" stroke-width="3.5" marker-end="url(#d1m7)"/>
+<text x="542" y="120" class="a"><tspan>F</tspan><tspan dx="-9" dy="-8" font-size="10">→</tspan><tspan dy="8">t</tspan> points down</text>
+<text x="542" y="140">magnitude Ft = 1.60 N</text>
+<text x="542" y="160">y-component Ft,y = −1.60 N</text>
+</svg></div>
+<aside class="link">
+<p><b>Preview of Newton's 2nd law (taught fully on Day 3).</b> When the forces on something don't cancel, it accelerates: \(\sum \vec F = m\vec a\). This is a <b>vector equation</b>: the total force arrow and the acceleration arrow point the same way. Its up-down part is the scalar equation \(\sum F_y = m a_y\). <b>Number check:</b> an unbalanced 3 N push on a 1.5 kg plane gives \(a = 3/1.5 = 2\ \text{m/s}^2\). <b>Calculus link:</b> acceleration is the derivative of velocity, \(a = dv/dt\). Today you'll use the <i>rotating</i> version of this law.</p>
+</aside>
+<div class="units">\([\vec F] = \text{N} = \text{kg}\cdot\text{m/s}^2\), and mass × acceleration gives \(\text{kg}\cdot\text{m/s}^2\). Same units on both sides of \(\sum F_y = m a_y\).</div>
+</section>
+
+<!-- ============ 8 · FOUNDATIONS: PRESSURE + DYNAMIC PRESSURE ============ -->
+<section class="step" id="f-pressure" data-title="Pressure & q">
+<h2>Foundations: pressure, and the push of moving air</h2>
+<p class="focus">Focus: where ½ρV² comes from, and why doubling speed quadruples the push.</p>
+<div class="grid2">
+<div class="card">
+<h3>Pressure = force per area</h3>
+<p><b>Everyday example:</b> you can push a thumbtack into a board but not your thumb. Same force, much smaller area, much more pressure.</p>
+<p><b>Why air makes force:</b> air is made of trillions of molecules flying around and bouncing off every surface. Each bounce is a tiny push. Added up over an area, they make a steady force. Pressure is that force divided by the area (a scalar equation):</p>
+<div class="eq">\[ p = \frac{F}{A} \quad\Longleftrightarrow\quad F = p\,A \]</div>
+<div class="units">\([p] = \text{N/m}^2 = \text{Pa}\) (pascal). Times area: \(\text{Pa}\cdot\text{m}^2 = \text{N}\).</div>
+<p>The atmosphere presses at about 101,325 Pa, but equally on the top and bottom of a surface, so it cancels. A surface only feels a net force from a <b>difference</b> in pressure between its two sides. Tilting the elevator creates such a difference.</p>
+</div>
+<div class="card">
+<h3>Dynamic pressure \(q\)</h3>
+<p><b>Everyday example:</b> your hand out of a car window. At 60 mph it pushes back about <b>4 times</b> harder than at 30 mph, not 2 times.</p>
+<p><b>Where the formula comes from:</b> a box of air of volume \(\mathcal V\) has mass \(\rho\mathcal V\), where \(\rho\) (rho) is the density, mass per volume. Moving at speed \(V\), its kinetic energy is \(\tfrac12(\rho\mathcal V)V^2\). Per unit volume that is</p>
+<div class="eq">\[ q = \tfrac12\rho V^2 \]</div>
+<p>When the moving air is slowed by a surface, that energy per volume shows up as extra pressure. So \(q\) is a scalar, measured in pascals, and it's the "available push" of the airflow. (Day 2 uses this exactly, in the pitot tube.)</p>
+<div class="units">\([\tfrac12\rho V^2] = \frac{\text{kg}}{\text{m}^3}\cdot\frac{\text{m}^2}{\text{s}^2} = \frac{\text{kg}}{\text{m}\,\text{s}^2} = \frac{\text{kg}\cdot\text{m/s}^2}{\text{m}^2} = \frac{\text{N}}{\text{m}^2} = \text{Pa}\). Energy per volume, J/m³ = N·m/m³, is the same thing.</div>
+</div>
+</div>
+<div class="d1-figscroll"><svg class="fig d1-wide" viewBox="0 0 760 150" role="img" aria-label="A block of air of length V times delta t moving at speed V toward a plate of area A. Twice the speed means twice as much air per second, each bit hitting twice as hard." style="margin-top:14px">
+<defs><marker id="d1m8" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="accf"/></marker></defs>
+<rect x="120" y="40" width="200" height="70" class="soft"/><rect x="120" y="40" width="200" height="70" class="mut" stroke-dasharray="5 4"/>
+<text x="220" y="80" text-anchor="middle">air, density ρ</text>
+<line x1="330" y1="75" x2="420" y2="75" class="acc" stroke-width="3" marker-end="url(#d1m8)"/><text x="342" y="66" class="a">speed V</text>
+<rect x="430" y="28" width="10" height="94" class="inkf"/><text x="448" y="40">plate, area A</text>
+<line x1="120" y1="126" x2="320" y2="126" class="mut"/><text x="220" y="144" text-anchor="middle" class="m">length V·Δt reaches the plate in time Δt</text>
+<text x="470" y="80">2× speed → 2× as much air per second,</text>
+<text x="470" y="100">and each bit pushes 2× as hard → 4× force</text>
+</svg></div>
+<div class="grid2" style="margin-top:14px">
+<div class="card">
+<h3>Why \(\rho = 1.225\ \text{kg/m}^3\)</h3>
+<p>Engineers compare aircraft on an agreed "average day" called the International Standard Atmosphere (ISA): at sea level, pressure \(p_0 = 101{,}325\ \text{Pa}\) and temperature \(T_0 = 15\ {}^\circ\text{C} = 288.15\ \text{K}\) <span class="ver">constant</span>. The ideal-gas law (a preview; you may know it from chemistry as \(pV = nRT\)) gives the density:</p>
+<div class="eq">\[ \rho_0 = \frac{p_0}{R\,T_0} = \frac{101{,}325}{287.05 \times 288.15} = 1.225\ \text{kg/m}^3 \]</div>
+<p class="vars">\(R = 287.05\ \text{J/(kg}\cdot\text{K)}\) is the gas constant for dry air. One cubic meter of air has a mass of about 1.2 kg, roughly a liter bottle of water. Hot or high-altitude air is less dense, so \(q\) is smaller at the same speed.</p>
+</div>
+<div class="card">
+<h3>Number check for your Lark</h3>
+<p>Flightory's "optimal speed" for the Lark is 50–60 km/h <span class="mfr">manufacturer</span>, which is 13.9–16.7 m/s (divide km/h by 3.6, because 1 km/h = 1000 m / 3600 s). Take \(V = 15\ \text{m/s}\) <span class="assume">assumption</span>:</p>
+<div class="eq">\[ q = \tfrac12 \times 1.225\ \tfrac{\text{kg}}{\text{m}^3} \times (15\ \tfrac{\text{m}}{\text{s}})^2 = 137.8\ \text{Pa} \]</div>
+<p>That is only 0.14% of atmospheric pressure, yet it is enough to fly the plane, because it acts over the whole wing and tail.</p>
+</div>
+</div>
+<div class="checkq" data-answer="b"><p class="qq">Quick check · You fly at 30 m/s instead of 15 m/s, same air. By what factor does \(q = \tfrac12\rho V^2\) change?</p>
+<div class="opts"><label><input type="radio" name="d1c1" value="a"> 2 times</label><label><input type="radio" name="d1c1" value="b"> 4 times</label><label><input type="radio" name="d1c1" value="c"> 1.5 times</label><label><input type="radio" name="d1c1" value="d"> it stays the same, since ρ didn't change</label></div>
+<div class="why"><b>4 times.</b> Speed is squared: \((30/15)^2 = 2^2 = 4\), so 137.8 Pa becomes about 551 Pa. "2 times" is the common slip of forgetting the square. Twice as much air arrives each second, and each bit hits twice as hard.</div></div>
+</section>
+
+
+<!-- ============ 9 · FOUNDATIONS: LIFT COEFFICIENT ============ -->
+<section class="step" id="f-cl" data-title="Lift coefficient">
+<h2>Foundations: the lift coefficient</h2>
+<p class="focus">Focus: \(C_L\) is a pure number that says how strongly a surface turns the air.</p>
+<div class="grid2">
+<div class="card">
+<h3>Definition</h3>
+<p>The air offers a push of \(q\) pascals over every square meter. A surface of area \(S\) has \(qS\) newtons "available". How much of that it turns into a force perpendicular to the oncoming air depends on its shape and angle. That fraction is the <b>lift coefficient</b> \(C_L\), a scalar with no units. The lift force magnitude is (a scalar equation):</p>
+<div class="eq">\[ F = q\,S\,C_L \]</div>
+<div class="units">\(\text{Pa}\cdot\text{m}^2\cdot(\text{no unit}) = \tfrac{\text{N}}{\text{m}^2}\cdot\text{m}^2 = \text{N}\).</div>
+<p>Read it this way: <i>dynamic pressure</i> × <i>area</i> × <i>how well the surface turns the air</i>. A flat card held level in the airflow has \(C_L \approx 0\); tilt it a little and \(C_L\) grows. Day 4 covers the wing's lift curve and stall.</p>
+</div>
+<div class="card">
+<h3>The elevator changes the tail's \(C_L\)</h3>
+<p>Deflecting the elevator by an angle \(\delta_e\) changes the tail's lift coefficient by about</p>
+<div class="eq">\[ \Delta C_L = k_\delta\,\delta_e \]</div>
+<p>where \(k_\delta\) is the change per radian of elevator. Where its value comes from <span class="assume">assumption</span>: a thin surface gains about \(2\pi\) per radian of angle (thin-airfoil theory, Day 4). A short tail (aspect ratio about 3.6) loses some: \(2\pi/(1 + 2/3.6) \approx 4.0\) per radian. A hinged elevator is only about half as effective as tilting the whole tail, so</p>
+<div class="eq">\[ k_\delta \approx 2.0\ \text{per rad} = 0.035\ \text{per degree} \]</div>
+<p class="vars">Sign convention in this course: \(\delta_e > 0\) means trailing edge <b>up</b>. Many textbooks use the opposite sign, so always check. Today \(\Delta C_L\) is the <i>size</i> of the change, and with trailing edge up it pushes the tail <b>down</b>; the sign goes on the force component \(F_{t,y}\) later.</p>
+<div class="units">\([k_\delta\,\delta_e] = \tfrac{1}{\text{rad}}\cdot\text{rad} = \) no unit, like \(C_L\).</div>
+</div>
+</div>
+<div class="d1-figscroll"><svg class="fig d1-wide" viewBox="0 0 760 190" role="img" aria-label="Three surfaces in the same airflow. A flat plate held level gets almost no force, C_L about 0. A plate tilted nose-up gets an upward force, C_L positive. A tail with its elevator trailing edge raised gets a downward force, a negative change in C_L." style="margin-top:14px">
+<defs><marker id="d1m9" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="accf"/></marker>
+<marker id="d1m9i" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="mutf"/></marker></defs>
+<g font-size="13">
+<line x1="750" y1="20" x2="700" y2="20" class="mut" stroke-width="1.5" marker-end="url(#d1m9i)"/><text x="690" y="24" text-anchor="end" class="m">air arrives from the right</text>
+<text x="40" y="40" class="b">1 · flat, level</text>
+<line x1="40" y1="100" x2="200" y2="100" class="ink" stroke-width="5" stroke-linecap="round"/>
+<text x="40" y="150" class="m">almost no force</text><text x="40" y="170" class="a">C_L ≈ 0</text>
+<text x="290" y="40" class="b">2 · tilted up a little</text>
+<line x1="290" y1="112" x2="450" y2="88" class="ink" stroke-width="5" stroke-linecap="round"/>
+<line x1="370" y1="94" x2="370" y2="56" class="acc" stroke-width="3.5" marker-end="url(#d1m9)"/>
+<text x="290" y="150" class="m">force up, perpendicular to the air</text><text x="290" y="170" class="a">C_L &gt; 0</text>
+<text x="540" y="62" class="b">3 · elevator trailing edge up</text>
+<path d="M700,100 C696,94 660,93 610,96 L610,104 C660,107 696,106 700,100 Z" class="ink" stroke-width="1.6"/>
+<line x1="610" y1="100" x2="566" y2="84" class="acc" stroke-width="5" stroke-linecap="round"/>
+<line x1="650" y1="110" x2="650" y2="150" class="acc" stroke-width="3.5" marker-end="url(#d1m9)"/>
+<text x="540" y="170" class="a">δe &gt; 0: size ΔC_L, force down</text>
+</g></svg></div>
+<p class="vars">The force on a surface is always \(qS\) times a number. That number, \(C_L\), is what the shape and angle control. The elevator changes it by \(\Delta C_L\).</p>
+</section>
+
+<!-- ============ 10 · FOUNDATIONS: RADIANS, TORQUE, ROTATION ============ -->
+<section class="step" id="f-turn" data-title="Radians & torque">
+<h2>Foundations: radians, torque and the rotating Newton's law</h2>
+<p class="focus">Focus: torque = force × lever arm, with a sign; and it makes the pitch rate change.</p>
+<div class="grid3">
+<div class="card">
+<h3>Radians</h3>
+<p>A radian measures an angle by arc length: wrap the radius of a circle around its edge, and the angle it covers is 1 radian. So \(\theta = \text{arc}/\text{radius}\), a ratio of two lengths: no real unit. A full turn is \(2\pi\) rad = 360°, so</p>
+<div class="eq">\[ 1\ \text{rad} = \tfrac{180^\circ}{\pi} \approx 57.3^\circ \]</div>
+<p>Physics formulas and calculus (for example \(\tfrac{d}{dx}\sin x = \cos x\)) only work in radians. In this course, angles are radians inside equations and code; degrees are only for display. <b>Check:</b> the elevator's 7.4° is \(7.4 \times \pi/180 = 0.129\) rad.</p>
+<svg class="fig" viewBox="0 0 240 150" role="img" aria-label="A circle sector whose arc length equals its radius: that angle is one radian, about 57.3 degrees" style="margin-top:6px">
+<circle cx="90" cy="80" r="60" class="mut" stroke-width="1.2"/>
+<line x1="90" y1="80" x2="150" y2="80" class="ink" stroke-width="2"/>
+<line x1="90" y1="80" x2="122.4" y2="29.5" class="ink" stroke-width="2"/>
+<path d="M150,80 A60,60 0 0 0 122.4,29.5" class="acc" stroke-width="4"/>
+<text x="112" y="96" class="m">r</text><text x="146" y="48" class="a">arc = r</text><text x="104" y="72" font-size="11">1 rad</text>
+</svg>
+</div>
+<div class="card">
+<h3>Torque: force × lever arm</h3>
+<p><b>Everyday example:</b> a wrench. A longer handle makes the same push twist the bolt harder. A force applied away from a pivot makes things rotate. A plane in the air rotates about its CG.</p>
+<p>In the side view (the pitch plane), torque, also called <b>moment</b>, is a <b>signed scalar</b> \(M\): positive when it pushes the nose <b>up</b>. Its size is the force times the perpendicular distance from the CG (the lever arm \(\ell\)):</p>
+<div class="eq">\[ |M| = F\,\ell \]</div>
+<div class="units">\(\text{N}\cdot\text{m}\). Same base units as the joule (energy), but a different meaning, so we always write N·m for torque.</div>
+<p class="vars"><b>Honest note:</b> torque is really a vector that points along the axis of rotation (here, the line through the CG from wingtip to wingtip, the pitch axis). In a 2D side view only that one component exists, so a signed number is all we need. Day 5 shows the vector version.</p>
+</div>
+<div class="card">
+<h3>Newton's 2nd law for rotation (preview)</h3>
+<p>Pitch rate \(\omega\) (omega) is how fast the pitch angle \(\theta\) changes: \(\omega = d\theta/dt\), in rad/s. A net torque makes the pitch rate change (a scalar equation about the pitch axis):</p>
+<div class="eq">\[ M = I\,\frac{d\omega}{dt} \]</div>
+<p>\(I\) is the <b>moment of inertia</b> [kg·m²]: how hard the plane is to spin up. It depends on the mass <i>and</i> on how far that mass sits from the CG, so a battery far forward raises it. This is the rotating twin of \(F = ma\); Day 5 teaches it fully. We write the angular acceleration as \(d\omega/dt\); the Greek letter α is kept for angle of attack (Day 4).</p>
+<div class="units">\(\frac{\text{N}\cdot\text{m}}{\text{kg}\cdot\text{m}^2} = \frac{\text{kg}\cdot\text{m}^2/\text{s}^2}{\text{kg}\cdot\text{m}^2} = \frac{1}{\text{s}^2}\). The radian is a ratio, so it is "invisible" in the units; we write rad/s² to remember what it measures.</div>
+</div>
+</div>
+<svg class="fig" viewBox="0 0 520 150" role="img" aria-label="Side view: CG at the center, tail on the left. A downward force on the tail at lever arm l gives a nose-up, counterclockwise turn, which is positive M." style="max-width:560px;margin-top:12px">
+<defs><marker id="d1m10" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="accf"/></marker></defs>
+<g font-size="18">
+<line x1="60" y1="70" x2="460" y2="70" class="ink" stroke-width="4" stroke-linecap="round"/>
+<circle cx="320" cy="70" r="7" class="bgf"/><circle cx="320" cy="70" r="7" class="ink" stroke-width="2"/><text x="310" y="100" class="m">CG</text>
+<text x="14" y="62" class="m">tail</text><text x="468" y="76" class="m">nose</text>
+<line x1="80" y1="74" x2="80" y2="128" class="acc" stroke-width="3.5" marker-end="url(#d1m10)"/><text x="92" y="130" class="a">force down</text>
+<line x1="80" y1="40" x2="320" y2="40" class="mut"/><line x1="80" y1="34" x2="80" y2="46" class="mut"/><line x1="320" y1="34" x2="320" y2="46" class="mut"/><text x="150" y="30" class="m">lever arm ℓ</text>
+<path d="M408.6,85.6 A90,90 0 0 0 397.9,25" class="acc" stroke-width="2.5" marker-end="url(#d1m10)"/>
+<text x="300" y="16" class="a">nose up: M &gt; 0</text>
+</g></svg>
+<div class="checkq" data-answer="d"><p class="qq">Quick check · A 2 N force pushes <b>up</b> on the tail, 0.5 m behind the CG. What is the pitching moment \(M\)? (+ = nose up)</p>
+<div class="opts"><label><input type="radio" name="d1c2" value="a"> +1 N·m</label><label><input type="radio" name="d1c2" value="b"> +4 N·m</label><label><input type="radio" name="d1c2" value="c"> −2.5 N·m</label><label><input type="radio" name="d1c2" value="d"> −1 N·m</label></div>
+<div class="why"><b>−1 N·m.</b> Size: \(F\ell = 2 \times 0.5 = 1\) N·m. Direction: tail pushed up means the nose goes down, so the sign is negative. Multiply force and arm (don't divide, don't add), then pick the sign from the picture.</div></div>
+</section>
+
+<!-- ============ 11 · FOUNDATIONS: SIGNALS ============ -->
+<section class="step" id="f-signals" data-title="Pulses & numbers">
+<h2>Foundations: how a stick becomes pulses and numbers</h2>
+<p class="focus">Focus: a servo reads the <i>width</i> of a pulse; 1500 µs means center.</p>
+<div class="grid2">
+<div class="card">
+<h3>Pulse-width modulation (PWM)</h3>
+<p>The flight controller (FC) talks to each servo actuator (servo) with a short electrical pulse, repeated over and over. The information is the pulse's <b>width</b>, not how often it comes. By hobby convention a pulse of about <b>1000 µs</b> means one end, <b>2000 µs</b> the other end, and <b>1500 µs</b>, the middle, means center (1 µs = one millionth of a second). The pulse is typically repeated every <b>20 ms</b>, which is 50 times a second, <b>50 Hz</b> <span class="ver">doc</span>. INAV's default servo update rate is 50 Hz and its default servo center is 1500 µs <span class="ver">doc</span>.</p>
+<p>Why these numbers? They are a convention, not physics. They come from early analog radio-control (RC) systems, which sent the channels' pulses one after another in a repeating frame of roughly 20 ms <span class="assume">history: verify</span>. Servos are still built to expect it, and there is no official standard for the exact end points.</p>
+<svg class="fig" viewBox="0 0 520 140" role="img" aria-label="Three pulse trains with pulse widths 1000, 1500 and 2000 microseconds, each repeated every 20 milliseconds">
+<g class="acc" stroke-width="2">
+<path d="M20,40 H40 V18 H60 V40 H240 V18 H260 V40 H300"/>
+<path d="M20,80 H40 V58 H70 V80 H240 V58 H270 V80 H300"/>
+<path d="M20,120 H40 V98 H80 V120 H240 V98 H280 V120 H300"/></g>
+<text x="310" y="36">1000 µs → one end</text><text x="310" y="76">1500 µs → center</text><text x="310" y="116">2000 µs → other end</text>
+<text x="120" y="12" class="m">pulse repeats every 20 ms (50 Hz), not to scale</text>
+</svg>
+</div>
+<div class="card">
+<h3>Radio channels as numbers</h3>
+<p>Your radio transmitter (TX), the RadioMaster, measures each stick on its gimbal and writes it as a channel value in the same microsecond language. INAV's documentation sets the direction: pitch stick <b>forward is HIGH</b>, so pulling <b>back gives a LOW</b> value <span class="ver">doc</span>. With the stick position \(s\) running from −1 to +1 and \(s > 0\) meaning back (our choice for this lesson), the channel is</p>
+<div class="eq">\[ u_{\text{ch}} = 1500\ \mu\text{s} - (500\ \mu\text{s})\,s \]</div>
+<p>The Crossfire link sends this digitally with the Crossfire serial protocol (CRSF): 16 channels, each an <b>11-bit</b> whole number (\(2^{11} = 2048\) possible values, 0 to 2047), over a UART wire at 420,000 bits per second. INAV's code maps 172 ↔ 988 µs and 1811 ↔ 2012 µs <span class="ver">doc</span>.</p>
+<h4>INAV's expo curve, straight from its source code</h4>
+<p>In MANUAL mode INAV bends the stick with an <b>expo</b> curve: gentle near center, full throw at the ends. The line in INAV (<code>src/main/fc/rc_curves.c</code>, function <code>rcLookup</code>) works on stick deflection \(d = 500s\) and expo \(E\) in percent:</p>
+<pre class="d1-code"><code>(2500 + E·((d/100)² − 25)) · (d/100) / 25</code></pre>
+<p>Put \(d/100 = 5s\) and \(e = E/100\): it simplifies to \(500\,s\,(1 - e + e s^2)\). So, in units of full throw,</p>
+<div class="eq">\[ x = s\,(1 - e + e\,s^2), \qquad e = 0.35\ \text{(INAV default for manual mode)} \]</div>
+</div>
+</div>
+<div class="photos" style="margin-top:12px">
+<figure class="photo"><img src="img/photos/d01_rc_transmitter_taranis.jpg" alt="A silver handheld RC transmitter with two control sticks, several switches on top, a screen at the bottom and an antenna." loading="lazy"><figcaption>A <b>radio transmitter (TX)</b> with its two <b>gimbal sticks</b> (a FrSky Taranis, the same layout as your RadioMaster). Each gimbal reads its stick angle on two axes and turns it into channel values. <span class="credit">Photo: "FrSky X9D Taranis plus 2.4 GHz handheld RC transmitter" by Lucasbosch, CC BY-SA 3.0, via Wikimedia Commons (resized).</span></figcaption></figure>
+</div>
+</section>
+
+<!-- ============ 12 · MODEL A: STICK TO ELEVATOR ============ -->
+<section class="step" id="model-a" data-title="Model: stick → elevator">
+<h2>The model, part 1: stick to elevator angle</h2>
+<p class="focus">Focus: the first 7 stages, each a small function with a units check. Example: half-back stick, \(s = 0.5\), MANUAL mode.</p>
+<ol class="steps">
+<li><span class="where">Your thumb → radio transmitter (TX) gimbal</span><br>Sensors in the stick gimbal (Hall-effect magnetic sensors on most RadioMaster radios <span class="assume">verify</span>) turn the stick angle into a number. Halfway back: <span class="num">s = +0.50</span> (no unit).</li>
+<li><span class="where">Radio firmware (likely EdgeTX) → channel value</span><br>Forward is high, back is low: \(u_{\text{ch}} = 1500 - 500\,s\) gives <span class="num">1500 − 500 × 0.50 = 1250 µs</span>.
+<div class="units">µs − µs × (no unit) = µs. This assumes 100% rates and no extra expo on the radio. Real full travel is 988–2012 µs; using 1000–2000 changes today's answers by about 3%.</div></li>
+<li><span class="where">Crossfire transmitter (TX) module → radio waves</span><br>Packed into an 11-bit CRSF value: \(c = 172 + (u_{\text{ch}} - 988)\cdot\tfrac{1639}{1024}\) = <span class="num">172 + 262 × 1.6006 ≈ 591</span> <span class="ver">doc</span>. It goes out as a digital radio packet in the 868/915 MHz band, with error checking.
+<div class="units">\(\mu\text{s}\cdot\frac{\text{counts}}{\mu\text{s}} = \) counts (a whole number).</div></li>
+<li><span class="where">Crossfire radio receiver (RX) → flight controller (FC)</span><br>The receiver hands each frame to the FC over a UART at 420,000 bits/s <span class="ver">doc</span>. New data arrives about every 6.7 ms at Crossfire's 150 Hz update rate <span class="ver">TBS</span> (a slower 50 Hz long-range mode is also reported <span class="assume">verify</span>). INAV turns 591 back into <span class="num">1250 µs</span>, meaning "pitch up, halfway".</li>
+<li><span class="where">INAV, MANUAL mode: expo</span><br>No gyro, no stabilization. Expo \(e = 0.35\) <span class="ver">INAV default</span>: <span class="num">x = 0.5 × (1 − 0.35 + 0.35 × 0.25) = 0.369</span>. Then the <b>mixer</b> (the INAV stage that decides which output each stick drives) sends it to the elevator servo, scaled by the manual pitch rate (default 100%).
+<div class="units">Both \(s\) and \(x\) have no unit, so \(1 - e + e s^2\) has no unit either.</div>
+<p class="vars" style="margin:6px 0 0">In <b>ANGLE</b> mode this stage is completely different: the stick becomes a target angle and a controller chooses the servo command (Day 6).</p></li>
+<li><span class="where">PWM → elevator servo actuator (servo)</span><br>Pulse offset from center: \(\Delta u = (500\ \mu\text{s})\,x\) = <span class="num">184 µs</span>, so the pulse is 1684 or 1316 µs depending on the servo's "reverse" setting. It repeats every 20 ms (50 Hz). The servo has its own tiny motor, gearbox, position sensor and controller and turns until its horn matches the pulse: a feedback system of its own. With 40° of horn travel per 500 µs <span class="assume">assumption</span>:
+<div class="eq">\[ \delta_h = \frac{40^\circ}{500\ \mu\text{s}}\,\Delta u = 0.08\,\tfrac{^\circ}{\mu\text{s}} \times 184.4\ \mu\text{s} = 14.75^\circ = 0.257\ \text{rad} \]</div>
+<div class="units">\(\tfrac{^\circ}{\mu\text{s}}\cdot\mu\text{s} = {}^\circ\); then × π/180 → rad.</div></li>
+<li><span class="where">Servo horn → pushrod → control horn → elevator</span><br>The pushrod links the servo horn to the <b>control horn</b> on the elevator. The two horn lengths set the ratio \(r = \delta_e/\delta_h = 0.5\) <span class="assume">assumption</span>: <span class="num">δ<sub>e</sub> = 0.5 × 14.75° = 7.4° = 0.129 rad</span>, trailing edge <b>up</b>.
+<div class="units">rad × (rad/rad) = rad.</div></li>
+</ol>
+<div class="photos" style="margin-top:12px">
+<figure class="photo"><img src="img/photos/d01_rc_servo_with_horn.jpg" alt="A black hobby servo with a two-armed servo horn on its output shaft and a three-wire cable with a connector." loading="lazy"><figcaption>A <b>servo actuator (servo)</b>. The black arm is the <b>servo horn</b>; a <b>pushrod</b> clips into one of its holes and runs to the <b>control horn</b> on the elevator. The three wires are ground, power and the PWM signal. <span class="credit">Photo: "SERV-05-ST (14337807344)" by oomlout, CC BY-SA 2.0, via Wikimedia Commons (resized).</span></figcaption></figure>
+</div>
+</section>
+
+<!-- ============ 13 · MODEL B: AIR TO ROTATION ============ -->
+<section class="step" id="model-b" data-title="Model: air → rotation">
+<h2>The model, part 2: from elevator angle to rotation</h2>
+<p class="focus">Focus: four physics stages turn 7.4° of elevator into a force, a torque and an angular acceleration; then check the answer is reasonable. Parts 1 and 2 together are the worked example.</p>
+<p class="vars">Carried over from part 1: elevator deflection \(\delta_e = 0.129\) rad (7.4°), trailing edge up, at airspeed \(V = 15\) m/s.</p>
+<div class="d1-planescroll"><svg class="fig" id="d1planeB" viewBox="0 0 640 250" role="img" aria-label="Side view of the Lark at the worked-example values: elevator 7.4 degrees trailing edge up, tail force 1.60 newtons down, tail arm 0.55 meters, moment plus 0.88 newton-meters nose up" style="max-width:640px"></svg></div>
+<ol class="steps" start="8" style="counter-reset:st 7">
+<li><span class="where">Tail lift coefficient</span><br>\(\Delta C_L = k_\delta\,\delta_e\) with \(k_\delta = 2.0\ \text{/rad}\) <span class="assume">assumption</span>: <span class="num">ΔC<sub>L</sub> = 2.005 × 0.1287 = 0.258</span>.
+<div class="units">(1/rad) × rad = no unit.</div></li>
+<li><span class="where">Tail force vector</span><br>The magnitude comes from \(F = qSC_L\) with the tail area \(S_t = 0.045\ \text{m}^2\) <span class="assume">assumption: measure yours</span> and \(q = \tfrac12\rho V^2 = 137.8\) Pa. In level flight the oncoming air is horizontal, so this force is vertical, and since the trailing edge is up it points <b>down</b>:
+<div class="eq">\[ F_t = q\,S_t\,\Delta C_L, \qquad F_{t,y} = -F_t \]</div>
+<p style="margin:0">The first is a scalar equation for the magnitude; the second gives the y-component (y is up). Numbers: <span class="num">F<sub>t</sub> = 137.8 × 0.045 × 0.258 = 1.60 N</span>, <span class="num">F<sub>t,y</sub> = −1.60 N</span>.</p>
+<div class="units">Pa × m² × (no unit) = N.</div></li>
+<li><span class="where">Torque about the CG</span><br>The tail's lever arm is \(\ell_t = 0.55\ \text{m}\) behind the CG <span class="assume">assumption: measure yours</span>. A downward force behind the CG lifts the nose, which is positive \(M\). Since \(F_{t,y}\) is negative for a downward force, the signed scalar equation is
+<div class="eq">\[ M = -\ell_t\,F_{t,y} \]</div>
+<p style="margin:0"><span class="num">M = −0.55 × (−1.60) = +0.88 N·m</span>, nose up. Check the sign: tail pushed up (\(F_{t,y} > 0\)) gives \(M < 0\), nose down. Correct.</p>
+<div class="units">m × N = N·m.</div></li>
+<li><span class="where">Rotation (preview of Day 5)</span><br>\(M = I\,d\omega/dt\) with \(I_{yy} = 0.07\ \text{kg}\cdot\text{m}^2\) <span class="assume">assumption</span>, the moment of inertia about the pitch axis:
+<div class="eq">\[ \frac{d\omega}{dt} = \frac{M}{I_{yy}} = \frac{0.88}{0.07} = 12.6\ \text{rad/s}^2 \approx 720^\circ/\text{s}^2 \]</div>
+<div class="units">N·m / (kg·m²) = 1/s², written rad/s².</div>
+<p class="vars" style="margin:6px 0 0">That is only the <b>first instant</b>. As the nose rotates, the tail meets the air at a new angle and pushes back (<b>damping</b>), and the plane's stability, which comes mostly from the tail, resists the rotation too. Then the wing's angle grows, its lift grows, and the path curves up. That is Days 4 and 5.</p></li>
+</ol>
+<div class="card" style="margin-top:14px">
+<h3>Is this reasonable?</h3>
+<ul>
+<li><b>Compare with the weight.</b> With \(m = 1.5\) kg <span class="assume">assumption</span>, the weight is \(mg = 1.5 \times 9.81 = 14.7\) N. The tail force is about 11% of that. A small correction force, as expected for a tail.</li>
+<li><b>Compare with the wing.</b> In level flight the wing must carry roughly the weight, 14.7 N. With wing area \(S = 0.24\ \text{m}^2\) <span class="mfr">manual</span>, \(C_L = 14.7/(137.8 \times 0.24) \approx 0.45\): a normal cruise value (Day 4). The tail's 0.26 change is about half of that, from a much smaller surface. Plausible.</li>
+<li><b>In everyday terms.</b> 1.60 N is the weight of about 163 g (1.60/9.81 kg), roughly a phone pressing on the tail.</li>
+<li><b>Rotation.</b> If 12.6 rad/s² stayed constant for 0.1 s (it won't: damping and stability push back), the pitch rate would reach \(12.6 \times 0.1 = 1.26\) rad/s, about 72°/s. Fast, but that is a quick half-stick yank on a light plane. Plausible.</li>
+</ul>
+<p class="vars"><b>How confident are we?</b> The radio, CRSF and expo stages are documented. The servo travel, linkage ratio, \(k_\delta\), tail area, tail arm and inertia are assumptions, so the force is probably right to within a factor of about 1.5, not to three digits. Your homework measurements will tighten it.</p>
+</div>
+</section>
+
+<!-- ============ 14 · QUANTITIES TABLE ============ -->
+<section class="step" id="qty" data-title="Quantities table">
+<h2>Every quantity in today's lesson</h2>
+<p class="focus">Focus: which quantities are vectors, which are signed scalars, and where each number comes from. Units are SI, the International System of Units (meters, kilograms, seconds).</p>
+<div class="scroll d1-qtywrap"><table class="qty">
+<thead><tr><th>Symbol</th><th>Quantity</th><th>Scalar or vector</th><th>SI unit</th><th>Value used</th><th>Where it comes from</th></tr></thead>
+<tbody>
+<tr><td>\(s\)</td><td>Pitch stick position (+ = back)</td><td>scalar (signed)</td><td>none</td><td>0.5</td><td>chosen input</td></tr>
+<tr><td>\(u_{\text{ch}}\)</td><td>Radio channel pulse width</td><td>scalar</td><td>µs</td><td>1250 µs</td><td><span class="ver">doc</span> convention: forward = high, 1500 center</td></tr>
+<tr><td>\(c\)</td><td>CRSF channel value</td><td>scalar (count)</td><td>none</td><td>591</td><td>derived; INAV crsf.c mapping <span class="ver">doc</span></td></tr>
+<tr><td>\(e\)</td><td>INAV manual expo</td><td>scalar</td><td>none</td><td>0.35</td><td><span class="ver">INAV default</span> manual_rc_expo = 35</td></tr>
+<tr><td>\(x\)</td><td>Stick after expo</td><td>scalar</td><td>none</td><td>0.369</td><td>derived: \(s(1-e+es^2)\)</td></tr>
+<tr><td>\(\Delta u\)</td><td>Servo pulse offset from 1500 µs</td><td>scalar</td><td>µs</td><td>184 µs</td><td>derived: 500 µs × x × rate (rate 100% <span class="ver">INAV default</span>)</td></tr>
+<tr><td>\(\delta_h\)</td><td>Servo horn angle</td><td>scalar</td><td>rad</td><td>0.257 rad (14.75°)</td><td>derived, using 40° per 500 µs <span class="assume">assumption</span></td></tr>
+<tr><td>\(r\)</td><td>Linkage ratio \(\delta_e/\delta_h\)</td><td>scalar</td><td>none</td><td>0.5</td><td><span class="assume">assumption</span></td></tr>
+<tr><td>\(\delta_e\)</td><td>Elevator deflection (+ = trailing edge up)</td><td>scalar (signed)</td><td>rad</td><td>0.129 rad (7.4°)</td><td>derived</td></tr>
+<tr><td>\(k_\delta\)</td><td>Tail \(C_L\) change per radian of elevator</td><td>scalar</td><td>1/rad</td><td>2.0 /rad (0.035 /°)</td><td><span class="assume">assumption</span> (thin-airfoil estimate, shared data)</td></tr>
+<tr><td>\(\Delta C_L\)</td><td>Change in tail lift coefficient</td><td>scalar</td><td>none</td><td>0.258</td><td>derived</td></tr>
+<tr><td>\(\rho\)</td><td>Air density</td><td>scalar</td><td>kg/m³</td><td>1.225</td><td>derived from ISA sea-level constants <span class="ver">constant</span></td></tr>
+<tr><td>\(V\)</td><td>Airspeed, the magnitude of \(\vec V_a\) (velocity relative to the air)</td><td>vector magnitude</td><td>m/s</td><td>15</td><td><span class="assume">assumption</span>, middle of Flightory's 13.9–16.7 m/s</td></tr>
+<tr><td>\(q\)</td><td>Dynamic pressure \(\tfrac12\rho V^2\)</td><td>scalar</td><td>Pa</td><td>137.8 Pa</td><td>derived</td></tr>
+<tr><td>\(S_t\)</td><td>Horizontal-tail area</td><td>scalar</td><td>m²</td><td>0.045</td><td><span class="assume">assumption</span>: measure yours</td></tr>
+<tr><td>\(\vec F_t\)</td><td>Tail force</td><td><b>vector</b></td><td>N</td><td>points down</td><td>derived</td></tr>
+<tr><td>\(F_t\)</td><td>Tail force magnitude \(|\vec F_t|\)</td><td>scalar, ≥ 0</td><td>N</td><td>1.60 N</td><td>derived: \(qS_t\Delta C_L\)</td></tr>
+<tr><td>\(F_{t,y}\)</td><td>Tail force y-component (y up)</td><td>scalar (signed)</td><td>N</td><td>−1.60 N</td><td>derived</td></tr>
+<tr><td>\(\ell_t\)</td><td>Tail arm, CG to tail</td><td>scalar</td><td>m</td><td>0.55</td><td><span class="assume">assumption</span>: measure yours</td></tr>
+<tr><td>\(M\)</td><td>Pitching moment about the CG (+ = nose up)</td><td>scalar (signed); really one component of a vector</td><td>N·m</td><td>+0.88 N·m</td><td>derived: \(-\ell_t F_{t,y}\)</td></tr>
+<tr><td>\(I_{yy}\)</td><td>Pitch moment of inertia</td><td>scalar</td><td>kg·m²</td><td>0.07</td><td><span class="assume">assumption</span>: \(m k^2\) with \(k \approx 0.22\) m</td></tr>
+<tr><td>\(\theta,\ \omega\)</td><td>Pitch angle; pitch rate \(d\theta/dt\)</td><td>scalars (signed)</td><td>rad; rad/s</td><td>ω = 0 at the start</td><td>definitions</td></tr>
+<tr><td>\(d\omega/dt\)</td><td>Angular acceleration in pitch</td><td>scalar (signed)</td><td>rad/s²</td><td>12.6 rad/s²</td><td>derived: \(M/I_{yy}\)</td></tr>
+<tr><td>\(dF_t/ds\)</td><td>Sensitivity of tail force to stick</td><td>scalar</td><td>N (per unit stick)</td><td>3.96 N</td><td>derived: product of stage slopes</td></tr>
+<tr><td>\(m\)</td><td>Lark all-up mass</td><td>scalar</td><td>kg</td><td>1.5</td><td><span class="assume">assumption</span>: weigh yours</td></tr>
+<tr><td>\(g\)</td><td>Gravitational acceleration, magnitude of \(\vec g\) (points down)</td><td>vector magnitude</td><td>m/s²</td><td>9.81</td><td><span class="ver">constant</span>: standard gravity 9.80665, rounded</td></tr>
+<tr><td>\(f\)</td><td>Servo pulse rate</td><td>scalar</td><td>Hz = 1/s</td><td>50 Hz (every 20 ms)</td><td><span class="ver">INAV default</span> servo_pwm_rate</td></tr>
+</tbody></table></div>
+</section>
+
+<!-- ============ 16 · CALC BC IN ACTION ============ -->
+<section class="step" id="calc" data-title="Calc BC in action">
+<h2>Calc BC in action: how sensitive is the tail to your thumb?</h2>
+<p class="focus">Focus: differentiate the expo curve, then multiply six slopes to get newtons per unit of stick.</p>
+<aside class="link">
+<p><b>Question about the plane:</b> near half-back stick at 15 m/s, how much extra tail force does a small extra stick movement make? That's \(dF_t/ds\).</p>
+<p><b>Step 1, the expo derivative (power rule).</b> \(x = (1-e)\,s + e\,s^3\), so</p>
+<div class="eq">\[ \frac{dx}{ds} = 1 - e + 3e\,s^2 \]</div>
+<p>At center, \(s = 0\): slope \(1 - e = 0.65\). At full stick, \(s = 1\): slope \(1 + 2e = 1.70\). At \(s = 0.5\): \(0.65 + 3(0.35)(0.25) = 0.9125\). Expo makes the plane gentle near center and quicker near the ends, while both curves still reach full throw at \(s = 1\).</p>
+<p><b>Step 2, the other slopes</b> (each stage is a straight line, so its slope is a constant):</p>
+<div class="eq">\[ \frac{d\Delta u}{dx} = 500\ \mu\text{s},\quad \frac{d\delta_h}{d\Delta u} = \frac{0.698\ \text{rad}}{500\ \mu\text{s}} = 0.001396\ \tfrac{\text{rad}}{\mu\text{s}},\quad \frac{d\delta_e}{d\delta_h} = 0.5,\quad \frac{d\Delta C_L}{d\delta_e} = 2.005\ \tfrac{1}{\text{rad}},\quad \frac{dF_t}{d\Delta C_L} = qS_t = 6.20\ \text{N} \]</div>
+<p><b>Step 3, the chain rule:</b></p>
+<div class="eq">\[ \frac{dF_t}{ds} = 0.9125 \times 500 \times 0.001396 \times 0.5 \times 2.005 \times 6.20 = 3.96\ \text{N per unit stick} \]</div>
+<div class="units">\(\mu\text{s}\cdot\tfrac{\text{rad}}{\mu\text{s}}\cdot\tfrac{1}{\text{rad}}\cdot\text{N} = \text{N}\): newtons per unit of the (unitless) stick.</div>
+<p><b>Step 4, use it.</b> Linear approximation: moving the stick from 0.50 to 0.55 adds about \(3.96 \times 0.05 = 0.20\) N. <b>Check by composing directly:</b> all the straight-line stages together are \(F_t = K x\) with \(K = 4.34\) N, so \(F_t(s) = 4.34\,s(1-e+es^2)\), a cubic. Its derivative is \(4.34\,(0.9125) = 3.96\) N. Same answer, as the chain rule promises.</p>
+<p><b>Speed sensitivity:</b> \(F_t \propto V^2\), so \(dF_t/dV = 2F_t/V = 2(1.60)/15 = 0.21\) N per m/s at 15 m/s. Engineers call \(dF_t/ds\) the <b>gain</b> of the chain. On Day 6 you'll see that a feedback loop with too much gain can oscillate.</p>
+</aside>
+<h3>Try it: the expo curve and its tangent</h3>
+<div class="lab">
+<div class="ctrl" id="d1ctl2"></div>
+<div><svg class="chart" id="d1chartE" role="img" aria-label="Expo curve: stick s versus output x, with the straight no-expo line dashed and the tangent at the current stick position"></svg>
+<p class="vars">Solid: INAV expo. Dashed: no expo. The short dark line is the <b>tangent</b> at your stick position; its slope is the derivative.</p></div>
+</div>
+<div class="scroll" style="margin-top:10px"><table id="d1slopes"></table></div>
+<p class="vars">The table uses the worked-example values for everything except the stick and expo set by these two sliders.</p>
+<div class="predict">
+<h4>Prediction 3 · expo</h4>
+<p>With expo at 35%, is the elevator <b>more</b> or <b>less</b> sensitive to tiny stick movements near center than with expo at 0%? And near full stick? Predict first, then move the sliders.</p>
+<div class="opts">
+<label><input type="radio" name="d1p3" value="less"> less near center, more near the ends</label>
+<label><input type="radio" name="d1p3" value="more"> more near center, less near the ends</label>
+<label><input type="radio" name="d1p3" value="same"> the same everywhere</label>
+</div>
+<button type="button" class="ghost" data-reveal="d1r3">Check</button>
+<div class="reveal" id="d1r3"><b>Less near center, more near the ends.</b> The slope at center is \(1 - e = 0.65\), compared with 1 with no expo. At full stick it is \(1 + 2e = 1.70\). Same end points, different shape. Pilots use expo so small corrections feel gentle without losing full throw.</div>
+</div>
+</section>
+
+<!-- ============ 17 · LAB ============ -->
+<section class="step" id="lab" data-title="Lab">
+<h2>Stick-to-force lab</h2>
+<p class="focus">Focus: change one slider at a time and watch the tail force; predict before you look.</p>
+<p class="vars">Every number from the model screens is live here. Start with the "Worked example" preset: half-back stick, 15 m/s, tail force 1.60 N down. Drawing not to scale; the nose is on the right and the relative air flows toward the tail.</p>
+<div class="lab">
+<div class="ctrl" id="d1ctl"></div>
+<div>
+<div class="d1-planescroll"><svg class="fig" id="d1plane" viewBox="0 0 640 250" role="img" aria-label="Side view of the Lark showing elevator deflection, the tail force arrow and the pitching moment"></svg></div>
+<div class="readout" id="d1readout"></div>
+<h3 style="margin-top:10px">Tail force vs airspeed</h3>
+<svg class="chart" id="d1chartV" role="img" aria-label="Tail force magnitude versus airspeed, a parabola, with a dot at the current airspeed"></svg>
+<p class="vars">A parabola, because \(F_t \propto V^2\). The dot is your current airspeed.</p>
+</div>
+</div>
+<div class="grid2">
+<div class="predict">
+<h4>Prediction 4 · same stick, slow plane</h4>
+<p>Right after a hand launch the Lark might be going only about 7 m/s instead of 15. You hold the same half-back stick. Compared with 1.60 N, the tail force will be:</p>
+<div class="opts">
+<label><input type="radio" name="d1p4" value="same"> about the same</label>
+<label><input type="radio" name="d1p4" value="half"> about half</label>
+<label><input type="radio" name="d1p4" value="fifth"> about one-fifth</label>
+<label><input type="radio" name="d1p4" value="double"> about double</label>
+</div>
+<button type="button" class="ghost" data-reveal="d1r4">Check (then try the "Slow, just after launch" preset)</button>
+<div class="reveal" id="d1r4">About <b>one-fifth</b>. The force scales with \(V^2\): \((7/15)^2 \approx 0.22\), so about 0.35 N. The same stick has about a fifth of the effect. This is called <b>control authority</b>, and it shrinks fast at low speed. Keep it in mind for Day 7, but don't use it to explain Flight 1 or 2: it's one ingredient, not a conclusion.</div>
+</div>
+<div class="predict">
+<h4>Prediction 5 · a longer tail arm</h4>
+<p>You keep 15 m/s and half-back stick but imagine a tail arm 20% longer (0.66 m instead of 0.55 m). What happens to the tail <b>force</b> and to the <b>moment</b>?</p>
+<div class="opts">
+<label><input type="radio" name="d1p5" value="both"> both grow 20%</label>
+<label><input type="radio" name="d1p5" value="moment"> force the same, moment +20%</label>
+<label><input type="radio" name="d1p5" value="force"> force +20%, moment the same</label>
+</div>
+<button type="button" class="ghost" data-reveal="d1r5">Check (then move the tail-arm slider)</button>
+<div class="reveal" id="d1r5"><b>Force the same, moment +20%.</b> The force \(F_t = qS_t\Delta C_L\) doesn't contain \(\ell_t\) at all. The moment \(M = -\ell_t F_{t,y}\) is proportional to \(\ell_t\): 0.88 → 1.06 N·m. (A real longer boom would also add inertia, which this slider holds fixed.) That's why the Lark has a long carbon boom: a small tail on a long lever can rotate the whole plane.</div>
+</div>
+</div>
+</section>
+
+<!-- ============ 18 · SIMULATOR STEP 0 ============ -->
+<section class="step" id="sim" data-title="Simulator step 0">
+<h2>Simulator build, step 0: a chain of pure functions</h2>
+<p class="focus">Focus: the simulator starts as small functions, one per stage of the chain. You write the five gaps that hold today's core ideas.</p>
+<div class="grid2">
+<div class="card">
+<h3>The algorithm in words</h3>
+<p>Write one small function per stage. Each takes numbers in and returns a number, and changes nothing else (a <b>pure</b> function). Then <code>stick_to_force</code> calls them in order, passing each output on as the next input: <b>function composition</b>. There is no time yet: the answer is the force at one instant. On Day 3 a time loop arrives and the plane (still a point) starts to move; on Day 5 a tail force like this one goes inside that loop and makes the nose rotate.</p>
+<p><b>Why pure functions?</b> You can test each one alone against a hand calculation. That's how you'll find mistakes when the simulator gets big.</p>
+</div>
+<div class="card">
+<h3>Pseudocode</h3>
+<pre class="d1-code"><code>given stick s, airspeed V and the plane's numbers:
+  x      = expo(s, e)
+  du     = clip(500 * x * rate, -500, +500)     # microseconds
+  dh     = du * (horn travel in rad / 500)      # horn angle, rad
+  de     = linkage * dh                         # elevator, rad
+  dCL    = k_delta * de
+  q      = 1/2 * rho * V^2                      # Pa
+  F_y    = -q * S_t * dCL                       # N, y up
+  M      = -l_t * F_y                           # N*m, + nose up
+  domega = M / I                                # rad/s^2
+return all of them</code></pre>
+</div>
+</div>
+<h3>Your turn: <code>exercises/day01_tail_force.py</code></h3>
+<p>The radio, servo and linkage stages are provided. <b>You write the five gaps:</b></p>
+<ol>
+<li><code>expo(s, e)</code>: one line, \(x = s(1-e+es^2)\). Check: <code>expo(0.5, 0.35)</code> = 0.36875.</li>
+<li><code>dynamic_pressure(rho, v)</code>: one line, \(q = \tfrac12\rho V^2\). Check: 137.8 Pa at 15 m/s.</li>
+<li><code>tail_force_y(q, s_tail, dcl)</code>: one line. The magnitude is \(qS_t\Delta C_L\); y points up and the force points down, so think about the sign.</li>
+<li>Finish <code>stick_to_force()</code>: three lines that compute <code>q</code>, <code>fy</code> and <code>m</code> by calling the functions above.</li>
+<li><code>sensitivity_chain_rule()</code>: multiply the six slopes (the chain rule). check() compares it with a numerical derivative \([F(s+h) - F(s-h)]/2h\).</li>
+</ol>
+<p>Press <b>Run</b>. Before you fill anything it prints TODO lines; that's expected. The solution unlocks only after you've run your own code once. The file is yours: it'll be logged as your code, not AI-written code.</p>
+<p class="vars"><b>What to do:</b> press <b>▶ Run my code</b> once; it prints <code>TODO</code> lines for the empty gaps. Fill the lines marked <code># YOUR CODE</code> one gap at a time, press Run again after each, and keep going until the output shows <b>CHECK: PASS</b>.</p>
+<div class="pylab" data-file="day01_tail_force.py"></div>
+<p class="vars">If the Python box doesn't load, open the file in any editor and run <code>python3 day01_tail_force.py</code> in Terminal from the <code>exercises</code> folder. Standard library only, no installs. <b>Stretch:</b> predict \(F(20\ \text{m/s}) / F(10\ \text{m/s})\) before computing it, then add a line that prints it.</p>
+<details class="card" style="margin-top:12px"><summary><b>Going further (optional): the JavaScript behind the lab</b></summary>
+<p class="vars">The lab on the previous screen runs this exact code, printed from the running page. Written by Claude, an artificial intelligence (AI). Match each line to a stage of the model; angles are radians inside the code, degrees only on screen.</p>
+<pre class="d1-code"><code id="d1code"></code></pre>
+</details>
+</section>
+
+<!-- ============ 20 · BIGGER MACHINES ============ -->
+<section class="step" id="bigger" data-title="Bigger machines">
+<h2>Same physics, bigger machines</h2>
+<p class="focus">Focus: airliners and rockets use the same idea: make a force away from the CG to get a torque.</p>
+<div class="card">
+<h3 style="margin-top:0">Same physics, bigger machines</h3>
+<div class="grid2">
+<div>
+<h4>An airliner's fly-by-wire pitch chain</h4>
+<p>In a "fly-by-wire" airplane, the pilot's controls are not mechanically linked to the control surfaces. The FAA's <a href="https://www.faa.gov/sites/faa.gov/files/08_phak_ch6.pdf" target="_blank" rel="noopener"><i>Pilot's Handbook of Aeronautical Knowledge</i>, chapter 6</a> describes it as replacing "the physical connection between pilot controls and the flight control surfaces with an electrical interface" <span class="ver">FAA</span>.</p>
+<p>The Airbus A320, which first flew on February 22, 1987, was the first civil aircraft with full digital fly-by-wire, and pilots use a side-stick instead of a yoke <span class="ver">Airbus</span>. The FAA's certification document for the A320 says its elevators are positioned "by electronic signals sent via airplane wiring from the flight control computers to hydraulic actuators", with three independent hydraulic systems <span class="assume">verify</span>. Boeing's 777 also flies by wire; the National Aeronautics and Space Administration (NASA) notes its fly-by-wire wing and tail controls replace "bulkier and heavier pulley and cable systems" <span class="ver">NASA</span>.</p>
+<p>The chain has the same shape as yours: <b>side-stick → computers → actuator → elevator → \(F = qSC_L\) on the tail → \(M = F\ell\)</b>. Like your ANGLE mode, the computers don't simply copy the stick: the FAA notes there is no longer a fixed one-to-one relationship between pilot input and surface command <span class="assume">verify</span>.</p>
+</div>
+<div>
+<h4>A rocket's "elevator": the gimbaled engine</h4>
+<p>A rocket in space has no air to push on, and even in the atmosphere it can't rely on fins alone. NASA's Glenn Research Center explains that "the exhaust nozzle of the rocket can be swiveled from side to side". The tilted thrust no longer passes through the CG, so it makes a torque about the CG and turns the rocket <span class="ver">NASA</span>. NASA names the Space Shuttle and the Saturn V moon rockets as examples.</p>
+<svg class="fig" viewBox="0 0 300 220" role="img" aria-label="A rocket with its nozzle swiveled. The tilted thrust pushes the tail end sideways, a lever arm below the CG, making a torque that turns the nose the other way">
+<defs><marker id="d1m20" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="accf"/></marker></defs>
+<path d="M150,18 C165,36 168,60 168,80 L168,160 L132,160 L132,80 C132,60 135,36 150,18 Z" class="soft"/>
+<path d="M150,18 C165,36 168,60 168,80 L168,160 L132,160 L132,80 C132,60 135,36 150,18 Z" class="ink" stroke-width="1.6"/>
+<path d="M140,160 L160,160 L170,186 L146,190 Z" class="inkf"/>
+<circle cx="150" cy="96" r="5" class="bgf"/><circle cx="150" cy="96" r="5" class="ink" stroke-width="2"/><text x="160" y="100">CG</text>
+<line x1="157" y1="178" x2="120" y2="134" class="acc" stroke-width="3.5" marker-end="url(#d1m20)" transform="translate(-12,0)"/>
+<text x="14" y="150" class="a">thrust, tilted</text>
+<text x="14" y="168" class="m">(nozzle swiveled)</text>
+<path d="M160,14 A70,70 0 0 1 214,46" class="acc" stroke-width="2.5" marker-end="url(#d1m20)"/>
+<text x="196" y="16" class="m">nose turns right</text>
+<line x1="210" y1="96" x2="210" y2="176" class="mut"/><text x="214" y="140" class="m">lever arm</text>
+</svg>
+<p class="vars">Same equation: the sideways part of the thrust times its distance from the CG is the torque. On Day 6 you'll see that a Falcon 9 booster uses engine gimbals in a feedback loop.</p>
+</div>
+</div>
+<div class="photos" style="margin-top:12px">
+<figure class="photo"><img src="img/photos/d01_sidestick_flybywire.jpg" alt="A black airliner sidestick handle with a red button, mounted on its metal sensor housing with a rubber boot." loading="lazy"><figcaption>A fly-by-wire <b>sidestick</b> like those in Airbus cockpits. It isn't tied to cables; it sends the stick angle to flight-control computers, the way your radio transmitter's gimbal sends it toward INAV. <span class="credit">Photo: "Sidestick hg" by Hannes Grobe, CC BY-SA 3.0, via Wikimedia Commons (resized).</span></figcaption></figure>
+<figure class="photo"><img src="img/photos/d01_ssme_gimbal_test_firing.jpg" alt="A bell-shaped rocket engine nozzle firing on a test stand, with steam around it and a bright exhaust plume below." loading="lazy"><figcaption>A Space Shuttle main engine in a <b>gimbal</b> test at NASA Stennis: actuators tilt the running engine a few degrees to steer the vehicle. <span class="credit">Photo: "Shuttle Main Engine Firing in Gimbal Test - GPN-2000-000552" by NASA, Public domain, via Wikimedia Commons (resized).</span></figcaption></figure>
+</div>
+<div class="card" style="margin-top:12px">
+<h4 style="margin-top:0">Real aviation &amp; rockets: build one yourself</h4>
+<p>A model rocket has no gimbal. Its fins sit behind the CG, so if the nose swings off course, the air pushes on the fins and the lever arm turns the rocket back: your tail's \(M = F\ell\) again (Day 5 goes deeper). If you build one, follow the National Association of Rocketry (NAR) <a href="https://nar.org/ModelRocketSafetyCode" target="_blank" rel="noopener">Model Rocket Safety Code</a> or the <a href="https://tripoli.org/safety" target="_blank" rel="noopener">Tripoli Rocketry Association safety code</a>: certified motors, adult supervision. Gimbaled engines also carry Earth-observation satellites such as Landsat 9 (launched 2021 on an Atlas V), which watch coastlines and burn scars from orbit.</p>
+</div>
+<p style="margin-top:8px"><b>For your UAV this means:</b> the Lark has no computers between stick and servo in MANUAL, no hydraulics, and no engine gimbal, but the physics is identical. A control effector (elevator or nozzle) makes a modest force far from the CG, and the lever arm turns it into a torque that rotates the vehicle. In ANGLE mode, your flight controller (FC), the SpeedyBee F405 WING APP board, plays the role of the airliner's flight-control computers.</p>
+</div>
+</section>
+
+<!-- ============ 21 · YOUR MISSION + HOMEWORK ============ -->
+<section class="step" id="mission" data-title="Your mission">
+<h2>Your mission: steady pictures need control authority</h2>
+<p class="focus">Focus: what \(F_t \propto V^2\) means for a survey flight over water, and the real numbers you'll measure to replace today's assumptions.</p>
+<div class="grid2">
+<div>
+<p>TamAir's goal is to find trash, especially near waterways, from the air. A survey camera wants the plane to fly <b>steady</b>: every unwanted pitch wobble tilts the camera and blurs or shifts the picture (Day 10 puts numbers on that). Holding the plane steady in gusty air near water means the elevator must be able to make enough torque, quickly.</p>
+<p>Today's math gives a first design rule: the tail force for a given stick scales with \(V^2\). If you fly slower to get sharper photos, say 12 m/s instead of 15 m/s, the same elevator movement gives only \((12/15)^2 = 0.64\) of the force, so 64%. Slower means sharper pictures but less control authority. That trade-off is a real design question for the mission. Today it is a <b>question, not a result</b>: we haven't measured your Lark yet, and no flight data exist.</p>
+</div>
+<img class="d1-photo" src="img/lark_field.jpg" alt="The blue TAM AIR Lark in a field">
+</div>
+<h3>Homework: your real hardware</h3>
+<p>Right now the model uses Flightory's recommendations and estimates. Fill in what you know, photograph each part, and copy the list to Claude. "I don't know" is a fine answer.</p>
+<div class="d1-inv" id="d1inv">
+<div><label for="i_radio">RadioMaster model (for example TX16S, Boxer, Zorro, Pocket)</label><input type="text" id="i_radio"></div>
+<div><label for="i_edgetx">EdgeTX version on the radio</label><input type="text" id="i_edgetx"></div>
+<div><label for="i_cftx">Crossfire transmitter module (for example Micro TX V2, Nano TX)</label><input type="text" id="i_cftx"></div>
+<div><label for="i_cfrx">Crossfire receiver (for example Nano RX)</label><input type="text" id="i_cfrx"></div>
+<div><label for="i_inav">INAV version used in 2025 (if known)</label><input type="text" id="i_inav"></div>
+<div><label for="i_fcb">Flight controller (confirm SpeedyBee F405 WING APP?)</label><input type="text" id="i_fcb"></div>
+<div><label for="i_motor">Motor (brand, size, KV)</label><input type="text" id="i_motor"></div>
+<div><label for="i_prop">Propeller (diameter × pitch)</label><input type="text" id="i_prop"></div>
+<div><label for="i_esc">Electronic speed controller (brand, amps)</label><input type="text" id="i_esc"></div>
+<div><label for="i_servos">Servos (model)</label><input type="text" id="i_servos"></div>
+<div><label for="i_battery">Battery (Li-ion or LiPo, number of cells, capacity in milliamp-hours, mAh)</label><input type="text" id="i_battery"></div>
+<div><label for="i_gpsm">GPS / compass module</label><input type="text" id="i_gpsm"></div>
+<div><label for="i_vtxm">Walksnail video transmitter and camera kit</label><input type="text" id="i_vtxm"></div>
+</div>
+<div style="margin-top:12px"><button type="button" data-copy="#d1inv" data-copy-title="MY HARDWARE">Copy my hardware list</button></div>
+<h3>Homework: measure your Lark</h3>
+<p>These replace the model's assumptions with <span class="meas">measured</span> numbers. <b>Safety: props off for any bench test. Don't change any INAV settings as part of this project; it's read-only for now.</b></p>
+<div class="d1-inv" id="d1meas">
+<div><label for="m_auw">All-up weight with battery, on a kitchen scale (g)</label><input type="text" id="m_auw"></div>
+<div><label for="m_span">Horizontal tail span, including tips (mm)</label><input type="text" id="m_span"></div>
+<div><label for="m_chord">Horizontal tail average chord, including the elevator (mm)</label><input type="text" id="m_chord"></div>
+<div><label for="m_arm">Tail arm: from the CG point (66 mm behind the wing's leading edge) to ¼ of the way back into the tail's chord (mm)</label><input type="text" id="m_arm"></div>
+<div><label for="m_throw">Elevator throw: props off, MANUAL, full back stick. Trailing-edge movement (mm) and elevator chord (mm)</label><input type="text" id="m_throw"></div>
+<div><label for="m_sd">Is there a microSD card in the flight controller? (yes / no / unknown). If yes, don't delete anything; tell Claude.</label><input type="text" id="m_sd"></div>
+</div>
+<div style="margin-top:12px"><button type="button" data-copy="#d1meas" data-copy-title="MY LARK MEASUREMENTS">Copy my measurements</button></div>
+<p class="vars" style="margin-top:10px">Tail area = span × chord (convert mm² to m² by dividing by 1,000,000). A microSD card might hold Blackbox flight logs from 2025, which would be the first real data for the investigation.</p>
+</section>
+
+<!-- ============ KEY TERMS ============ -->
+<section class="step" id="keyterms" data-title="Key terms">
+<h2>Key terms</h2>
+<p class="focus">Focus: the official name of each part and idea from today, with a photo where there is one.</p>
+<div class="keyterms" data-terms="transmitter,gimbal-stick,rc-link,receiver,channel,flight-controller,firmware,flight-mode,servo,control-horn,pushrod,elevator,horizontal-stabilizer,boom,esc,cg,force,signed-scalar,pressure,dynamic-pressure,air-density,lift-coefficient,radian,torque,pitching-moment,moment-of-inertia,function,composition,chain-rule,sensitivity"></div>
+</section>
+
+<!-- ============ QUIZ ============ -->
+<section class="step" id="quiz" data-title="Check your understanding">
+<h2>Check your understanding</h2>
+<p class="focus">Focus: ten quick questions on today's ideas. They check foundations, not speed. Read the explanation after each one.</p>
+<p><span class="quizscore"></span></p>
+<div class="checkq" data-answer="c"><p class="qq">1 · Which part is this? (On your Lark, one of these moves the elevator.)</p>
+<figure class="photo" style="max-width:320px;margin:6px 0 10px"><img src="img/photos/d01_rc_servo_with_horn.jpg" alt="A black hobby part with a two-armed plastic arm on its top shaft and a three-wire cable." loading="lazy"><figcaption><span class="credit">Photo: "SERV-05-ST (14337807344)" by oomlout, CC BY-SA 2.0, via Wikimedia Commons (resized).</span></figcaption></figure>
+<div class="opts"><label><input type="radio" name="d1q1" value="a"> Electronic speed controller (ESC)</label><label><input type="radio" name="d1q1" value="b"> Radio receiver (RX)</label><label><input type="radio" name="d1q1" value="c"> Servo actuator (servo), with its servo horn on top</label><label><input type="radio" name="d1q1" value="d"> Flight controller (FC)</label></div>
+<div class="why"><b>A servo actuator (servo).</b> The arm on top is the servo horn; a pushrod clips into it and runs to the control horn on the elevator. Inside is a tiny motor, a gearbox and a position sensor, so it turns until its horn matches the pulse width.</div></div>
+<div class="checkq" data-answer="d"><p class="qq">2 · What is the unit of dynamic pressure \(q = \tfrac12\rho V^2\)?</p>
+<div class="opts"><label><input type="radio" name="d1q2" value="a"> newton (N)</label><label><input type="radio" name="d1q2" value="b"> joule (J)</label><label><input type="radio" name="d1q2" value="c"> meters per second squared (m/s²)</label><label><input type="radio" name="d1q2" value="d"> pascal (Pa), which is N/m²</label></div>
+<div class="why"><b>Pascal.</b> \(\tfrac{\text{kg}}{\text{m}^3}\cdot\tfrac{\text{m}^2}{\text{s}^2} = \tfrac{\text{N}}{\text{m}^2} = \text{Pa}\). It is a pressure, a force per area. You only get newtons after multiplying by an area, as in \(F = qSC_L\).</div></div>
+<div class="checkq" data-answer="b"><p class="qq">3 · You pull back. The elevator's trailing edge goes up. Which way does the air push the tail?</p>
+<div class="opts"><label><input type="radio" name="d1q3" value="a"> Up, and that lifts the nose</label><label><input type="radio" name="d1q3" value="b"> Down, and that makes the nose go up</label><label><input type="radio" name="d1q3" value="c"> Down, and that makes the nose go down</label><label><input type="radio" name="d1q3" value="d"> There is no force; the tail only tilts</label></div>
+<div class="why"><b>Down, so the nose goes up.</b> The raised edge bends the air upward, and the air pushes back the opposite way. The tail is behind the CG, so tail down means nose up, like a seesaw. "Up" is the tempting guess because pulling back makes the plane climb.</div></div>
+<div class="checkq" data-answer="a"><p class="qq">4 · In INAV's MANUAL mode (Flight 3), what happens between your stick and the elevator servo?</p>
+<div class="opts"><label><input type="radio" name="d1q4" value="a"> INAV applies the expo curve and the throw limit, then the mixer sends it to the servo. No gyro stabilization.</label><label><input type="radio" name="d1q4" value="b"> INAV holds a target pitch angle using its gyro.</label><label><input type="radio" name="d1q4" value="c"> The stick signal skips the flight controller completely.</label><label><input type="radio" name="d1q4" value="d"> A proportional-integral-derivative (PID) controller chooses the servo position.</label></div>
+<div class="why"><b>Expo, throw limit, mixer, servo.</b> MANUAL is direct control with no stabilization. Holding a target angle with the sensors is ANGLE mode (Flights 1 and 2), which Day 6 explains.</div></div>
+<div class="checkq" data-answer="c"><p class="qq">5 · With half-back stick, the tail force has magnitude 1.60 N and points down. With \(y\) up, which description is right?</p>
+<div class="opts"><label><input type="radio" name="d1q5" value="a"> Magnitude −1.60 N</label><label><input type="radio" name="d1q5" value="b"> Magnitude and y-component are both +1.60 N</label><label><input type="radio" name="d1q5" value="c"> Magnitude 1.60 N; y-component −1.60 N</label><label><input type="radio" name="d1q5" value="d"> The force is a scalar, so its sign shows the direction</label></div>
+<div class="why"><b>Magnitude 1.60 N, y-component −1.60 N.</b> A magnitude is never negative. The direction lives in the sign of the component: down is negative \(y\). The force itself is a vector, \(\vec F_t\).</div></div>
+<div class="checkq" data-answer="b"><p class="qq">6 · Your control link uses the 868/915 MHz band instead of 2.4 GHz. What is the main trade-off?</p>
+<div class="opts"><label><input type="radio" name="d1q6" value="a"> 900 MHz is faster and needs smaller antennas</label><label><input type="radio" name="d1q6" value="b"> 900 MHz carries farther and goes around obstacles better, but needs bigger antennas</label><label><input type="radio" name="d1q6" value="c"> There is no difference except price</label><label><input type="radio" name="d1q6" value="d"> 2.4 GHz is the only band that can carry 16 channels</label></div>
+<div class="why"><b>Range vs size.</b> Lower frequencies travel farther and bend around obstacles better, which suits a long-range plane, but they need bigger antennas. 2.4 GHz is compact and can run faster packet rates with less range.</div></div>
+<div class="checkq" data-answer="a"><p class="qq">7 · At \(V = 10\) m/s with \(\rho = 1.2\) kg/m³, what is \(q = \tfrac12\rho V^2\)?</p>
+<div class="opts"><label><input type="radio" name="d1q7" value="a"> 60 Pa</label><label><input type="radio" name="d1q7" value="b"> 6 Pa</label><label><input type="radio" name="d1q7" value="c"> 120 Pa</label><label><input type="radio" name="d1q7" value="d"> 12 Pa</label></div>
+<div class="why"><b>60 Pa.</b> \(\tfrac12 \times 1.2 \times 10^2 = 0.6 \times 100 = 60\). If you got 6, the speed wasn't squared; 120 forgot the ½.</div></div>
+<div class="checkq" data-answer="d"><p class="qq">8 · Three stages are chained. Their slopes are 2, 3 and 0.5. By the chain rule, the slope of the whole chain is…</p>
+<div class="opts"><label><input type="radio" name="d1q8" value="a"> 5.5 (add the slopes)</label><label><input type="radio" name="d1q8" value="b"> 6.5</label><label><input type="radio" name="d1q8" value="c"> 1</label><label><input type="radio" name="d1q8" value="d"> 3 (multiply the slopes)</label></div>
+<div class="why"><b>3.</b> Slopes of chained stages multiply: \(2 \times 3 \times 0.5 = 3\). That is how the six stage slopes gave \(dF_t/ds \approx 3.96\) N per unit stick today.</div></div>
+<div class="checkq" data-answer="c"><p class="qq">9 · Why does the Lark carry its tail on a long carbon boom?</p>
+<div class="opts"><label><input type="radio" name="d1q9" value="a"> A longer boom makes the tail force itself bigger</label><label><input type="radio" name="d1q9" value="b"> It moves the CG to the tail</label><label><input type="radio" name="d1q9" value="c"> The same small tail force times a longer lever arm gives a bigger moment \(M\)</label><label><input type="radio" name="d1q9" value="d"> It makes the plane harder to rotate, which is the main goal</label></div>
+<div class="why"><b>Longer lever arm, bigger moment.</b> \(F_t = qS_t\Delta C_L\) doesn't contain \(\ell_t\), but \(|M| = F_t\ell_t\) does. A small tail far from the CG can rotate the whole plane.</div></div>
+<div class="checkq" data-answer="d"><p class="qq">10 · Right after launch the Lark flies at 7.5 m/s, half of 15 m/s. Same half-back stick. The tail force becomes about…</p>
+<div class="opts"><label><input type="radio" name="d1q10" value="a"> the same, 1.60 N</label><label><input type="radio" name="d1q10" value="b"> half, 0.80 N</label><label><input type="radio" name="d1q10" value="c"> double, 3.20 N</label><label><input type="radio" name="d1q10" value="d"> a quarter, 0.40 N</label></div>
+<div class="why"><b>A quarter.</b> The force scales with \(V^2\): \((7.5/15)^2 = 0.25\), so about 0.40 N. The same stick does much less at low speed (less control authority). That is one ingredient to keep in mind for Day 7, not an explanation of any flight.</div></div>
+<button type="button" class="ghost" data-quiz-reset>Try the quiz again</button>
+</section>
+
+<!-- ============ 22 · EXERCISE ============ -->
+<section class="step" id="exercise" data-title="Exercise">
+<h2>Exercise</h2>
+<p class="focus">Focus: show what you understand in your own words; then copy your answers to Claude.</p>
+<p class="lead">This is how we measure what you actually understand, as opposed to what Claude built. Answers save in this browser as you type. Key numbers if you need them: \(s = 0.5\), \(\rho = 1.225\) kg/m³, \(S_t = 0.045\) m², \(\Delta C_L = 0.258\), \(\ell_t = 0.55\) m, \(I_{yy} = 0.07\) kg·m², \(e = 0.35\).</p>
+<div class="q"><label for="q1">1 · Explain: trace it <span class="hint">In your own words, explain the path from a half-back pitch stick to the nose rising. Name at least 8 parts and what each one does to the "message". Compare with your Prediction 1.</span></label><textarea id="q1"></textarea></div>
+<div class="q"><label for="q2">2 · Units <span class="hint">Show that ½ρV² has units of pascals, and that M/I has units of 1/s². Why do we still write rad/s²?</span></label><textarea id="q2"></textarea></div>
+<div class="q"><label for="q3">3 · Calculate <span class="hint">With S_t = 0.045 m², ΔC_L = 0.258, ρ = 1.225 kg/m³: find the tail force magnitude at 10 m/s and at 20 m/s, with units. What is the ratio, and why?</span></label><textarea id="q3"></textarea></div>
+<div class="q"><label for="q4">4 · Calculus <span class="hint">For x = s(1 − e + e s²) with e = 0.35, find dx/ds and its value at s = 0.8. Then use the chain rule (the other five slopes multiply to 4.34 N) to find dF_t/ds at s = 0.8. What does it mean for how the plane feels?</span></label><textarea id="q4"></textarea></div>
+<div class="q"><label for="q5">5 · Vector or scalar? <span class="hint">For the tail force with half-back stick: give its magnitude, its direction, and its y-component. Which of these can be negative, and why? Then explain what the sign of M = +0.88 N·m tells you, and why M is "really" a vector.</span></label><textarea id="q5"></textarea></div>
+<div class="q"><label for="q6">6 · Code <span class="hint">Paste your three lines for gaps 1–3 of day01_tail_force.py. Why is it useful that every stage is a pure function? What would change in the code if the servo were mounted reversed?</span></label><textarea id="q6"></textarea></div>
+<div class="q"><label for="q7">7 · Sort the layers <span class="hint">Label each as electronic hardware, firmware, protocol or application software: SpeedyBee F405 WING · INAV · EdgeTX · CRSF · BLHeli_S · INAV Configurator · ICM-42688-P · PWM</span></label><textarea id="q7"></textarea></div>
+<div class="q"><label for="q8">8 · Your flights and mission <span class="hint">In MANUAL (Flight 3) your stick sets the elevator. In ANGLE (Flights 1 and 2), what sets it? Write one new question you have about Flight 2 (don't answer it yet). Then: if you survey at 10 m/s instead of 15 m/s, what fraction of the elevator's force is left?</span></label><textarea id="q8"></textarea></div>
+<div class="q"><label for="q9">9 · Reflect <span class="hint">What did you expect? What surprised you? What is still unclear? What would you ask next?</span></label><textarea id="q9"></textarea></div>
+<button type="button" data-copy="answers">Copy all my answers</button>
+</section>
+
+<!-- ============ 23 · WRAP-UP ============ -->
+<section class="step" id="wrap" data-title="Wrap-up">
+<h2>Wrap-up</h2>
+<p class="focus">Focus: what you can now do, what is still assumed, and what comes next.</p>
+<h3>Today on one page</h3>
+<p class="vars">Half-back stick at 15 m/s, MANUAL mode. Read left to right, then follow the dashed arrow down.</p>
+<svg class="d1-sum" viewBox="0 0 360 470" role="img" aria-label="Visual summary: twelve boxes in a zigzag, from stick s = 0.5 through channel 1250 microseconds, CRSF 591, expo 0.369, servo offset 184 microseconds, horn 14.75 degrees, elevator 7.4 degrees, delta C_L 0.258, q 137.8 pascals, tail force minus 1.60 newtons, moment plus 0.88 newton-meters, to angular acceleration 12.6 radians per second squared">
+<defs><marker id="d1m21" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="accf"/></marker></defs>
+<rect x="10" y="12" width="150" height="52" rx="8" class="bgf"/><rect x="10" y="12" width="150" height="52" rx="8" class="ink" stroke-width="1.2"/>
+<text x="85.0" y="32" text-anchor="middle" class="k">1 · stick</text><text x="85.0" y="52" text-anchor="middle" class="v">s = +0.50</text>
+<line x1="160" y1="38.0" x2="196" y2="38.0" class="acc" stroke-width="2" marker-end="url(#d1m21)"/>
+<rect x="200" y="12" width="150" height="52" rx="8" class="bgf"/><rect x="200" y="12" width="150" height="52" rx="8" class="ink" stroke-width="1.2"/>
+<text x="275.0" y="32" text-anchor="middle" class="k">2 · radio channel</text><text x="275.0" y="52" text-anchor="middle" class="v">1250 µs</text>
+<path d="M275.0,64 L93.0,86" class="acc" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#d1m21)"/>
+<rect x="10" y="88" width="150" height="52" rx="8" class="bgf"/><rect x="10" y="88" width="150" height="52" rx="8" class="ink" stroke-width="1.2"/>
+<text x="85.0" y="108" text-anchor="middle" class="k">3 · CRSF value</text><text x="85.0" y="128" text-anchor="middle" class="v">591</text>
+<line x1="160" y1="114.0" x2="196" y2="114.0" class="acc" stroke-width="2" marker-end="url(#d1m21)"/>
+<rect x="200" y="88" width="150" height="52" rx="8" class="bgf"/><rect x="200" y="88" width="150" height="52" rx="8" class="ink" stroke-width="1.2"/>
+<text x="275.0" y="108" text-anchor="middle" class="k">4 · after expo</text><text x="275.0" y="128" text-anchor="middle" class="v">x = 0.369</text>
+<path d="M275.0,140 L93.0,162" class="acc" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#d1m21)"/>
+<rect x="10" y="164" width="150" height="52" rx="8" class="bgf"/><rect x="10" y="164" width="150" height="52" rx="8" class="ink" stroke-width="1.2"/>
+<text x="85.0" y="184" text-anchor="middle" class="k">5 · servo pulse offset</text><text x="85.0" y="204" text-anchor="middle" class="v">Δu = 184 µs</text>
+<line x1="160" y1="190.0" x2="196" y2="190.0" class="acc" stroke-width="2" marker-end="url(#d1m21)"/>
+<rect x="200" y="164" width="150" height="52" rx="8" class="bgf"/><rect x="200" y="164" width="150" height="52" rx="8" class="ink" stroke-width="1.2"/>
+<text x="275.0" y="184" text-anchor="middle" class="k">6 · servo horn</text><text x="275.0" y="204" text-anchor="middle" class="v">δh = 14.75°</text>
+<path d="M275.0,216 L93.0,238" class="acc" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#d1m21)"/>
+<rect x="10" y="240" width="150" height="52" rx="8" class="bgf"/><rect x="10" y="240" width="150" height="52" rx="8" class="ink" stroke-width="1.2"/>
+<text x="85.0" y="260" text-anchor="middle" class="k">7 · elevator</text><text x="85.0" y="280" text-anchor="middle" class="v">δe = 7.4° = 0.129 rad</text>
+<line x1="160" y1="266.0" x2="196" y2="266.0" class="acc" stroke-width="2" marker-end="url(#d1m21)"/>
+<rect x="200" y="240" width="150" height="52" rx="8" class="soft"/><rect x="200" y="240" width="150" height="52" rx="8" class="ink" stroke-width="1.2"/>
+<text x="275.0" y="260" text-anchor="middle" class="k">8 · tail lift coefficient</text><text x="275.0" y="280" text-anchor="middle" class="v">ΔC<tspan font-size="10" dy="3">L</tspan><tspan dy="-3"> = 0.258</tspan></text>
+<path d="M275.0,292 L93.0,314" class="acc" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#d1m21)"/>
+<rect x="10" y="316" width="150" height="52" rx="8" class="soft"/><rect x="10" y="316" width="150" height="52" rx="8" class="ink" stroke-width="1.2"/>
+<text x="85.0" y="336" text-anchor="middle" class="k">9 · dynamic pressure</text><text x="85.0" y="356" text-anchor="middle" class="v">q = 137.8 Pa</text>
+<line x1="160" y1="342.0" x2="196" y2="342.0" class="acc" stroke-width="2" marker-end="url(#d1m21)"/>
+<rect x="200" y="316" width="150" height="52" rx="8" class="soft"/><rect x="200" y="316" width="150" height="52" rx="8" class="ink" stroke-width="1.2"/>
+<text x="275.0" y="336" text-anchor="middle" class="k">10 · tail force (down)</text><text x="275.0" y="356" text-anchor="middle" class="v">F<tspan font-size="10" dy="3">t,y</tspan><tspan dy="-3"> = −1.60 N</tspan></text>
+<path d="M275.0,368 L93.0,390" class="acc" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#d1m21)"/>
+<rect x="10" y="392" width="150" height="52" rx="8" class="soft"/><rect x="10" y="392" width="150" height="52" rx="8" class="ink" stroke-width="1.2"/>
+<text x="85.0" y="412" text-anchor="middle" class="k">11 · pitching moment</text><text x="85.0" y="432" text-anchor="middle" class="v">M = +0.88 N·m</text>
+<line x1="160" y1="418.0" x2="196" y2="418.0" class="acc" stroke-width="2" marker-end="url(#d1m21)"/>
+<rect x="200" y="392" width="150" height="52" rx="8" class="soft"/><rect x="200" y="392" width="150" height="52" rx="8" class="ink" stroke-width="1.2"/>
+<text x="275.0" y="412" text-anchor="middle" class="k">12 · start of rotation</text><text x="275.0" y="432" text-anchor="middle" class="v">dω/dt = 12.6 rad/s²</text>
+<text x="10" y="466" class="k">Plain: electronics and mechanics. Shaded: air and rotation.</text></svg>
+<div class="grid3">
+<div class="card">
+<h3>You should now be able to…</h3>
+<ul>
+<li>Trace a pitch-stick movement through the radio, link, flight controller, servo and elevator, with a number at every stage.</li>
+<li>Tell hardware, firmware, protocols and apps apart on your own gear.</li>
+<li>Describe a force as a vector (magnitude + direction) and give the signed y-component of the tail force.</li>
+<li>Explain where \(q = \tfrac12\rho V^2\) comes from and why the same stick does less at low speed.</li>
+<li>Compute a torque as a signed scalar and the start of a rotation with \(M = I\,d\omega/dt\).</li>
+<li>Use the chain rule as "product of slopes" to find how sensitive the tail is to your thumb.</li>
+</ul>
+</div>
+<div class="card">
+<h3>What we assumed / what is still unknown</h3>
+<ul>
+<li>Servo travel (40° per 500 µs), linkage ratio (0.5): assumptions.</li>
+<li>Tail area, tail arm, moment of inertia, mass: estimates until you measure.</li>
+<li>\(k_\delta\) from a thin-airfoil estimate, not a measurement.</li>
+<li>Radio settings (rates, expo on the radio), INAV version and your exact parts: unknown.</li>
+<li>Crossfire 50 Hz long-range mode: not verified (150 Hz is).</li>
+<li>We used only the first instant of rotation: no damping, no stability, no wing response yet.</li>
+<li>Nothing today explains any of the three flights.</li>
+</ul>
+</div>
+<div class="card">
+<h3>Next lesson · Day 2</h3>
+<p><b>Vectors, your radio and your sensors.</b> Next time you'll use today's arrows, components and \(q = \tfrac12\rho V^2\) to answer: when the wind blows, why does your ground speed differ from your airspeed, and what do the gyro, accelerometer, barometer, GPS and compass on your flight controller each really measure?</p>
+<p class="vars">Your mastery levels go up only from your exercise answers, not from finishing this page.</p>
+</div>
+</div>
+<div class="card" style="margin-top:16px">
+<h3>Explore further</h3>
+<ul>
+<li><a href="https://www.khanacademy.org/math/ap-calculus-ab/ab-differentiation-2-new/ab-3-1a/v/chain-rule-introduction" target="_blank" rel="noopener">Khan Academy: chain rule introduction</a>: a short video refresher on the BC tool you used to multiply the six slopes.</li>
+<li><a href="https://www.3blue1brown.com/lessons/chain-rule-and-product-rule" target="_blank" rel="noopener">3Blue1Brown: visualizing the chain rule</a>: why "nudge the input, watch each stage" gives a product of slopes.</li>
+<li><a href="https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/dynamic-pressure/" target="_blank" rel="noopener">NASA Glenn Beginner's Guide: dynamic pressure</a>: where \(q = \tfrac12\rho V^2\) comes from, from NASA's own aeronautics primer.</li>
+<li><a href="https://www.faa.gov/sites/faa.gov/files/08_phak_ch6.pdf" target="_blank" rel="noopener">FAA Pilot's Handbook, chapter 6: Flight Controls (PDF)</a>: how real elevators, trim tabs and fly-by-wire work, with Figure 6-10 matching today's tail force.</li>
+<li><a href="https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/gimbal/" target="_blank" rel="noopener">NASA Glenn: gimbaled thrust</a>: the rocket version of today's torque, with diagrams of a swiveling nozzle.</li>
+<li><a href="https://marinedebris.noaa.gov/" target="_blank" rel="noopener">National Oceanic and Atmospheric Administration (NOAA) Marine Debris Program</a>: the U.S. agency that studies trash in waterways and on coasts, the problem your survey flights aim at.</li>
+</ul>
+</div>
+  <p class="card" style="margin-top:14px"><b>Before you go:</b> on the Exercise screen, press <b>Copy all my answers</b>, paste the text to Claude for feedback, then open <a href="Day02_Vectors_Radio_Sensors.html">Day 2 · Vectors, your radio and your sensors</a>. If you stop partway, that is fine: your answers are saved, and the Dashboard's Continue button brings you back.</p>
+</section>
+
+</main>
+<footer id="lessonfoot" class="wrap"><p>TamAir Research Lab · Day 1. Lesson, lab code and explanations written by Claude (AI) for Justin; numbers tagged by source. "Assumption" numbers are estimates to be replaced by Justin's measurements. Sources: SpeedyBee F405 WING APP manual; INAV documentation and source code (github.com/iNavFlight/inav: <a href="https://github.com/iNavFlight/inav/blob/master/docs/Controls.md" target="_blank" rel="noopener">Controls.md</a>, <a href="https://github.com/iNavFlight/inav/blob/master/docs/Settings.md" target="_blank" rel="noopener">Settings.md</a>, <a href="https://github.com/iNavFlight/inav/blob/master/src/main/rx/crsf.c" target="_blank" rel="noopener">src/main/rx/crsf.c</a>, <a href="https://github.com/iNavFlight/inav/blob/master/src/main/fc/rc_curves.c" target="_blank" rel="noopener">src/main/fc/rc_curves.c</a>); Flightory Lark product page and manual; <a href="https://www.faa.gov/sites/faa.gov/files/08_phak_ch6.pdf" target="_blank" rel="noopener">FAA <i>Pilot's Handbook of Aeronautical Knowledge</i>, ch. 6</a>; FAA Final Special Conditions, Airbus A320 (faa.gov); <a href="https://www.airbus.com/en/products-services/commercial-aircraft/passenger-aircraft/a320-family" target="_blank" rel="noopener">Airbus A320 Family page</a>; NASA Spinoff on the Boeing 777 (spinoff.nasa.gov); <a href="https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/gimbal/" target="_blank" rel="noopener">NASA Glenn, "Gimbaled Thrust"</a>; Pololu, "Servo control interface in detail" (pololu.com); <a href="https://team-blacksheep.com/products/prod:crossfire_micro_tx" target="_blank" rel="noopener">TBS Crossfire Micro TX page</a> (150 Hz); <a href="https://www.expresslrs.org/" target="_blank" rel="noopener">expresslrs.org</a>; NAR and Tripoli safety codes; NOAA Marine Debris Program.</p></footer>
+<script src="lark-data.js"></script>
+<script src="course.js"></script>
+<script src="acronyms.js"></script>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/contrib/auto-render.min.js"></script>
+<script src="lab.js"></script>
+<script>
+{
+/* Day 1 lesson code. Written by Claude (AI). */
+const $ = id => document.getElementById(id);
+const f = (v, d = 2) => Lab.fmt(v, d);
+const DEG = Math.PI / 180;
+
+/* ================= SIMULATOR STEP 0: a chain of pure functions ================= */
+// Each stage: numbers in, number out, nothing else changed.
+function stickToChannel(s) {            // s in [-1, 1], + = pulled back
+  return 1500 - 500 * s;               // microseconds: forward is HIGH, back is LOW
+}
+function channelToCrsf(us) {            // INAV crsf.c: 172 <-> 988 us, 1811 <-> 2012 us
+  return Math.round(172 + (us - 988) * 1639 / 1024);
+}
+function expo(s, e) {                   // INAV manual-mode expo, no units
+  return s * (1 - e + e * s * s);
+}
+function servoOffset(x, rate) {         // microseconds from 1500, clipped to +-500
+  return Math.min(500, Math.max(-500, 500 * x * rate));
+}
+function dynamicPressure(rho, V) {      // q = 1/2 rho V^2, pascals
+  return 0.5 * rho * V * V;
+}
+function stickToForce(p) {
+  const ch    = stickToChannel(p.s);                 // us
+  const crsf  = channelToCrsf(ch);                   // 11-bit count
+  const x     = expo(p.s, p.e);                      // after expo
+  const du    = servoOffset(x, p.rate);              // us (pulse = 1500 +- du, per servo reverse)
+  const dh    = du * (p.horn * DEG) / 500;           // horn angle, rad
+  const de    = p.link * dh;                         // elevator angle, rad (+ = trailing edge up)
+  const dCL   = (p.kd / DEG) * de;                   // k_delta per rad times rad
+  const q     = dynamicPressure(p.rho, p.V);         // Pa
+  const Fy    = -q * p.St * dCL;                     // N, y-component (y up): TE up pushes tail DOWN
+  const M     = -p.lt * Fy;                          // N*m, + = nose up (tail is behind the CG)
+  const domega = M / p.I;                            // rad/s^2, from M = I d(omega)/dt
+  return { ch, crsf, x, du, dh, de, dCL, q, Fy, F: Math.abs(Fy), M, domega };
+}
+$("d1code").textContent = [stickToChannel, channelToCrsf, expo, servoOffset, dynamicPressure, stickToForce].map(fn => fn.toString()).join("\n\n");
+
+/* quantities table: label each cell so it can reflow into cards on a phone */
+document.querySelectorAll("table.qty").forEach(tb => {
+  const h = [...tb.querySelectorAll("thead th")].map(th => th.textContent.trim());
+  tb.querySelectorAll("tbody tr").forEach(tr => [...tr.children].forEach((td, i) => { td.dataset.l = h[i] || ""; }));
+});
+
+/* worked-example parameters, from lark-data.js where they exist */
+const BASE = { s: 0.5, e: 0.35, rate: 1, V: LARK.v("V"), rho: LARK.v("rho0"), St: LARK.v("St"), lt: LARK.v("lt"),
+               I: LARK.v("Iyy"), horn: 40, link: 0.5, kd: LARK.v("kdelta") };
+
+/* ================= Lark side view (shared by hero and lab) ================= */
+let mk = 0;
+function drawLark(svg, r, p) {
+  const id = "d1ah" + (mk++);
+  const hx = 136, hy = 122, len = 38;               // elevator hinge, elevator length
+  const dd = 2.5 * r.de;                             // drawn 2.5x larger so it is visible (radians, + = TE up)
+  const ex = hx - len * Math.cos(dd), ey = hy - len * Math.sin(dd);
+  const Fpx = Math.min(90, r.F * 28), down = r.Fy <= 0;
+  const cgx = 478, cgy = 122, R = 58;
+  const arcOn = Math.abs(r.M) > 0.01;
+  const a = 40 * DEG;
+  const top = [cgx - R * Math.cos(a), cgy - R * Math.sin(a)], bot = [cgx - R * Math.cos(a), cgy + R * Math.sin(a)];
+  const arc = r.M >= 0
+    ? `M${top[0].toFixed(1)},${top[1].toFixed(1)} A${R},${R} 0 0 0 ${bot[0].toFixed(1)},${bot[1].toFixed(1)}`
+    : `M${bot[0].toFixed(1)},${bot[1].toFixed(1)} A${R},${R} 0 0 1 ${top[0].toFixed(1)},${top[1].toFixed(1)}`;
+  const fx = 150;
+  svg.innerHTML = `
+<defs><marker id="${id}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="accf"/></marker>
+<marker id="${id}m" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mutf"/></marker></defs>
+<g class="mut" stroke-width="1.5"><line x1="610" y1="26" x2="540" y2="26" marker-end="url(#${id}m)"/><line x1="610" y1="44" x2="540" y2="44" marker-end="url(#${id}m)"/></g>
+<text x="330" y="30" class="m">relative air (V = ${f(p.V, 1)} m/s)</text>
+<path d="M392,114 C420,104 490,102 540,106 C560,109 568,116 568,122 C568,128 560,135 540,138 C490,142 420,140 392,130 Z" class="ink" stroke-width="2"/>
+<path d="M520,98 C505,88 470,88 446,96 C470,100 505,102 520,98 Z" class="soft"/><path d="M520,98 C505,88 470,88 446,96 C470,100 505,102 520,98 Z" class="ink" stroke-width="1.5"/>
+<text x="540" y="92" class="m">wing</text>
+<rect x="378" y="96" width="5" height="52" class="mutf"/><text x="362" y="90" class="m" font-size="12.5">prop</text>
+<line x1="378" y1="122" x2="176" y2="122" class="ink" stroke-width="3"/>
+<path d="M178,122 C176,117 160,117 ${hx},119 L${hx},125 C160,127 176,127 178,122 Z" class="inkf"/>
+<path d="M176,118 L152,70 L134,70 L134,118 Z" class="ink" stroke-width="1.5"/><text x="128" y="62" class="m" font-size="12.5">fin (no rudder)</text>
+<line x1="${hx}" y1="${hy}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" class="acc" stroke-width="5" stroke-linecap="round"/>
+<text x="34" y="${Math.abs(dd) > 0.002 ? 116 - 20 * Math.sign(dd) : 116}" class="a">δe = ${f(r.de / DEG, 1)}°</text>
+<circle cx="${cgx}" cy="${cgy}" r="6.5" class="bgf"/><circle cx="${cgx}" cy="${cgy}" r="6.5" class="ink" stroke-width="2"/>
+<path d="M${cgx},${cgy - 6.5} A6.5,6.5 0 0 1 ${cgx + 6.5},${cgy} L${cgx},${cgy} Z M${cgx},${cgy + 6.5} A6.5,6.5 0 0 1 ${cgx - 6.5},${cgy} L${cgx},${cgy} Z" class="inkf"/>
+<text x="${cgx - 8}" y="${cgy + 28}" class="m">CG</text>
+${Fpx > 2 ? `<line x1="${fx}" y1="${down ? hy + 8 : hy - 8}" x2="${fx}" y2="${down ? hy + 8 + Fpx : hy - 8 - Fpx}" class="acc" stroke-width="3.5" marker-end="url(#${id})"/>
+<text x="${fx + 12}" y="${down ? hy + 22 + Math.min(Fpx, 50) : hy - 16 - Math.min(Fpx, 40)}" class="a"><tspan>F</tspan><tspan dx="-9" dy="-8" font-size="10">→</tspan><tspan dy="8">t</tspan>: ${f(r.F, 2)} N ${down ? "down" : "up"}</text>
+<text x="${fx + 12}" y="${down ? hy + 40 + Math.min(Fpx, 50) : hy - 2 - Math.min(Fpx, 40)}" class="m">Ft,y = ${f(r.Fy, 2)} N</text>` : ""}
+${arcOn ? `<path d="${arc}" class="acc" stroke-width="3" marker-end="url(#${id})"/>
+<text x="${cgx - 64}" y="${cgy - R - 10}" text-anchor="middle" class="a">M = ${r.M >= 0 ? "+" : ""}${f(r.M, 2)} N·m</text>
+<text x="${cgx - 64}" y="${cgy - R + 6}" text-anchor="middle" class="m">${r.M >= 0 ? "nose up" : "nose down"}</text>` : ""}
+<line x1="${fx}" y1="226" x2="${cgx}" y2="226" class="mut"/><line x1="${fx}" y1="220" x2="${fx}" y2="232" class="mut"/><line x1="${cgx}" y1="220" x2="${cgx}" y2="232" class="mut"/>
+<text x="${(fx + cgx) / 2}" y="244" text-anchor="middle" class="m">tail arm ℓt = ${f(p.lt, 2)} m</text>
+<g class="ink" stroke-width="1.2"><line x1="560" y1="224" x2="600" y2="224" marker-end="url(#${id}m)"/><line x1="560" y1="224" x2="560" y2="186" marker-end="url(#${id}m)"/></g>
+<text x="604" y="228" class="m">x</text><text x="556" y="180" class="m">y</text>`;
+}
+drawLark($("d1hero"), stickToForce(BASE), BASE);
+drawLark($("d1planeB"), stickToForce(BASE), BASE);
+
+/* ================= System map ================= */
+const N = {
+pilot:{x:20,y:30,w:170,h:56,t:"You (pilot)",s:"eyes · hands"},
+radio:{x:20,y:140,w:170,h:64,t:"Radio transmitter",s:"TX · RadioMaster · EdgeTX"},
+cftx:{x:20,y:262,w:170,h:56,t:"TX module",s:"Crossfire, on the radio"},
+goggles:{x:20,y:480,w:170,h:56,t:"FPV goggles",s:"Walksnail Goggles X"},
+cfrx:{x:280,y:262,w:150,h:56,t:"Radio receiver",s:"RX · Crossfire"},
+gps:{x:480,y:30,w:170,h:56,t:"GPS + compass",s:"GNSS · magnetometer"},
+fc:{x:480,y:180,w:170,h:150,t:"Flight controller",s:"FC · SpeedyBee F405 WING"},
+vtx:{x:280,y:400,w:150,h:64,t:"Video transmitter",s:"VTX · Walksnail + camera"},
+batt:{x:280,y:520,w:150,h:56,t:"Battery",s:"type ? · 3S/4S"},
+pdb:{x:480,y:500,w:170,h:76,t:"Power board",s:"PDB + regulators (BECs)"},
+esc:{x:710,y:30,w:120,h:56,t:"ESC",s:"speed controller"},
+motor:{x:860,y:30,w:120,h:56,t:"Motor + prop",s:"pusher"},
+ailsrv:{x:710,y:190,w:120,h:56,t:"Aileron servos",s:"one per wing"},
+elesrv:{x:710,y:300,w:120,h:56,t:"Elevator servo",s:"horn → pushrod"},
+ail:{x:860,y:190,w:120,h:56,t:"Ailerons",s:"roll"},
+ele:{x:860,y:300,w:120,h:56,t:"Elevator",s:"pitch"},
+fin:{x:860,y:400,w:120,h:56,t:"Fin",s:"no rudder",ghost:1},
+motion:{x:860,y:490,w:120,h:86,t:"Forces →",s:"aircraft motion"}
+};
+const E = [
+["pilot","radio","command","hands","M105,86 V140"],
+["radio","cftx","command","CRSF serial","M105,204 V262"],
+["cftx","cfrx","command","868/915 MHz","M190,282 H280"],
+["cfrx","cftx","feedback","telemetry","M280,304 H190"],
+["cfrx","fc","command","CRSF · UART","M430,290 H480"],
+["fc","esc","command","motor signal","M650,200 H680 V58 H710"],
+["esc","motor","command","3-phase","M830,58 H860"],
+["fc","ailsrv","command","PWM 50 Hz","M650,218 H710"],
+["fc","elesrv","command","PWM 50 Hz","M650,310 H680 V328 H710"],
+["ailsrv","ail","command","pushrods","M830,218 H860"],
+["elesrv","ele","command","pushrod","M830,328 H860"],
+["motor","motion","command","","M980,58 H993 V533 H980"],
+["ail","motion","command","","M980,218 H993"],
+["ele","motion","command","","M980,328 H993"],
+["motion","fc","feedback","IMU senses motion","M860,560 H695 V322 H650"],
+["gps","fc","feedback","UART + I²C","M565,86 V180"],
+["goggles","pilot","feedback","","M20,508 H10 V58 H20"],
+["vtx","goggles","video","5.8 GHz digital","M280,445 H240 V508 H190"],
+["fc","vtx","video","OSD data","M480,315 H455 V420 H430"],
+["batt","pdb","power","battery V","M430,548 H480"],
+["pdb","fc","power","5.2 V","M565,500 V330"],
+["pdb","vtx","power","9 V","M480,522 H466 V452 H430"],
+["pdb","esc","power","battery V","M650,540 H845 V76 H830"],
+["pdb","ailsrv","power","5 V","M845,238 H830"],
+["pdb","elesrv","power","5 V","M845,346 H830"],
+["fc","cfrx","power","5 V","M480,250 H456 V274 H430"],
+["fc","gps","power","","M600,180 V86"]
+];
+const INFO = {
+pilot:{does:"Decides what the plane should do and moves the sticks. Watches the plane directly (line of sight) and through the goggles.",how:"Eyes → brain → hands. Human reaction time is roughly 0.2 s, about 400 times longer than INAV's 0.5 ms control loop.",io:"In: video, sight, sound. Out: stick and switch positions.",fail:"Disorientation, losing sight of the plane, overcorrecting.",ess:"Essential (unless the plane flies an autonomous mission).",alt:"Autopilot modes, waypoint missions."},
+radio:{does:"The radio transmitter (TX), your RadioMaster. Turns stick and switch positions into channel values and runs the \"model\" settings: channel order, rates, expo, flight-mode switches.",how:"Gimbals with Hall-effect sensors (magnets) measure stick angle (most RadioMaster models, verify yours); a processor running EdgeTX does the math.",io:"In: your hands. Out: channel values to the transmitter (TX) module over a CRSF serial link through the module bay.",power:"Its own battery.",fail:"Wrong model selected, uncalibrated sticks, low battery, a mode switch in the wrong position.",ess:"Essential.",alt:"Other EdgeTX radios, TBS Tango, Jumper, FrSky.",model:"RadioMaster model and EdgeTX version: verify."},
+cftx:{does:"The Crossfire transmitter (TX) module that plugs into the back of your radio. Sends your channel values over the air and receives telemetry back.",how:"Digital packets on the 868/915 MHz band, frequency hopping with error checking. Lower frequency carries farther and goes around obstacles better than 2.4 GHz.",io:"In: channels from the radio. Out: radio packets. Back: telemetry (link quality, battery voltage, GPS).",power:"From the radio.",fail:"Powering it on with no antenna (can damage it), interference, going out of range → failsafe.",ess:"Essential.",alt:"ExpressLRS (ELRS), an open-source link (2.4 GHz or 900 MHz). Flightory's Lark page recommends a Matek R24-D ELRS receiver.",model:"Exact TX module: verify."},
+cfrx:{does:"The receiver (RX): receives the packets and passes channel values to the flight controller (FC). Sends telemetry back.",how:"Radio receiver + microcontroller. Outputs CRSF (Crossfire serial protocol): 16 channels × 11 bits over a UART (universal asynchronous receiver-transmitter) serial wire at 420,000 baud. Over the air Crossfire updates at 150 Hz (TBS); a slower 50 Hz long-range mode is also reported (verify).",io:"In: radio packets. Out: CRSF serial to the FC. Back: telemetry.",power:"5 V from the flight controller.",fail:"Antennas shadowed by carbon or the battery; link loss → INAV failsafe takes over.",ess:"Essential.",alt:"ExpressLRS receivers.",model:"Exact RX: verify.",doc:1},
+fc:{does:"The flight controller (FC), the brain. About 2,000 times a second (INAV's default loop time is 500 µs) it reads the receiver and sensors, runs INAV's control code and sends commands to the servos and the electronic speed controller (ESC).",how:"<b>Hardware:</b> STM32F405 processor (168 MHz), ICM-42688-P inertial measurement unit (IMU: gyro + accelerometer), SPL06-001 barometer, AT7456E on-screen display (OSD) chip, microSD slot for Blackbox logs, 6 UARTs, I²C, 11 PWM outputs.<br><b>Firmware:</b> INAV. In MANUAL it passes sticks to the mixer with only expo and throw limits. In ANGLE the stick becomes a target angle and a proportional-integral-feedforward (PIFF) controller uses the gyro to chase it (Day 6).",io:"In: CRSF channels, gyro/accelerometer, barometer, GPS, compass, battery voltage and current. Out: PWM to servos, motor signal to the ESC, OSD data to the video transmitter (VTX), telemetry.",power:"5.2 V battery eliminator circuit (BEC, a voltage regulator) on the power board.",fail:"Vibration noise on the gyro, wrong board orientation setting, reversed servo, bad mixer, brownout.",ess:"Essential for stabilized modes. Flightory notes the Lark can fly without one, with the receiver driving the servos directly.",alt:"ArduPilot on the same board, Matek wing FCs, PX4 boards.",model:"Board matches the manual in your build folder. INAV version used in 2025: verify.",doc:1},
+gps:{does:"GPS (Global Positioning System) gives position, altitude and ground speed. The compass gives heading.",how:"GNSS (global navigation satellite system): timing signals from many satellites let the receiver solve for its position. Compass: senses Earth's magnetic field.",io:"GPS on a UART, compass on I²C, both to the FC.",power:"5 V from the FC.",fail:"No satellite fix; compass thrown off by current in nearby power wires.",ess:"Not needed in MANUAL. Needed for return-to-home and navigation.",alt:"Matek M10Q is Flightory's recommendation.",model:"Exact module: verify.",note:"GPS measures speed over the ground, not speed through the air. Day 2."},
+esc:{does:"The electronic speed controller (ESC). Turns battery direct current into the three-phase pulses that spin a brushless motor.",how:"Six transistors switch current through the motor's three wires in sequence. Its own firmware (BLHeli_S) times the switching.",io:"In: motor signal from the FC + battery power. Out: 3-phase power to the motor.",power:"Straight from the battery: high current.",fail:"Overheating, too low a current rating, motor desync.",ess:"Essential for powered flight.",alt:"BLHeli_32 or AM32 firmware; digital motor protocols.",model:"Recommended BLHeli_S 30–40 A: verify yours."},
+motor:{does:"Spins the propeller. The prop throws air backward, so the plane is pushed forward (Newton's 3rd law). The Lark is a pusher: the prop sits behind the wing.",how:"Brushless motor: electromagnets in the stator pull on permanent magnets in the bell. \"1300KV\" means about 1300 rpm per volt with no load, so about 21,800 rpm on a full 4S battery (16.8 V).",io:"In: 3-phase power. Out: torque → prop → thrust.",fail:"Prop strike, bearing wear, overheating.",ess:"Essential.",alt:"Different KV and prop combinations. Day 8.",model:"Recommended T-Motor F90 1300KV, 7×4–7×6 prop: verify yours.",note:"Throttle % is not thrust %. Day 8."},
+ailsrv:{does:"Two servo actuators (servos), one per aileron.",how:"A servo = small DC motor + gearbox + position sensor (potentiometer) + its own controller. It turns until the horn angle matches the pulse width. It's a closed-loop feedback system inside a bigger one.",io:"In: PWM pulse 1000–2000 µs, typically every 20 ms. Out: horn angle.",power:"Servo BEC on the power board: 4.9 V, 4.5 A continuous.",fail:"Stripped gears, reversed direction, brownout if the BEC is overloaded.",ess:"Essential.",model:"Recommended EMAX ES08 MAII (page) or Corona 929MG (manual): verify yours."},
+elesrv:{does:"The elevator servo actuator (servo). Its servo horn pushes the pushrod, which moves the control horn on the elevator.",how:"Same as the aileron servos. It sits in the tail, and its cable runs through the carbon boom (per the manual).",io:"In: pulse-width modulation (PWM) from the FC. Out: horn angle → pushrod.",power:"5 V servo BEC.",fail:"Long cable picking up noise, linkage slop, stripped gears.",ess:"Essential.",model:"Verify."},
+ail:{does:"Roll control. One goes up, the other goes down.",how:"The down aileron raises that wing's lift and the up aileron lowers the other wing's, so the difference creates a rolling torque.",io:"In: pushrod motion. Out: rolling moment.",fail:"Flutter, loose hinges, reversed direction (very dangerous).",ess:"Essential.",note:"Your Flight 4 note says the plane couldn't turn left well. That's a roll-control clue for later, not a conclusion."},
+ele:{does:"Pitch control: nose up or down.",how:"The hinged back part of the horizontal stabilizer. The pushrod attaches to its control horn. Tilting it changes the tail's lift coefficient → tail force → pitching moment about the CG.",io:"In: pushrod motion. Out: pitching moment.",fail:"Reversed direction, loose linkage, damage (Flight 3 note: elevator damaged).",ess:"Essential."},
+fin:{does:"Keeps the nose pointed into the oncoming airflow (the relative wind, not the weather wind), like a weathervane. Your Lark has no rudder, so the yaw stick moves nothing unless INAV mixes it into something.",how:"If the plane yaws sideways, air hits the side of the fin and pushes the tail back into line.",io:"Passive: no inputs.",ess:"Essential for directional stability.",note:"Justin confirmed: 3 servos, no rudder."},
+motion:{does:"All forces and moments add up: lift, drag, thrust, weight, plus the pitch, roll and yaw moments.",how:"The sum of the force vectors equals m times the acceleration vector, which moves the plane. M = I dω/dt rotates it. The IMU on the FC feels the result, which closes the loop.",io:"In: forces from the surfaces, prop and gravity. Out: changing position, speed, angles.",note:"This is what you'll simulate, starting on Day 3."},
+batt:{does:"Stores energy for everything on board.",how:"Lithium cells at about 3.7 V nominal each (4.2 V full). 4S = 4 in series ≈ 14.8 V nominal, 16.8 V full. Capacity in mAh. Energy in Wh = V × Ah.",io:"Out: DC power to the power board.",fail:"Over-discharge, puffing, voltage sag under load, fire risk if damaged.",ess:"Essential.",model:"Type, cells and capacity: verify."},
+pdb:{does:"The power distribution board (PDB). Splits battery power into the voltages each part needs, and measures battery voltage and current.",how:"Separate regulators (BECs): FC 5.2 V / 2.4 A; servos 4.9 V, 4.5 A continuous / 5.5 A peak (6 or 7.2 V by jumper; the manual's diagram rounds this to 5 V / 5 A); VTX and camera 9 V / 1.8 A (5 or 12 V optional). Keeping them separate means servo current spikes can't brown out the brain.",io:"In: battery. Out: regulated rails + current/voltage readings to the FC.",fail:"Wrong voltage jumper (can damage servos), overloaded BEC.",ess:"Essential.",doc:1},
+vtx:{does:"Films forward and sends live digital video to your goggles. A completely separate system from the control link.",how:"Camera sensor → image processor compresses the video → 5.8 GHz digital video transmitter (VTX). The FC sends on-screen display (OSD) data (battery, mode, altitude) over a UART so it appears on the video.",io:"In: light, OSD data, 9 V. Out: 5.8 GHz video.",power:"9 V VTX BEC.",fail:"Overheating on the ground (you saw this on May 4); no SD card means no recording (June 7); range (lost beyond 500 m on June 7).",ess:"Optional for line-of-sight flying, essential for first-person view (FPV).",alt:"DJI O3/O4, HDZero, analog.",model:"Walksnail kit model: verify."},
+goggles:{does:"Receive, decode and display the video. Can record it on a digital video recorder (DVR).",how:"5.8 GHz receiver + video decoder + small screens.",io:"In: radio video. Out: picture to your eyes, recording to SD card.",fail:"Lost link, latency, fogging.",ess:"Optional (FPV).",note:"Video is a different radio link from the Crossfire control link, even though both show flight info."}
+};
+const map = $("d1map");
+const el = (t, a, p) => Lab.svg(t, a, p || map);
+el("rect", { class: "region", x: 6, y: 8, width: 204, height: 584, rx: 14 });
+el("rect", { class: "region", x: 256, y: 8, width: 740, height: 584, rx: 14 });
+el("text", { class: "rlabel", x: 16, y: 22 }).textContent = "On the ground";
+el("text", { class: "rlabel", x: 266, y: 22 }).textContent = "On the Lark";
+const eg = el("g", {}), lg = el("g", {}), ng = el("g", {});
+/* midpoint of an M/H/V path, computed by hand so it works while the screen is hidden */
+function midpoint(d) {
+  const tok = d.match(/[MHV]|-?\d+(\.\d+)?/g); let x = 0, y = 0, cmd = ""; const pts = [];
+  for (let i = 0; i < tok.length; i++) {
+    const t = tok[i];
+    if (/[MHV]/.test(t)) { cmd = t; continue; }
+    if (cmd === "M") { x = +t; y = +tok[++i]; } else if (cmd === "H") x = +t; else if (cmd === "V") y = +t;
+    pts.push([x, y]);
+  }
+  let L = 0; const seg = [];
+  for (let i = 1; i < pts.length; i++) { const l = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); seg.push(l); L += l; }
+  let h = L / 2;
+  for (let i = 0; i < seg.length; i++) {
+    if (h <= seg[i]) { const k = seg[i] ? h / seg[i] : 0; return { L, x: pts[i][0] + k * (pts[i + 1][0] - pts[i][0]), y: pts[i][1] + k * (pts[i + 1][1] - pts[i][1]) }; }
+    h -= seg[i];
+  }
+  return { L, x: pts[0][0], y: pts[0][1] };
+}
+{ const df = el("defs", {});
+  for (const [id, c] of [["d1mA", "accf"], ["d1mK", "inkf"]]) { const mk = el("marker", { id, viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 6, markerHeight: 6, orient: "auto" }, df); el("path", { d: "M0,0 L10,5 L0,10 z", class: c }, mk); } }
+const edges = E.map(([a, b, layer, label, d]) => {
+  const p = el("path", { class: "edge " + layer, d, "marker-end": layer === "power" ? "url(#d1mK)" : "url(#d1mA)" }, eg);
+  el("title", {}, p).textContent = N[a].t + " → " + N[b].t + (label ? " (" + label + ")" : "");
+  let t = null; const m = midpoint(d);
+  if (label && m.L >= 70) { t = el("text", { class: "elabel", "text-anchor": "middle", x: m.x, y: m.y - 4 }, lg); t.textContent = label; }
+  return { a, b, layer, label, p, t };
+});
+const nodeEls = {};
+for (const k in N) {
+  const n = N[k];
+  const g = el("g", { class: "node" + (n.ghost ? " ghost" : ""), tabindex: 0, role: "button", "aria-label": n.t + ", " + n.s }, ng);
+  el("rect", { x: n.x, y: n.y, width: n.w, height: n.h, rx: 8 }, g);
+  el("text", { x: n.x + n.w / 2, y: n.y + n.h / 2 - 3, "text-anchor": "middle" }, g).textContent = n.t;
+  el("text", { class: "sub", x: n.x + n.w / 2, y: n.y + n.h / 2 + 13, "text-anchor": "middle" }, g).textContent = n.s;
+  if (k === "fc") {
+    el("text", { class: "sub", x: n.x + n.w / 2, y: n.y + n.h / 2 + 33, "text-anchor": "middle" }, g).textContent = "runs INAV · IMU · baro";
+    el("text", { class: "sub", x: n.x + n.w / 2, y: n.y + n.h / 2 + 49, "text-anchor": "middle" }, g).textContent = "OSD · Blackbox SD";
+  }
+  g.addEventListener("click", () => select(k));
+  g.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); select(k); } });
+  nodeEls[k] = g;
+}
+/* phone version: the command chain as a column, other parts as tappable boxes */
+const MP = $("d1mapP"), nodeElsP = {};
+{
+  const pe = (t, a, p) => Lab.svg(t, a, p || MP);
+  const df = pe("defs", {}), mkr = pe("marker", { id: "d1mP", viewBox: "0 0 10 10", refX: 8, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto" }, df);
+  pe("path", { d: "M0,0 L10,5 L0,10 z", class: "accf" }, mkr);
+  pe("text", { class: "rlabel", x: 12, y: 22 }).textContent = "Command path, top to bottom";
+  pe("text", { class: "rlabel", x: 232, y: 22 }).textContent = "Other parts";
+  const chain = ["pilot", "radio", "cftx", "cfrx", "fc", "elesrv", "ele", "motion"];
+  const clab = ["hands", "CRSF serial", "868/915 MHz", "CRSF · UART", "PWM 50 Hz", "pushrod", "force on tail"];
+  const side = ["gps", "esc", "motor", "ailsrv", "ail", "fin", "batt", "pdb", "vtx", "goggles"];
+  const shortT = { motion: "Forces → motion", vtx: "Video TX (VTX)", goggles: "FPV goggles", ailsrv: "Aileron servos", gps: "GPS + compass", pdb: "Power board", motor: "Motor + prop" };
+  const shortS = { motion: "the plane responds", gps: "GNSS · compass", esc: "speed controller", motor: "pusher", ailsrv: "two servos", ail: "roll", fin: "no rudder", batt: "type unknown", pdb: "PDB + BECs", vtx: "+ camera", goggles: "Walksnail" };
+  const box = (k, x, y, w, h, sub) => {
+    const n = N[k], g = pe("g", { class: "node" + (n.ghost ? " ghost" : ""), tabindex: 0, role: "button", "aria-label": n.t + ", " + n.s });
+    pe("rect", { x, y, width: w, height: h, rx: 8 }, g);
+    pe("text", { x: x + w / 2, y: y + h / 2 - 3, "text-anchor": "middle" }, g).textContent = shortT[k] || n.t;
+    pe("text", { class: "sub", x: x + w / 2, y: y + h / 2 + 14, "text-anchor": "middle" }, g).textContent = sub;
+    g.addEventListener("click", () => select(k));
+    g.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); select(k); } });
+    nodeElsP[k] = g;
+  };
+  const eg2 = pe("g", {});
+  chain.forEach((k, i) => {
+    const y = 36 + 76 * i;
+    box(k, 12, y, 190, 52, shortS[k] || N[k].s);
+    if (i < chain.length - 1) {
+      pe("path", { class: "edge command", d: `M107,${y + 52} V${y + 74}`, "marker-end": "url(#d1mP)" }, eg2);
+      pe("text", { class: "elabel", x: 116, y: y + 68 }, eg2).textContent = clab[i];
+    }
+  });
+  const yM = 36 + 76 * 7 + 26, yF = 36 + 76 * 4 + 26;
+  pe("path", { class: "edge feedback", d: `M202,${yM} H216 V${yF} H204`, "marker-end": "url(#d1mP)" }, eg2);
+  const ft = pe("text", { class: "elabel", x: 0, y: 0, transform: `translate(226,${(yM + yF) / 2 + 52}) rotate(-90)` }, eg2);
+  ft.textContent = "IMU senses the motion";
+  side.forEach((k, i) => box(k, 232, 36 + 59 * i, 120, 50, shortS[k] || N[k].s));
+  pe("text", { class: "elabel", x: 12, y: 664 }).textContent = "Solid arrows: commands. Dashed: sensor feedback.";
+  pe("text", { class: "elabel", x: 12, y: 682 }).textContent = "Tap any box for details below.";
+}
+function select(k) {
+  for (const j in nodeEls) nodeEls[j].classList.toggle("sel", j === k);
+  for (const j in nodeElsP) nodeElsP[j].classList.toggle("sel", j === k);
+  const n = N[k], i = INFO[k];
+  const conns = edges.filter(e => e.a === k || e.b === k).map(e => `${e.a === k ? "→ " + N[e.b].t : "← " + N[e.a].t} <span class="vars">(${e.layer}${e.label ? ", " + e.label : ""})</span>`).join("<br>");
+  const rows = [["What it does", i.does], ["How it works", i.how], ["Talks to", conns], ["In / out", i.io], ["Power", i.power], ["Can fail by", i.fail], ["Essential?", i.ess], ["Alternatives", i.alt], ["Your model", i.model ? i.model.replace(/verify/, `<span class="assume">verify</span>`) : ""], ["Note", i.note]].filter(r => r[1]);
+  $("d1panel").innerHTML = `<h3>${n.t} <span class="vars" style="font-weight:400">${n.s}</span>${i.doc ? `<span class="ver">doc</span>` : ""}</h3><dl>${rows.map(r => `<dt>${r[0]}</dt><dd>${r[1]}</dd>`).join("")}</dl>`;
+}
+function setLayer(l) {
+  document.querySelectorAll(".d1-mapbar button").forEach(b => b.classList.toggle("on", b.dataset.layer === l));
+  edges.forEach(e => { const off = l !== "all" && e.layer !== l; e.p.classList.toggle("dim", off); if (e.t) e.t.classList.toggle("dim", off); });
+  const act = new Set(); edges.forEach(e => { if (l === "all" || e.layer === l) { act.add(e.a); act.add(e.b); } });
+  for (const k in nodeEls) nodeEls[k].classList.toggle("dim", !act.has(k));
+}
+document.querySelectorAll(".d1-mapbar button").forEach(b => b.addEventListener("click", () => setLayer(b.dataset.layer)));
+select("fc");
+
+/* ================= Main lab ================= */
+let P = Object.assign({}, BASE);
+const defs = [
+  { id: "s", label: "Pitch stick \\(s\\) (+1 = full back)", min: -1, max: 1, step: 0.01, value: BASE.s, unit: "", note: "chosen input" },
+  { id: "V", label: "Airspeed \\(V\\)", min: 0, max: 25, step: 0.5, value: BASE.V, unit: "m/s", tag: "assume", note: "magnitude of \\(\\vec V_a\\), the velocity relative to the air" },
+  { id: "e", label: "INAV manual expo \\(e\\)", min: 0, max: 1, step: 0.01, value: BASE.e, unit: "", tag: "doc", note: "default 0.35 (35%)" },
+  { id: "rate", label: "INAV manual pitch rate (throw)", min: 0.25, max: 1, step: 0.01, value: BASE.rate, unit: "", tag: "doc", note: "default 1.00 (100%)" },
+  { id: "rho", label: "Air density \\(\\rho\\)", min: 1.0, max: 1.3, step: 0.005, value: BASE.rho, unit: "kg/m³", digits: 3, tag: "constant", note: "ISA sea level 1.225; lower when hot or high" },
+  { id: "St", label: "Tail area \\(S_t\\)", min: 0.02, max: 0.08, step: 0.001, value: BASE.St, unit: "m²", digits: 3, tag: "assume" },
+  { id: "lt", label: "Tail arm \\(\\ell_t\\)", min: 0.3, max: 0.8, step: 0.01, value: BASE.lt, unit: "m", tag: "assume" },
+  { id: "I", label: "Pitch inertia \\(I_{yy}\\)", min: 0.03, max: 0.15, step: 0.005, value: BASE.I, unit: "kg·m²", digits: 3, tag: "assume" },
+  { id: "horn", label: "Servo horn travel per 500 µs", min: 20, max: 60, step: 1, value: BASE.horn, unit: "°", tag: "assume" },
+  { id: "link", label: "Linkage ratio \\(\\delta_e/\\delta_h\\)", min: 0.3, max: 1, step: 0.05, value: BASE.link, unit: "", tag: "assume" },
+  { id: "kd", label: "\\(k_\\delta\\), tail \\(C_L\\) change per degree", min: 0.02, max: 0.06, step: 0.001, value: BASE.kd, unit: "/°", digits: 3, tag: "assume", note: "0.035 per degree = 2.0 per radian" }
+];
+const presets = [
+  { label: "Worked example", values: BASE },
+  { label: "Slow, just after launch", values: Object.assign({}, BASE, { V: 7 }) },
+  { label: "Survey speed 12 m/s", values: Object.assign({}, BASE, { V: 12 }) },
+  { label: "Fast cruise", values: Object.assign({}, BASE, { V: 22 }) },
+  { label: "Full back stick", values: Object.assign({}, BASE, { s: 1 }) }
+];
+let R = stickToForce(P);
+function updateLab(v) {
+  P = Object.assign({}, v); R = stickToForce(P);
+  drawLark($("d1plane"), R, P);
+  const pulseA = 1500 + R.du, pulseB = 1500 - R.du;
+  const dir = R.de > 0.0009 ? "trailing edge up → tail pushed down → nose up" : R.de < -0.0009 ? "trailing edge down → tail pushed up → nose down" : "neutral: no tail force from the elevator";
+  $("d1readout").innerHTML = [
+    [f(R.ch, 0) + " µs", "radio channel"], [String(R.crsf), "CRSF value (11-bit)"], [f(pulseA, 0) + " / " + f(pulseB, 0) + " µs", "servo pulse (normal / reversed)"],
+    [f(R.dh / DEG, 2) + "°", "servo horn δh"], [f(R.de / DEG, 1) + "° (" + f(R.de, 3) + " rad)", "elevator δe (+ = TE up)"], [f(R.q, 1) + " Pa", "dynamic pressure q"],
+    [f(R.F, 2) + " N", "tail force magnitude Ft"], [f(R.Fy, 2) + " N", "y-component Ft,y (y up)"], [(R.M >= 0 ? "+" : "") + f(R.M, 2) + " N·m", "moment M (+ = nose up)"],
+    [f(R.domega, 1) + " rad/s²", "dω/dt = " + f(R.domega / DEG, 0) + " °/s²"]
+  ].map(r => `<div><b>${r[0]}</b><span>${r[1]}</span></div>`).join("") + `<div style="grid-column:1/-1"><span>${dir}</span></div>`;
+  const pts = []; for (let V = 0; V <= 25.001; V += 0.25) pts.push([V, stickToForce(Object.assign({}, P, { V })).F]);
+  Lab.plot($("d1chartV"), { xLabel: "airspeed V (m/s)", yLabel: "tail force magnitude Ft (N)", xMin: 0, xMax: 25, yMin: 0,
+    series: [{ pts }], points: [{ x: P.V, y: R.F, label: f(R.F, 2) + " N" }] });
+}
+Lab.sliders($("d1ctl"), defs, updateLab, presets);
+
+/* ================= Calc screen: expo curve + chain-rule table ================= */
+function updateCalc(v) {
+  const s = v.s2, e = v.e2, k = 1 - e + 3 * e * s * s, x0 = expo(s, e);
+  const curve = [], line = [];
+  for (let i = 0; i <= 100; i++) { const t = -1 + 2 * i / 100; curve.push([t, expo(t, e)]); line.push([t, t]); }
+  const dx = 0.3, tan = [[s - dx, x0 - k * dx], [s + dx, x0 + k * dx]];
+  Lab.plot($("d1chartE"), { xLabel: "stick s", yLabel: "output x", xMin: -1, xMax: 1, yMin: -1, yMax: 1,
+    series: [{ pts: line, dash: true, color: "mut", label: "no expo" }, { pts: curve, label: "expo" }, { pts: tan, color: "ink", width: 2, label: "tangent" }],
+    points: [{ x: s, y: x0, label: "slope " + f(k, 3) }], legend: true });
+  const p = Object.assign({}, BASE, { s, e });
+  const q = dynamicPressure(p.rho, p.V);
+  const sat = Math.abs(500 * x0 * p.rate) > 500;
+  const rows = [
+    ["Expo", "dx/ds = 1 − e + 3e·s²", k, "(no unit)"],
+    ["Mixer → servo pulse", "dΔu/dx = 500 µs × rate", sat ? 0 : 500 * p.rate, "µs"],
+    ["Servo horn", "dδh/dΔu = travel / 500 µs", p.horn * DEG / 500, "rad per µs"],
+    ["Linkage", "dδe/dδh", p.link, "rad per rad"],
+    ["Tail airfoil", "dΔCL/dδe = kδ", p.kd / DEG, "per rad"],
+    ["Air on the tail", "dFt/dΔCL = q·St", q * p.St, "N"]
+  ];
+  const prod = rows.reduce((m, r) => m * r[2], 1);
+  const h = 1e-4, num = (stickToForce(Object.assign({}, p, { s: s + h })).F - stickToForce(Object.assign({}, p, { s: s - h })).F) / (2 * h);
+  $("d1slopes").innerHTML = `<thead><tr><th>Stage</th><th>Slope</th><th>Value now</th></tr></thead><tbody>` +
+    rows.map(r => `<tr><td>${r[0]}</td><td class="m">${r[1]}</td><td class="m">${f(r[2], r[2] < 0.01 ? 6 : 4)} ${r[3]}</td></tr>`).join("") +
+    `<tr><td><b>Product = dFt/ds</b></td><td>chain rule</td><td class="m"><b>${f(Math.abs(prod), 3)} N per unit stick</b></td></tr>` +
+    `<tr><td>Check: numerical derivative</td><td class="m">[Ft(s+h) − Ft(s−h)] / 2h</td><td class="m">${f(Math.abs(num), 3)} N per unit stick</td></tr></tbody>` +
+    (sat ? `<caption class="vars" style="caption-side:bottom;text-align:left">The servo is at its limit, so more stick changes nothing: slope 0.</caption>` : "") +
+    (s < 0 ? `<caption class="vars" style="caption-side:bottom;text-align:left">Stick forward: the force points up instead of down; the table shows the size of the slope.</caption>` : "");
+}
+Lab.sliders($("d1ctl2"), [
+  { id: "s2", label: "Stick \\(s\\)", min: -1, max: 1, step: 0.01, value: 0.5, unit: "" },
+  { id: "e2", label: "Expo \\(e\\)", min: 0, max: 1, step: 0.01, value: 0.35, unit: "", tag: "doc", note: "INAV default 0.35" }
+], updateCalc, [{ label: "Worked example", values: { s2: 0.5, e2: 0.35 } }, { label: "No expo", values: { s2: 0.5, e2: 0 } }, { label: "Center stick", values: { s2: 0, e2: 0.35 } }]);
+}
+</script>
+</body>
+</html>

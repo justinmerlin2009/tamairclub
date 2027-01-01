@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="../../images/logo.png">
+<script src="../firebase-config.js"></script>
+<script src="../cloud.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 7 · Investigating the three flights</title>
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="lab.css">
+<style>
+/* Day 7 only */
+.katex-display{overflow-x:auto;overflow-y:hidden;padding:2px 0}
+.rule{border:2px solid var(--acc);border-radius:10px;padding:12px 16px;background:var(--acc2);font-weight:600;margin:14px 0}
+.sortlist{display:grid;gap:10px;margin:12px 0}
+.sortcard{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--card)}
+.sortcard q{font-style:italic}
+.sortcard .src{display:block;font-size:12.5px;color:var(--mut);margin:2px 0 8px}
+.sortcard .btns{display:flex;flex-wrap:wrap;gap:8px}
+.sortcard .btns button{font-size:14px;padding:7px 12px}
+.sortcard .btns button[aria-pressed=true]{background:var(--acc);color:var(--onacc)}
+.sortcard .fb{font-size:14.5px;margin-top:8px;display:none}
+.sortcard .fb.on{display:block}
+.sortscore{font-weight:700;color:var(--acc)}
+table.ev td,table.hyp td{vertical-align:top;font-size:14.5px}
+table.ev td:first-child,table.hyp td:first-child{font-weight:600;min-width:7.5em}
+table.hyp td:nth-child(2){min-width:12em}
+.modebtns{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}
+.modebtns button[aria-pressed=true]{background:var(--acc);color:var(--onacc)}
+.caption{font-size:13.5px;color:var(--mut);margin:4px 0 12px}
+.qual{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.03em;text-transform:uppercase;border:1px solid var(--acc);color:var(--acc);border-radius:4px;padding:1px 6px;margin:0 0 6px}
+svg.heat{width:100%;max-width:640px;height:auto;display:block}
+svg.heat text{font:12px Inter,system-ui,sans-serif;fill:var(--ink)}
+svg.heat rect.cell{cursor:pointer}
+svg.heat rect.cell:focus{outline:none;stroke:var(--ink);stroke-width:2}
+.cellinfo{min-height:3em}
+.phase{counter-increment:ph}
+ol.plan7{padding-left:1.3em}
+ol.plan7>li{margin:0 0 10px}
+.cmp td{font-size:14.5px;vertical-align:top}
+.cmp td:first-child{font-weight:600}
+.mstack>.card{margin:0 0 14px}
+pre.code7{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:13px;line-height:1.5;overflow-x:auto;margin:8px 0 14px}
+</style>
+</head>
+<body data-day="7">
+<header class="lesson-head"><div class="hero">
+  <div>
+    <div id="coursepath"></div>
+    <span class="tag">TamAir Research Lab · Day 7 of 14</span>
+    <h1>Investigating the three flights</h1>
+    <p>Three Lark flights in 2025, plus a fourth flight on July 6, mostly from the same pasture, and four very different results: a climb that never happened, an early wobble, three smooth flights, and a plane that wouldn't turn left well. Today you don't pick a cause. You learn how investigators find one.</p>
+    <div class="plan"><span>10 min · recap + question</span><span>15 min · evidence</span><span>15 min · hypotheses</span><span>15 min · model + worked example</span><span>10 min · Calc BC</span><span>20 min · scenario labs</span><span>10 min · control ideas</span><span>10 min · simulator code</span><span>5 min · data + test plan</span><span>10 min · quiz + exercise</span></div>
+  </div>
+  <figure class="heroviz">
+    <svg viewBox="0 0 560 300" role="img" aria-label="Sketch of the four 2025 Lark flights as reported, not measured data" id="herosvg"></svg>
+  </figure>
+</div></header>
+
+<main class="wrap">
+
+<!-- 1 -->
+<section class="step" id="question" data-title="The question">
+<h2>1 · Four flights, no answer yet</h2>
+<p class="focus">Focus: today's question, and the one rule that holds all day.</p>
+<p class="lead">Why did the Lark fail to climb on May 4, wobble on May 31 and fly smoothly on June 7, 2025, and why did a plane (the Lark or the foam plane: you'll confirm) resist left turns on July 6? And how would you <i>find out</i> rather than guess?</p>
+<div class="soft" style="margin:12px 0"><p style="margin:0"><b>Today:</b> how to investigate your 2025 flights like an engineer, using the simulator from Days 3–6 as an experiment machine. Nothing today decides what caused any flight. <b>Time:</b> about 2 hours (the time chips at the top break it down); you can stop at any screen and come back, your answers are saved.</p><p style="margin:6px 0 0"><b>By the end you will be able to</b> tell an observation from an interpretation, spot a confounding variable, write rival hypotheses that each predict something different, estimate a sensitivity with a partial derivative or a central difference, and say which data (a Blackbox log, a pitot sensor, a bench test) would separate them.</p></div>
+<div class="card lastnext">
+<h3>Last time → today</h3>
+<p><a href="Day06_Feedback_PID.html">Day 6</a>: a feedback loop measures an error and pushes against it. INAV's ANGLE mode is two loops, one inside the other (angle → rate target → rate loop). Delay plus high gain makes a loop overshoot and oscillate, and the elevator gets stronger with \(V^2\).</p>
+<div class="checkq" data-answer="c"><p class="qq">Warm-up 1 (Day 6): in ANGLE mode, what does the outer loop hand to the inner loop?</p>
+<div class="opts"><label><input type="radio" name="d7w1" value="a"> a throttle setting</label><label><input type="radio" name="d7w1" value="b"> a servo pulse width, straight to the elevator</label><label><input type="radio" name="d7w1" value="c"> a rate target: how fast the nose should rotate</label><label><input type="radio" name="d7w1" value="d"> a GPS position</label></div>
+<div class="why">The outer loop turns "angle error" into "rotate this fast", and the inner rate loop, using the gyro, makes the elevator do it. That two-loop picture is the one you'll use for Flight 2 today.</div></div>
+<div class="checkq" data-answer="b"><p class="qq">Warm-up 2 (Day 6): the elevator's push grows with \(V^2\). You fly twice as fast, 10 → 20 m/s. The same elevator angle now pushes about…</p>
+<div class="opts"><label><input type="radio" name="d7w2" value="a"> 2 times harder</label><label><input type="radio" name="d7w2" value="b"> 4 times harder</label><label><input type="radio" name="d7w2" value="c"> the same</label><label><input type="radio" name="d7w2" value="d"> half as hard</label></div>
+<div class="why">\((20/10)^2 = 4\). Doubling speed quadruples \(q = \tfrac12\rho V^2\), so a fixed gain acts four times stronger. "2 times" forgets the square.</div></div>
+<p><b>How today uses it:</b> you'll run the simulator from <a href="Day03_Calculus_of_Motion.html">Day 3</a> (Euler steps), <a href="Day04_Lift_Drag_Stall.html">Day 4</a> (lift and stall), <a href="Day05_Rotation_Stability.html">Day 5</a> (pitch stiffness and damping) and Day 6 (the controller) as an experiment machine, switching on one possible explanation at a time. It helps you ask sharper questions. It can't tell you what happened.</p>
+</div>
+<div class="rule">The rule for today: no cause is established. Every simulation on this page is a qualitative illustration, not a reconstruction. We have no flight logs, so the goal is to learn how to investigate.</div>
+<figure class="photo"><img src="img/photos/d07_tamair_fpv_goggles_and_radio.jpg" alt="A teenager crouching in tall dry grass with FPV goggles pushed up on his forehead, holding a radio transmitter behind a blue model airplane with TAM AIR on its wing." loading="lazy">
+<figcaption>You in the field with the first-person-view (FPV) goggles and the radio transmitter (TX), behind the Lark. The evidence today is your notes, your memory and the ground videos. <span class="credit">Photo: Justin Merlin / TamAir (own photo).</span></figcaption></figure>
+<div class="predict">
+<h4>Prediction 1 · your starting guess</h4>
+<p>Before anything else, write your current best explanation for Flight 2's early wobble, and how sure you are (0 to 100%). You'll compare it with your thinking at the end of the day.</p>
+<textarea id="d7p1" rows="3" aria-label="Your starting guess for Flight 2 and your confidence"></textarea>
+<button type="button" class="ghost" data-reveal="d7r1">Save my guess</button>
+<div class="reveal" id="d7r1">Saved. Keep that confidence number in mind. A good investigator can hold a favorite idea and still list the evidence that would prove it wrong. By the end of the day you'll have at least six rival explanations, and a plan for the data that would decide between them.</div>
+</div>
+</section>
+
+<!-- 2 -->
+<section class="step" id="method" data-title="The investigation loop">
+<h2>2 · An investigation is a loop, not a guess</h2>
+<p class="focus">Focus: the steps of an investigation, and why "it looks like the video" proves nothing.</p>
+<div class="grid2">
+<div>
+<p><b>Everyday example.</b> A car won't start. It could be a dead battery, an empty tank, or a bad starter motor. Each idea predicts something <i>different</i>:</p>
+<ul>
+<li>dead battery: the dashboard lights are dim and the engine barely turns;</li>
+<li>empty tank: the engine cranks strongly but never catches;</li>
+<li>bad starter: the lights are bright, you hear a click, nothing turns.</li>
+</ul>
+<p>A mechanic doesn't pick a favorite. They look at the one thing that differs between the ideas. That's the whole method.</p>
+<p><b>Definition.</b> A <b>hypothesis</b> is a possible explanation that makes a testable prediction: "if this is the cause, then we should see that." A hypothesis that fits every possible result predicts nothing, so it can't be tested.</p>
+</div>
+<svg class="fig" viewBox="0 0 420 330" role="img" aria-label="The investigation loop: observe, hypotheses, predictions that differ, test, update, then observe again" id="loopsvg"></svg>
+</div>
+<div class="card soft"><h3>Consistent with is not the same as proven</h3>
+<p>Later today you'll make a simulated Lark wobble. That shows a hypothesis is <i>possible</i> with our assumed numbers. It doesn't show it <i>happened</i>, because other causes can make the same wobble (screen 6). Only a prediction that one idea gets right and the others get wrong can move you toward an answer.</p></div>
+</section>
+
+<!-- 3 -->
+<section class="step" id="sort" data-title="Seen or guessed?">
+<h2>3 · Observation or interpretation?</h2>
+<p class="focus">Focus: sort each statement as something seen, or an explanation of what was seen.</p>
+<div class="grid2">
+<div class="card"><h3>Observation</h3><p>What was seen or measured. Anyone standing there would agree, and you can say how it was known (eyes, video, the on-screen display (OSD), a weather report). Observations can still be imprecise.</p></div>
+<div class="card"><h3>Interpretation</h3><p>An explanation, a cause, or a lesson drawn from what was seen. It could be wrong even if every observation is right. Good interpretations become hypotheses to test.</p></div>
+</div>
+<p>Most statements below are quoted from your 2025 Learning Log on tamairclub.com. Three are made-up examples of the kind of thing people say after a flight (marked "example"). Click your choice for each.</p>
+<p>Sorted: <span class="sortscore" id="sortscore">0 of 0</span></p>
+<div class="sortlist" id="sortlist"></div>
+</section>
+
+<!-- 4 -->
+<section class="step" id="evidence" data-title="Evidence table">
+<h2>4 · The evidence, flight by flight</h2>
+<p class="focus">Focus: what is known and what is unknown for each of the four flights.</p>
+<p>Wind is converted with 1 mph = 0.44704 m/s <span class="ver">constant</span> (1 mile = 1609.344 m, 1 hour = 3600 s). So 12–20 mph ≈ 5.4–8.9 m/s, 3 mph ≈ 1.3 m/s, 5–8 mph ≈ 2.2–3.6 m/s. The wind numbers are your estimates or a report, not measured at the field.</p>
+<div class="scroll"><table class="ev">
+<thead><tr><th>Flight</th><th>Conditions</th><th>Mode</th><th>What was observed</th><th>What is unknown</th></tr></thead>
+<tbody>
+<tr><td>1 · May 4, 2025<br>near Petaluma</td><td>Strong westerly gusts 12–20 mph. Very short takeoff, tall grass, limited space, 60% throttle.</td><td>ANGLE (you)</td><td>Failed to gain altitude and landed quickly.</td><td>Launch method and speed, airspeed, all-up weight (AUW), CG, battery charge, propeller, controller settings, whether a gust hit at the moment of takeoff.</td></tr>
+<tr><td>2 · May 31, 2025<br>open pasture</td><td>Calm, about 3 mph. Open space.</td><td>ANGLE (the log says "ANGL", and you agree)</td><td>Oscillations early in the climb, stable once higher. A large loop, landed near the takeoff spot, no damage.</td><td>Size and rhythm of the oscillation, airspeed during it, your stick inputs, controller gains, level trim, launch method.</td></tr>
+<tr><td>3 · June 7, 2025<br>same pasture</td><td>Light westerly 5–8 mph, overcast, fog above about 180 m (≈ 590 ft).</td><td><b>MANUAL</b> (you: the OSD showed MANU)</td><td>Three flights of about 5 min, smooth climbs and landings. Video link lost beyond 500 m. No recording (no microSD card). Elevator damaged at some point.</td><td>Launch method, airspeed, what else changed since Flight 2 (settings, CG, battery, practice).</td></tr>
+<tr><td>4 · July 6, 2025<br>same pasture<br>aircraft: <span class="unk">Justin to confirm</span></td><td>Clear, small gusts 5–8 mph.</td><td>unknown</td><td>"Unable to turn left effectively", mostly right turns, about 6 min, smooth landing.</td><td>Mode; aileron throw on each side; servo actuator (servo) centering; trims; whether the elevator repair changed anything; propeller spin direction. <b>Which plane flew: Justin to confirm.</b> The research notes say the Lark, but the same log entry also mentions foam-plane hill launches.</td></tr>
+</tbody></table></div>
+<p class="vars">Data that exist: your Learning Log notes, your answers from Dec 23, and a YouTube video of each flight. Data that don't exist, as far as we know: logs from the flight data logger (Blackbox), configuration backups, and recordings from the digital video recorder (DVR) in the first-person-view (FPV) goggles.</p>
+<div class="card soft"><h3>A correction the public record needs</h3>
+<p>The Learning Log says Flight 3 "Switched to ACRO mode (no stabilization)". That has two problems. You remember MANU on the OSD. And in INAV, ACRO (acrobatic mode, INAV's rate mode) is <i>not</i> "no stabilization": the gyro still holds the rotation rate you command. MANUAL is the mode with no stabilization (INAV Modes wiki). The difference matters for every hypothesis below.</p>
+<p>A suggested fix: "Flew in MANUAL mode (no stabilization; the OSD showed MANU)." Nothing on the website changes until you approve the wording (exercise question 9).</p></div>
+</section>
+
+<!-- 5 -->
+<section class="step" id="confound" data-title="Many changes at once">
+<h2>5 · When several things change at once</h2>
+<p class="focus">Focus: why Flight 3 being smooth doesn't, by itself, say that ANGLE mode caused Flight 2's wobble.</p>
+<div class="grid2">
+<div>
+<p><b>Everyday example.</b> The week you started a new study routine, you also slept more and the test was easier. Your grade went up. Which one did it? You can't tell, because three things changed at once.</p>
+<p><b>Definition.</b> A <b>confounding variable</b> is something that changed along with the thing you care about, so its effect gets mixed in. A <b>controlled comparison</b> changes one thing and holds the rest the same.</p>
+</div>
+<div class="scroll"><table>
+<thead><tr><th>Between Flight 2 and Flight 3</th><th>Changed?</th></tr></thead>
+<tbody>
+<tr><td>Flight mode: ANGLE → MANUAL</td><td>yes</td></tr>
+<tr><td>Wind: about 3 mph → 5–8 mph</td><td>yes</td></tr>
+<tr><td>Your practice: one more Lark flight</td><td>yes</td></tr>
+<tr><td>Launch method, speed, angle</td><td><span class="unk">unknown</span></td></tr>
+<tr><td>Other settings, CG, battery</td><td><span class="unk">unknown</span></td></tr>
+<tr><td>Site</td><td>same</td></tr>
+</tbody></table></div>
+</div>
+<div class="predict">
+<h4>Prediction 2 · what the comparison shows</h4>
+<p>Flight 3 (MANUAL) was smooth. Flight 2 (ANGLE) wobbled. What does this comparison show?</p>
+<div class="opts">
+<label><input type="radio" name="d7p2" value="a"> ANGLE mode caused the wobble.</label>
+<label><input type="radio" name="d7p2" value="b"> MANUAL is the better mode for the Lark.</label>
+<label><input type="radio" name="d7p2" value="c"> It fits a controller effect, but at least two other things changed too, so it can't separate them.</label>
+<label><input type="radio" name="d7p2" value="d"> Nothing at all.</label>
+</div>
+<button type="button" class="ghost" data-reveal="d7r2">Check</button>
+<div class="reveal" id="d7r2"><b>The third answer.</b> The comparison is real evidence, and it's <i>consistent with</i> the controller playing a part. But mode, wind and practice all changed together, and the launch may have too. "Nothing at all" goes too far: it does rule out some ideas (for example, that the airframe can't fly smoothly in that pasture). To separate the mode from the rest, you'd need two flights that differ <i>only</i> in mode, same day, same launch, with a log running.</div>
+</div>
+</section>
+
+<!-- 6 -->
+<section class="step" id="samesym" data-title="Same symptom, two causes">
+<h2>6 · Same symptom, two different causes</h2>
+<p class="focus">Focus: two unrelated causes can both make the nose bob, and the clues that tell them apart.</p>
+<p>Both traces come from the compact model you'll meet on screen 10. <b>A</b>: strongly bumpy air (gust size 2.5 m/s) with the default controller settings, at 13 m/s. <b>B</b>: calm air, a pitch gain 30 times the default, and 0.1 s of extra delay, at 15 m/s. Each shows how far the pitch angle strays from its own average.</p>
+<span class="qual">qualitative illustration, not a reconstruction</span>
+<svg class="chart" id="symchart" aria-label="Pitch deviation over time for two causes"></svg>
+<p class="caption">Solid: A, bumpy air. Dashed: B, high gain plus delay. Both use assumed numbers.</p>
+<div class="grid2">
+<div class="card"><h3>A · bumpy air</h3><p>The rhythm is irregular, because it follows the air. It would differ from one attempt to the next, and it would fade on a calm day.</p></div>
+<div class="card"><h3>B · gain plus delay</h3><p>The rhythm is steady at one frequency, set by the loop itself. It appears even in calm air, and in this model it grows as airspeed rises.</p></div>
+</div>
+<div class="predict">
+<h4>Prediction 3 · a deciding measurement</h4>
+<p>Name one measurement that would tell A from B, even if they looked the same on a shaky video.</p>
+<textarea id="d7p3" rows="2" aria-label="One measurement that would tell A from B"></textarea>
+<button type="button" class="ghost" data-reveal="d7r3">Check</button>
+<div class="reveal" id="d7r3">Several work. A <b>log of pitch rate and elevator command</b> shows whether the elevator moves <i>ahead of</i> the nose (the controller driving it: B) or <i>reacts</i> after bumps (A). The <b>frequency</b> of the bobbing is another clue: one steady period suggests a loop, a jumble suggests the air. A <b>calm-day repeat</b> with the same settings also helps: B should come back, A should not. All of these need data you don't have for 2025, which is the point of screen 17.</div>
+</div>
+</section>
+
+<!-- 7 -->
+<section class="step" id="hypf1" data-title="Hypotheses: Flight 1">
+<h2>7 · Rival explanations for Flight 1</h2>
+<p class="focus">Focus: for each idea, what it predicts that the others don't, and what would test it.</p>
+<p>Flight 1: ANGLE mode, 60% throttle, a very short takeoff from tall grass, gusts of 12–20 mph, no climb. These ideas can also combine. "A mix" is a fair hypothesis, but each ingredient still has to be tested on its own.</p>
+<div class="scroll"><table class="hyp">
+<thead><tr><th>Hypothesis</th><th>If true, we'd expect…</th><th>Evidence that would test it</th></tr></thead>
+<tbody>
+<tr><td>H1 · Too little airspeed at release (Day 4)</td><td>The nose is up but the plane sinks or "mushes"; angle of attack near the stall angle. It would fail the same way in calm air at the same launch speed.</td><td>Airspeed at release (a log from a pitot-static airspeed sensor, or frame-by-frame ground video with wind measured); attitude from a log.</td></tr>
+<tr><td>H2 · Too little thrust: 60% throttle, propeller, grass drag (Days 3–4)</td><td>Airspeed stays low or falls even at a modest nose angle. It would fail in calm air too, and more thrust alone would fix it.</td><td>Throttle, battery voltage and current in a log; the motor maker's thrust data for your exact motor, propeller and battery.</td></tr>
+<tr><td>H3 · Gusts that are large next to the airspeed (Days 2, 4)</td><td>Sudden, irregular jumps in attitude and height that line up with gusts. Results vary from attempt to attempt. A calm-day repeat with the same throttle works.</td><td>Wind measured at the launch spot; ground video synced to wind; attitude log.</td></tr>
+<tr><td>H4 · CG or trim (Day 5)</td><td>A steady nose-heavy or tail-heavy tendency on <i>every</i> flight, not just this one; the elevator always sits away from neutral.</td><td>Measured balance point vs Flightory's 66 mm mark; measured weight; a log showing the steady elevator offset.</td></tr>
+<tr><td>H5 · ANGLE-mode settings at launch: the self-level pitch trim or angle limits (Day 6)</td><td>With the stick centered, the plane holds the same nose angle every time, whatever the wind, and that angle is too low for a slow climb.</td><td>A read-only backup of the 2025 configuration (if one can be found) showing <code>fw_level_pitch_trim</code> and the angle limits.</td></tr>
+</tbody></table></div>
+<p class="vars"><code>fw_level_pitch_trim</code> is an INAV setting (default 0, range −10 to 10 degrees): "+5 means nose raised 5 deg from level" in the self-leveling modes (INAV Settings docs). Reading it is safe. Changing it is a decision for later, with an adult and a backup.</p>
+</section>
+
+<!-- 8 -->
+<section class="step" id="hypf2" data-title="Hypotheses: Flights 2 and 3">
+<h2>8 · Rival explanations for Flights 2 and 3</h2>
+<p class="focus">Focus: the ideas for Flight 2's early wobble, and for Flight 3's smoothness.</p>
+<p>Flight 2: ANGLE, calm air, oscillations early in the climb, stable once higher. Flight 3: MANUAL, light wind, smooth.</p>
+<div class="scroll"><table class="hyp">
+<thead><tr><th>Hypothesis</th><th>If true, we'd expect…</th><th>Evidence that would test it</th></tr></thead>
+<tbody>
+<tr><td>H6 · Fixed gains vs airspeed, plus loop delay (Day 6)</td><td>A steady rhythm at one frequency, even in calm air. Its size changes with airspeed. A surprise from the model (screen 13): too much gain gets <i>worse</i> as speed rises.</td><td>Logged pitch rate, elevator command and airspeed: frequency and timing of the wobble against speed.</td></tr>
+<tr><td>H7 · Slow inner loop at low airspeed (ANGLE's nested loops, Day 6)</td><td>A slower, softer wobble right after launch that fades as speed builds, because the elevator has less authority at low speed.</td><td>Same log. The wobble's period would be longer than H6's and would shrink as speed rises.</td></tr>
+<tr><td>H3 · Bumpy air near the ground</td><td>Irregular motion that stops once clear of trees and ground. The reported wind was calm, so this would have to be local turbulence.</td><td>Wind measured at height; a repeat in a different spot.</td></tr>
+<tr><td>H5 · Level trim or launch settings</td><td>A steady nose offset during the climb, which you then correct with the stick.</td><td>Configuration backup; logged stick input.</td></tr>
+<tr><td>H8 · Your stick inputs fighting the controller</td><td>Stick motion at the same rhythm as the wobble, in step with it. Wobble stops when the stick is held still.</td><td>A log of the stick commands next to the gyro: which one moves first?</td></tr>
+<tr><td>H4 · CG or trim</td><td>A tendency that shows on every flight, not only early.</td><td>Measured CG and weight.</td></tr>
+</tbody></table></div>
+<div class="card soft"><h3>Why was Flight 3 smooth? (Also rival ideas)</h3>
+<p><b>H9</b> no controller in the loop, so no gain–delay interaction; <b>H10</b> a different launch (faster, flatter, into the wind); <b>H11</b> one more flight of practice; <b>H12</b> steadier wind. Each predicts something different: if H9 is the main reason, a calm-day ANGLE flight with the same launch should wobble again; if H10 or H11, it shouldn't.</p></div>
+</section>
+
+<!-- 9 -->
+<section class="step" id="hypf4" data-title="The July 6 turn">
+<h2>9 · Rival explanations for the July 6 turn problem</h2>
+<p class="focus">Focus: a left-turn problem is a roll problem, and most of its tests are on the bench with the propeller off.</p>
+<p class="vars">Aircraft that day: <span class="unk">Justin to confirm</span> (Lark or the foam plane). The ideas below assume the Lark; if it was the foam plane, the same method applies to its parts.</p>
+<p>The Lark has no rudder. It turns by <b>rolling</b> with the two ailerons and then pulling up a little with the elevator. A left roll needs the left aileron up and the right aileron down. So "can't turn left" points first at the roll system: the ailerons, their servo actuators (servos), the control horns and pushrods that link them, and the mixing.</p>
+<figure class="photo"><img src="img/photos/d05_aileron_light_aircraft.jpg" alt="View along the top of a light aircraft wing toward the tip, showing the hinged aileron at the trailing edge." loading="lazy">
+<figcaption>The <b>aileron</b>, the hinged control surface at the trailing edge near the wingtip (here on a full-size light aircraft). One goes up while the other goes down, and the plane rolls. On the Lark, each aileron has its own servo actuator, control horn and pushrod. <span class="credit">"Light aircraft aileron and trim tab" by YSSYguy at English Wikipedia, CC0, via Wikimedia Commons (resized).</span></figcaption></figure>
+<div class="scroll"><table class="hyp">
+<thead><tr><th>Hypothesis</th><th>If true, we'd expect…</th><th>Evidence that would test it (props off)</th></tr></thead>
+<tbody>
+<tr><td>T1 · Unequal aileron throw</td><td>The surfaces move less for a left command than a right one, every time.</td><td>Measure the trailing-edge travel of each aileron, up and down, at full left and full right stick, with a ruler.</td></tr>
+<tr><td>T2 · A servo problem: weak, binding, off-center, travel limit, a loose control horn or pushrod</td><td>One surface stops short, buzzes, or wobbles by hand; it may change with load.</td><td>Watch each servo through its range; feel for play; check that it returns to the same center.</td></tr>
+<tr><td>T3 · Calibration, trim or mixing (radio endpoints, subtrim, mixer weight)</td><td>The roll channel value isn't centered or doesn't reach the same distance left and right.</td><td>Read the roll channel in the Configurator's receiver view (looking only) at center, full left and full right.</td></tr>
+<tr><td>T4 · Motor torque reaction</td><td>A roll tendency opposite the propeller's spin that grows with throttle.</td><td>Note the propeller's spin direction; in a future logged flight, compare roll at high and low throttle.</td></tr>
+<tr><td>T5 · A twisted wing, or uneven weight left to right</td><td>A steady roll with the sticks centered, at any throttle.</td><td>Sight along the wing for twist; balance the plane on its nose-to-tail line.</td></tr>
+<tr><td>T6 · Wind direction</td><td>The difficulty depends on which way you face the wind, not on left vs right.</td><td>Note the wind direction against the turns in the video.</td></tr>
+</tbody></table></div>
+<p class="vars">Each test measures or looks; none changes a setting. Your log entry already shows the right habit: "possible calibration problem?" is written as a question, which makes it a hypothesis to test.</p>
+</section>
+
+<!-- 10 -->
+<section class="step" id="model" data-title="The compact model">
+<h2>10 · A compact model that can switch on one idea at a time</h2>
+<p class="focus">Focus: the Day 2–6 pieces you already built, joined into one small simulator.</p>
+<p>A model lets you turn on <i>one</i> hypothesis while holding everything else fixed, which you can't do in a real field. Nothing here is new physics: each block is from an earlier day. The state is six numbers: position \(x, y\), ground-velocity components \(V_{g,x}, V_{g,y}\), pitch angle \(\theta\) and pitch rate \(\omega\).</p>
+<svg class="fig" id="modelsvg" style="max-width:380px;margin:0 auto 12px" viewBox="0 0 330 344" role="img" aria-label="Block diagram of the model: gust and ground velocity go through the wind triangle to airspeed and angle of attack, which set the forces and the pitching moment; the controller moves the elevator; Euler steps update the state"></svg>
+<div class="mstack">
+<div class="card"><h3>1 · Gusts enter through the wind triangle (<a href="Day02_Vectors_Radio_Sensors.html">Day 2</a>)</h3>
+<p class="eq">\[\vec V_a = \vec V_g - \vec V_w \quad\text{(vector equation)}\]</p>
+<p>Then airspeed \(V = |\vec V_a|\), flight-path angle \(\gamma = \operatorname{atan2}(V_{a,y}, V_{a,x})\), and \(\alpha = \theta - \gamma\). An updraft \(w_g\) tilts the relative wind. For small angles (Day 4's \(\tan\varepsilon \approx \varepsilon\)):
+\[\Delta\alpha \approx \frac{w_g}{V} \quad\text{(scalar equation)}\]</p>
+<div class="units">\(\left[\dfrac{w_g}{V}\right] = \dfrac{\text{m/s}}{\text{m/s}} = 1\), a pure number: an angle in radians.</div>
+</div>
+<div class="card"><h3>2 · Forces (<a href="Day04_Lift_Drag_Stall.html">Day 4</a>)</h3>
+<p class="eq">\[\sum\vec F = \vec L + \vec D + \vec T + \vec W = m\vec a \quad\text{(vector equation)}\]</p>
+<p>with \(L = qSC_L(\alpha)\), \(D = qSC_D(\alpha)\), \(q = \tfrac12\rho V^2\); thrust points along the nose. In components (scalar equations):
+\[F_x = T\cos\theta - D\cos\gamma - L\sin\gamma\]
+\[F_y = T\sin\theta - D\sin\gamma + L\cos\gamma - mg\]</p>
+<div class="units">\([qSC_L] = \text{Pa}\cdot\text{m}^2 = \dfrac{\text{N}}{\text{m}^2}\cdot\text{m}^2 = \text{N}\).</div>
+</div>
+<div class="card"><h3>3 · Rotation (<a href="Day05_Rotation_Stability.html">Day 5</a>)</h3>
+<p class="eq">\[I_{yy}\dot\omega = M = \underbrace{-q\,C_k\,(\alpha - \alpha_{\text{trim}})}_{\text{stability "spring"}} + \underbrace{q\,S_t\ell_t k_\delta\,\delta_e}_{\text{elevator}} - \underbrace{\tfrac12\rho V S_t a_t \ell_t^2\,\omega}_{\text{tail damping}}\]</p>
+<p>(scalar equation about the pitch axis; \(M\) positive nose up; \(\delta_e\) in degrees, positive = trailing edge up).</p>
+<div class="units">Each term is N·m. For example \([\tfrac12\rho VS_ta_t\ell_t^2\omega] = \tfrac{\text{kg}}{\text{m}^3}\cdot\tfrac{\text{m}}{\text{s}}\cdot\text{m}^2\cdot\text{m}^2\cdot\tfrac1{\text{s}} = \tfrac{\text{kg}\cdot\text{m}^2}{\text{s}^2} = \text{N}\cdot\text{m}\).</div>
+</div>
+<div class="card"><h3>4 · The controller (<a href="Day06_Feedback_PID.html">Day 6</a>)</h3>
+<p><b>ANGLE:</b> the Day 6 two-loop controller (angle error → rate target → P, I and feedforward (FF) rate loop), with an extra delay \(\tau_d\) before the elevator moves. <b>MANUAL:</b> no loop in the flight controller; a simple "pilot" moves the elevator based on the pitch they saw \(\tau_p\) seconds ago.</p>
+</div>
+</div>
+<p>Each time step uses Euler's method from Day 3: new value = old value + rate × \(\Delta t\), with \(\Delta t = 0.002\) s.</p>
+<div class="card soft"><h3>Going further (optional): the controller's exact formula</h3>
+<p>Outer loop: \(\omega_t = \tfrac{20}{6.56}(\theta_{\text{cmd}} - \theta)\) in deg/s. Inner loop: \(u = \tfrac{P}{31}e + \tfrac{I}{4}\!\int e\,dt + \tfrac{FF}{31}\omega_t\) with \(e = \omega_t - \omega\), clipped to ±500, then \(\delta_{\text{cmd}} = 20^\circ\cdot u/500\). The servo moves at most 300°/s. The scale factors are the Day 6 ones.</p></div>
+<h3>Every quantity in today's model</h3>
+<div class="scroll" style="max-height:440px;overflow-y:auto"><table class="qty">
+<thead><tr><th>Symbol</th><th>Quantity</th><th>Scalar or vector</th><th>SI unit</th><th>Value used</th><th>Where it comes from</th></tr></thead>
+<tbody id="qtybody"></tbody></table></div>
+<p class="vars">Thrust model: \(T = \text{throttle}\times T_{\text{full}}\times(1 - V/V_{\text{zero}})\). This is an assumption: thrust falls as the plane speeds up, and Day 8 shows that thrust does <i>not</i> grow in a straight line with throttle. That's one more unknown for Flight 1.</p>
+</section>
+
+<!-- 12 -->
+<section class="step" id="worked" data-title="Worked example">
+<h2>11 · Worked example: how close to stall is a slow climb-out?</h2>
+<p class="focus">Focus: the same 1 m/s updraft is harmless at cruise and serious just above stall speed.</p>
+<svg class="fig" id="workedsvg" style="max-width:560px;margin:0 auto" viewBox="0 0 360 190" role="img" aria-label="Bar chart: at 10 m/s the angle of attack plus the updraft passes the stall line; at 15 m/s it stays below"></svg>
+<p class="caption">Solid bar: angle of attack needed for level flight. Light bar: what a 1 m/s updraft adds. Dashed line: the model's stall angle. All from <span class="assume">assumption</span>s (mass, \(C_{L,\text{max}}\)).</p>
+<div class="mstack">
+<div class="card"><h3>Step 1 · stall speed (Day 4)</h3>
+<p>Level flight at \(C_{L,\text{max}}\): \(L = W\) gives</p>
+<p class="eq">\[V_s = \sqrt{\frac{2mg}{\rho S C_{L,\text{max}}}} = \sqrt{\frac{2(1.5\ \text{kg})(9.81\ \text{m/s}^2)}{(1.225\ \text{kg/m}^3)(0.24\ \text{m}^2)(1.1)}} = \sqrt{91.0\ \tfrac{\text{m}^2}{\text{s}^2}} = 9.54\ \text{m/s}\]</p>
+<p class="vars">\(m\) and \(C_{L,\text{max}}\) are <span class="assume">assumption</span>s, so this is too.</p>
+</div>
+<div class="card"><h3>Step 2 · angle of attack needed at 10 m/s and at 15 m/s</h3>
+<p>\(C_L = \dfrac{mg}{qS}\). At 10 m/s: \(q = \tfrac12(1.225)(10^2) = 61.3\) Pa, \(C_L = \dfrac{14.7\ \text{N}}{(61.3\ \text{Pa})(0.24\ \text{m}^2)} = 1.00\).</p>
+<p>Day 4's line \(C_L = a(\alpha - \alpha_{L0})\) with \(a = 4.88\)/rad, \(\alpha_{L0} = -4.1^\circ\): \(\alpha = -4.1^\circ + \tfrac{1.00}{4.88}\text{ rad} = -4.1^\circ + 11.7^\circ = 7.6^\circ\). The model stalls at 8.8°, so the <b>margin is only 1.2°</b>.</p>
+<p>At 15 m/s: \(q = 137.8\) Pa, \(C_L = 0.445\), \(\alpha = 1.1^\circ\), margin 7.7°.</p>
+</div>
+<div class="card"><h3>Step 3 · add a 1 m/s updraft</h3>
+<p>\(\Delta\alpha \approx w_g/V\):</p>
+<p>at 10 m/s: \(\tfrac{1\ \text{m/s}}{10\ \text{m/s}} = 0.100\) rad \(= 5.7^\circ\), bigger than the 1.2° margin: the wing passes the stall angle.</p>
+<p>at 15 m/s: \(\tfrac{1}{15} = 0.067\) rad \(= 3.8^\circ\), well inside the 7.7° margin.</p>
+<p class="vars">The 1 m/s updraft is an <span class="assume">assumption</span>. The vertical part of the Flight 1 gusts was never measured.</p>
+</div>
+<div class="card soft"><h3>Sanity check</h3>
+<p>Flightory's optimal range is 13.9–16.7 m/s (≈ 27–32 kt) <span class="mfr">manufacturer</span>, well above our 9.5 m/s (≈ 18.5 kt ≈ 21 mph) stall estimate. Full-size pilots climb out at a set margin above stall for exactly this reason. So the result makes sense: near stall speed, ordinary bumps become large compared with the margin.</p>
+<p>This shows H1 and H3 are physically <i>possible</i> for Flight 1 with our assumed numbers. It doesn't show they happened, or that either one was involved: the launch speed is unknown.</p></div>
+</div>
+<div class="checkq" data-answer="c"><p class="qq">Quick check: using \(\Delta\alpha \approx w_g/V\), where does the same 1 m/s updraft change the angle of attack more?</p>
+<div class="opts"><label><input type="radio" name="d7c1" value="a"> at 15 m/s, because the plane is faster</label><label><input type="radio" name="d7c1" value="b"> the same at both speeds, because the gust is the same</label><label><input type="radio" name="d7c1" value="c"> at 10 m/s, because \(V\) is in the denominator</label><label><input type="radio" name="d7c1" value="d"> it doesn't change \(\alpha\), only height</label></div>
+<div class="why">Dividing by a smaller \(V\) gives a bigger angle: 1/10 rad vs 1/15 rad. And near stall speed the margin is also smaller, so slow flight gets hit twice. That's why climb-outs are flown well above stall speed.</div></div>
+</section>
+
+<!-- 13 -->
+<section class="step" id="calc" data-title="Calc BC: sensitivity">
+<h2>12 · Calc BC in action: sensitivity is a "change one variable" derivative</h2>
+<p class="focus">Focus: a partial derivative answers "if only this one input changes, how fast does the result change?"</p>
+<aside class="link">
+<p><b>The idea.</b> The gust effect depends on two inputs: \(f(V, w_g) = w_g/V\). A <b>partial derivative</b> \(\partial f/\partial V\) is an ordinary derivative taken while you treat the other input as a constant. It's the "change one variable" rule from screen 5, written as calculus. (Day 11 develops partial derivatives fully; today we only need this meaning.)</p>
+<p class="eq">\[\frac{\partial f}{\partial V} = w_g\,\frac{d}{dV}\big(V^{-1}\big) = -\frac{w_g}{V^2} \qquad \frac{\partial f}{\partial w_g} = \frac1V\]</p>
+<p>With \(w_g = 1\) m/s: at \(V = 10\) m/s, \(\partial f/\partial V = -0.010\) rad per m/s \(= -0.57^\circ\) per m/s. At 15 m/s, \(-0.0044\) rad per m/s \(= -0.25^\circ\) per m/s. Losing 1 m/s of airspeed matters \((15/10)^2 = 2.25\) times more at 10 m/s.</p>
+<div class="units">\(\left[\dfrac{w_g}{V^2}\right] = \dfrac{\text{m/s}}{\text{m}^2/\text{s}^2} = \dfrac{\text{s}}{\text{m}} = \) rad per (m/s). ✓</div>
+<svg class="chart" id="calcchart" aria-label="Gust angle w_g over V against airspeed, with tangent lines at 10 and 15 m/s"></svg>
+<p class="caption">\(\Delta\alpha = w_g/V\) for a 1 m/s updraft, in degrees. Dashed: the tangent lines at 10 and 15 m/s. Their slopes are \(\partial f/\partial V\). The curve is steeper at low speed.</p>
+<p><b>When there's no formula.</b> Your simulator's wobble is a function wobble(\(P\), \(V\)) that you can only <i>run</i>, not differentiate. So you estimate the slope with a <b>central difference</b>: step a little each way and divide the rise by the run.</p>
+<p class="eq">\[f'(x) \approx \frac{f(x+h) - f(x-h)}{2h}\]</p>
+<p><b>Number check</b>, \(f(V) = 1/V\) at \(V = 10\), \(h = 1\) (exact slope \(-0.0100\)): central \(\tfrac{1/11 - 1/9}{2} = -0.01010\), only 1% off. A one-sided (forward) difference \(\tfrac{1/11 - 1/10}{1} = -0.00909\) is 9% off.</p>
+</aside>
+<div class="card soft"><h3>Going further (optional): why the central difference wins (Taylor)</h3>
+<p>\(f(x\pm h) = f(x) \pm h f'(x) + \tfrac{h^2}{2}f''(x) \pm \tfrac{h^3}{6}f'''(x) + \dots\) Forward: \(\tfrac{f(x+h) - f(x)}{h} = f'(x) + \tfrac h2 f''(x) + \dots\), error about \(h\). Central: subtract the two expansions and the \(h^2\) terms cancel, leaving \(f'(x) + \tfrac{h^2}{6}f'''(x) + \dots\), error about \(h^2\). Halve \(h\) and the central error drops by about 4.</p></div>
+</section>
+
+<!-- 14 -->
+<section class="step" id="lab" data-title="Scenario explorer">
+<h2>13 · Lab: the scenario explorer</h2>
+<p class="focus">Focus: switch one idea on at a time and watch what it predicts. Change one slider at a time.</p>
+<span class="qual">qualitative illustration, not a reconstruction</span>
+<div class="lab">
+<div>
+<div class="presets" id="presets"></div>
+<div class="modebtns" role="group" aria-label="Flight mode"><button type="button" class="ghost" id="mANGLE">ANGLE (controller in the loop)</button><button type="button" class="ghost" id="mMANUAL">MANUAL (pilot in the loop)</button></div>
+<div class="ctrl" id="ctl"></div>
+</div>
+<div>
+<div class="readout" id="ro"></div>
+<svg class="chart" id="thchart" aria-label="Pitch angle over time"></svg>
+<p class="caption">Pitch angle \(\theta\) (solid) and the commanded angle (dashed), first 5 s after launch.</p>
+<svg class="chart" id="alchart" aria-label="Angle of attack over time"></svg>
+<p class="caption">Angle of attack \(\alpha\). The dashed line is the model's stall angle, 8.8° (from assumed numbers).</p>
+</div>
+</div>
+<div class="predict">
+<h4>Prediction 4 · same gain, faster plane</h4>
+<p>Load "High gain at low airspeed": it's calm. Now predict: with the <i>same</i> gain and delay at cruise speed ("Same aircraft at cruise"), the wobble will be…</p>
+<div class="opts">
+<label><input type="radio" name="d7p4" value="a"> smaller</label>
+<label><input type="radio" name="d7p4" value="b"> about the same</label>
+<label><input type="radio" name="d7p4" value="c"> larger</label>
+</div>
+<button type="button" class="ghost" data-reveal="d7r4">Check, then try it</button>
+<div class="reveal" id="d7r4"><b>Larger, in this model.</b> Elevator authority grows with \(q = \tfrac12\rho V^2\) (Day 1), so the same gain gives a stronger loop at higher speed. With delay, too strong a loop overshoots and oscillates (Day 6). So the simple form of H6, "gains too high for the low launch speed", predicts the wobble should get <i>worse</i> as the plane speeds up. Flight 2 did the opposite: it settled once higher. That doesn't rule H6 out (maybe the speed or throttle changed, or the real loop differs from this sketch), but it shows how a model turns a vague idea into a sharp, testable prediction. H7 (a soft inner loop at low speed) predicts a wobble that fades as speed builds, and H3 (bumpy air near the ground) or H8 (your stick inputs) could also stop once the plane is higher. Being consistent with the report isn't proof: only data that one idea predicts and the others don't can separate them.</div>
+</div>
+</section>
+
+<!-- 15 -->
+<section class="step" id="sweep" data-title="Sensitivity map">
+<h2>14 · Parameter sweep: a sensitivity map</h2>
+<p class="focus">Focus: run the model over a whole grid of two inputs and see where the wobble lives.</p>
+<span class="qual">illustrative, assumed numbers</span>
+<div class="modebtns" role="group" aria-label="Which map"><button type="button" class="ghost" id="hmW">Wobble: pitch gain × airspeed</button><button type="button" class="ghost" id="hmH">Height gained: throttle × launch speed</button></div>
+<div class="ctrl" id="hctl"></div>
+<div id="heatwrap"><svg class="heat" id="heat" viewBox="0 0 640 400" role="img" aria-label="Heat map"></svg></div>
+<div class="card cellinfo" id="cellinfo" aria-live="polite">Click or tap a cell to see its value and its sensitivity (a central difference).</div>
+<div class="predict">
+<h4>Prediction 5 · where is the big wobble?</h4>
+<p>On the wobble map (gain up the side, airspeed across), with 0.1 s of delay, where do you expect the big wobble?</p>
+<div class="opts">
+<label><input type="radio" name="d7p5" value="a"> high gain, slow (top left)</label>
+<label><input type="radio" name="d7p5" value="b"> high gain, fast (top right)</label>
+<label><input type="radio" name="d7p5" value="c"> low gain, slow (bottom left)</label>
+<label><input type="radio" name="d7p5" value="d"> evenly spread</label>
+</div>
+<button type="button" class="ghost" data-reveal="d7r5">Check</button>
+<div class="reveal" id="d7r5"><b>Top right: high gain and high speed.</b> The edge of the strongly shaded region slopes: the faster the plane, the lower the gain at which oscillation starts, because loop strength grows with \(V^2\). Drag the delay slider up and the edge moves down, because delay lowers the gain a loop can tolerate. There's also a lightly shaded patch at bottom left: at low speed and low gain the elevator is weak and the angle loop settles slowly. On the height map, the model loses height when both throttle and launch speed are low. All of this comes from assumed numbers. The <i>shape</i> is the lesson; the exact edges are not real Lark values.</div>
+</div>
+</section>
+
+<!-- 16 -->
+<section class="step" id="adapt" data-title="Fixed, scheduled, adaptive">
+<h2>15 · A plane that changes with speed: fixed, scheduled or adaptive gains</h2>
+<p class="focus">Focus: one set of gains can't be ideal at every airspeed. See what scheduling does, then the trade-offs.</p>
+<span class="qual">qualitative illustration, not a reconstruction</span>
+<div class="lab">
+<div>
+<p>Both controllers were "tuned" at \(V_{\text{ref}} = 10\) m/s with P = 120 and 0.1 s of delay. The <b>fixed</b> one uses that gain everywhere. The <b>scheduled</b> one multiplies P and FF by</p>
+<p class="eq">\[k_s = \left(\frac{V_{\text{ref}}}{V}\right)^2,\ \text{kept between 0.3 and 1.5}\]</p>
+<p>Elevator push grows with \(V^2\), so dividing the gain by \(V^2\) keeps the loop about equally strong. The 0.3–1.5 limits copy the range INAV's APA uses; INAV's real formula is its own.</p>
+<div class="ctrl" id="sctl"></div>
+<div class="readout" id="sro"></div>
+</div>
+<div>
+<svg class="chart" id="schart" aria-label="Pitch step response, fixed vs scheduled gain"></svg>
+<p class="caption">Pitch after a 5° step command (2° → 7°) at 0.5 s. Solid: fixed gain. Dashed: scheduled gain.</p>
+</div>
+</div>
+<div class="predict">
+<h4>Prediction 6 · at 22 m/s</h4>
+<p>Before you move the slider: at 22 m/s, which controller wobbles?</p>
+<div class="opts">
+<label><input type="radio" name="d7p6" value="a"> the fixed one</label>
+<label><input type="radio" name="d7p6" value="b"> the scheduled one</label>
+<label><input type="radio" name="d7p6" value="c"> both</label>
+<label><input type="radio" name="d7p6" value="d"> neither</label>
+</div>
+<button type="button" class="ghost" data-reveal="d7r6">Check</button>
+<div class="reveal" id="d7r6"><b>The fixed one.</b> At 22 m/s, \(q\) is \((22/10)^2 \approx 4.8\) times larger than at 10 m/s, so the fixed loop is almost five times stronger than when it was tuned, and the delay turns that into an oscillation. The scheduled loop cuts P to 30% (the floor) and stays calm. The catch: scheduling needs to <i>know</i> the airspeed. Without a pitot-static airspeed sensor, the flight controller (FC) only has Global Positioning System (GPS) ground speed (if GPS is fitted), which is off by the wind.</div>
+</div>
+<div class="scroll"><table class="cmp">
+<thead><tr><th>Approach</th><th>What it is</th><th>Good</th><th>Costs</th><th>On your Lark</th></tr></thead>
+<tbody>
+<tr><td>Fixed gains</td><td>One tuned set, used everywhere.</td><td>Simple, predictable.</td><td>Best only near the speed it was tuned at.</td><td>INAV's normal setup.</td></tr>
+<tr><td>Gain scheduling</td><td>Gains follow a measured condition by a rule chosen in advance.</td><td>Loop stays about equally strong; still predictable.</td><td>Needs a good measurement and a designed rule.</td><td>INAV has throttle PID attenuation (TPA; PID = proportional–integral–derivative) and airspeed-based PID attenuation (APA, new in INAV 9.0, needs a pitot). Both off by default.</td></tr>
+<tr><td>Adaptive control</td><td>The controller adjusts its own gains in flight from how the plane responds.</td><td>Copes with surprises (damage, new payload).</td><td>Harder to design and prove safe.</td><td>Not used.</td></tr>
+<tr><td>System identification</td><td>Measuring a model's numbers (stiffness, damping, delay) from logged data. Feeds the other three.</td><td>Replaces assumptions with measurements.</td><td>Needs logs and test inputs.</td><td>Possible once a Blackbox log exists.</td></tr>
+</tbody></table></div>
+<div class="checkq" data-answer="d"><p class="qq">Quick check: with \(V_{\text{ref}} = 10\) m/s, what is \(k_s = (V_{\text{ref}}/V)^2\) at \(V = 20\) m/s, before the 0.3 floor is applied?</p>
+<div class="opts"><label><input type="radio" name="d7c2" value="a"> 2</label><label><input type="radio" name="d7c2" value="b"> 0.5</label><label><input type="radio" name="d7c2" value="c"> 4</label><label><input type="radio" name="d7c2" value="d"> 0.25</label></div>
+<div class="why">\((10/20)^2 = (0.5)^2 = 0.25\). Then the floor lifts it to 0.3. Twice the speed means four times the elevator push, so the schedule cuts the gain to about a quarter. 0.5 forgets the square.</div></div>
+<p class="vars">A research example of adaptive control: Prof. Dennis Bernstein, University of Michigan Aerospace Engineering (<a href="https://aero.engin.umich.edu/people/bernstein-dennis/" target="_blank" rel="noopener">faculty page</a>), works on adaptive control <span class="unk">verify</span>. Our automated check of that page was blocked; his own <a href="https://public.websites.umich.edu/~dsbaero/about.html" target="_blank" rel="noopener">homepage</a> lists his interests as identification, estimation and control for aerospace applications. Read it yourself for his exact research areas.</p>
+</section>
+
+<!-- 18 -->
+<section class="step" id="sim" data-title="Simulator step 6">
+<h2>16 · Simulator build, step 6: a scenario runner and a sweep</h2>
+<p class="focus">Focus: turn the simulator into a tool that runs experiments for you.</p>
+<p>File: <code>exercises/day07_scenarios.py</code>. The Day 4–6 model is provided (labeled). You write four small pieces that turn it into an experiment machine.</p>
+<div class="grid2">
+<div class="card"><h3>In words</h3>
+<ol>
+<li><b>A result metric.</b> "Wobble" = how much the nose keeps bobbing: the pitch rate by finite differences, minus its average, then the root-mean-square (RMS). Subtracting the average means a steady climb doesn't count as wobble.</li>
+<li><b>A scenario runner.</b> Start from default settings, change only the ones the scenario names, simulate, return a few numbers.</li>
+<li><b>A sweep.</b> Two nested loops over gain and airspeed; one run per cell.</li>
+<li><b>A sensitivity.</b> The central difference from screen 12, applied to any function, including "run the simulator".</li>
+</ol></div>
+<div class="card"><h3>Pseudocode</h3>
+<pre class="code7"><code>wobble(t, theta, t1, t2):
+    rates = [(theta[i+1]-theta[i]) / (t[i+1]-t[i])
+             for each i inside the window]
+    m = mean(rates)
+    return sqrt(mean((r - m)^2 for r in rates))
+
+run_scenario(overrides):
+    p = copy(DEFAULTS); p.update(overrides)
+    H = simulate(p)
+    return {wobble, stall_margin, height_gain, min_V}
+
+sweep(gains, speeds, base):
+    for each P in gains:        # one row
+        for each V in speeds:   # one cell
+            run with P, V, trim throttle(V)
+
+central_difference(f, x, h):
+    return (f(x+h) - f(x-h)) / (2h)</code></pre></div>
+</div>
+<p>The heart of the provided <code>simulate()</code>, one Euler step (the same physics as screen 10):</p>
+<pre class="code7"><code>vax = vx + gust(t, p["gust"])             # wind triangle: a gust from ahead adds airspeed
+vay = vy - gust(t + 3.7, p["gust"])       # an updraft tilts the relative wind
+V = math.hypot(vax, vay); gam = math.atan2(vay, vax)
+a = th - gam                              # alpha = theta - gamma
+q = 0.5 * RHO * V * V
+...                                       # ANGLE: rate target, PIFF, clip  (Day 6)
+buf.append(cmd); late = buf.pop(0)        # the delay line
+elev += clamp(late - elev, -SERVO_SPEED*dt, SERVO_SPEED*dt)
+M = (-q*C_STIFF*(a - ALPHA_TRIM) + q*S_T*L_T*K_DELTA*elev
+     - 0.5*RHO*V*S_T*A_T*L_T**2*w)        # stiffness + elevator + damping (Day 5)
+vx, vy, y = vx + Fx/MASS*dt, vy + Fy/MASS*dt, y + vy*dt     # Euler (Day 3)
+th, w = th + w*dt, w + M/I_YY*dt</code></pre>
+<div class="soft" style="margin:12px 0"><b>How to do this lab:</b> (1) Press <b>Run</b> once. Lines saying TODO or "not written yet" are expected. (2) Fill in each <code># YOUR CODE</code> line in the editor, using the hint just above it. (3) Press <b>Run</b> again. (4) Look for <b>PASS</b> on every check line. A FAIL line names the piece to fix: reread its hint and run again.</div>
+<div class="pylab" data-file="day07_scenarios.py"></div>
+<p class="vars">When all four gaps are filled, <code>check()</code> prints PASS for: a sine of known size (exact RMS rate \(2\pi fA/\sqrt2\)), a steady drift (zero wobble), \(x^3\) at 2 (central difference 12.01 with \(h = 0.1\)), the result keys, the grid shape, and the stall speed 9.54 m/s. Then it prints the four scenarios, a wobble table and two sensitivities, and draws the map. The page's own lab runs a JavaScript version of this compact model with its own preset settings, so some numbers (for example the stall margin in the gusts scenario) won't match the Python printout digit for digit. Compare the trends, not the exact values.</p>
+</section>
+
+<!-- 19 -->
+<section class="step" id="data" data-title="Data + safe test plan">
+<h2>17 · What data would decide it, and a safe way to get it</h2>
+<p class="focus">Focus: which recording or measurement separates which hypotheses, and what you have today.</p>
+<div class="photos">
+<figure class="photo"><img src="img/photos/d07_microsd_card.jpg" alt="A small red microSD card in front of a green microSD adapter and a larger blue SD adapter." loading="lazy">
+<figcaption>A <b>microSD card</b>. The flight data logger (Blackbox) in INAV writes to a card like this in the slot on your flight controller (FC), the SpeedyBee F405 WING APP board. <span class="credit">"MicroSD MemoryCard 002" by Kropsoq, CC BY-SA 3.0, via Wikimedia Commons (resized).</span></figcaption></figure>
+<figure class="photo"><img src="img/photos/d02_pitot_cessna172.jpg" alt="An L-shaped metal pitot tube sticking forward from under the wing of a white Cessna 172, above the cabin door." loading="lazy">
+<figcaption>A <b>pitot-static tube</b> under a Cessna 172 wing, out in clean air away from the propeller. A small one on the Lark would measure airspeed (Day 2: \(V = \sqrt{2\Delta p/\rho}\)). <span class="credit">"Cessna 172 Skyhawk II - Pitot tube" by Cjp24, CC BY-SA 4.0, via Wikimedia Commons (resized).</span></figcaption></figure>
+</div>
+<div class="scroll"><table class="cmp">
+<thead><tr><th>Source</th><th>What it gives</th><th>Trade-off</th><th>Separates</th><th>You have</th></tr></thead>
+<tbody>
+<tr><td>Flight data logger (Blackbox)</td><td>Gyro, accelerometer, stick commands, controller outputs, battery, many times a second (INAV Blackbox docs).</td><td>Exact numbers, but must be set up before the flight; doesn't measure wind.</td><td>H6/H7 (the loop) from H8 (your inputs) from H3 (the air).</td><td><span class="unk">none known</span></td></tr>
+<tr><td>Pitot-static airspeed sensor</td><td>Airspeed itself, which lift and elevator push depend on.</td><td>Needs clean air and calibration; weak at low speed: \(\tfrac12(1.225)(5^2) = 15\) Pa at 5 m/s vs 138 Pa at 15 m/s.</td><td>H1 (too slow) from H2 (thrust) and H3; H6 from H7.</td><td><span class="unk">none known</span></td></tr>
+<tr><td>Digital video recorder (DVR) + on-screen display (OSD)</td><td>The camera view with mode, battery and attitude drawn on it.</td><td>Shows the mode and timing; few numbers.</td><td>Confirms the mode; H3 if the horizon jumps irregularly.</td><td><span class="unk">none known</span></td></tr>
+<tr><td>Wind meter at launch</td><td>Measured wind instead of an estimate.</td><td>Cheap; measures only at one spot.</td><td>H3; the July 6 wind direction (T6).</td><td>not yet</td></tr>
+<tr><td>Scale, balance point, ruler (props off)</td><td>All-up weight (AUW), CG, surface throws.</td><td>Easy and safe.</td><td>H4; T1, T2, T3, T5.</td><td>ready to do</td></tr>
+</tbody></table></div>
+<ol class="plan7">
+<li><b>Record what exists.</b> Save a read-only backup of the current configuration. Add "microSD in the recorder" to the pre-flight checklist.</li>
+<li><b>Bench, propeller off, an adult present.</b> Weigh the plane, find the balance point (vs the 66 mm mark), measure each surface's travel both ways, watch the servos center. In the Configurator, look only; save nothing.</li>
+<li><b>Flight tests, only with adult supervision, at a legal site, following the Federal Aviation Administration (FAA) rules for recreational flyers, within visual line of sight (VLOS), with a spotter.</b> Change <i>one</i> thing per flight. Write observations first, interpretations second.</li>
+</ol>
+<div class="rule">This lesson never asks you to change flight-controller settings. Turning on the Blackbox, adding a pitot sensor, or changing any gain or trim are future decisions you make with an experienced adult, after backing up your configuration.</div>
+</section>
+
+<!-- 21 -->
+<section class="step" id="bigger" data-title="Bigger machines · mission">
+<h2>18 · Same method, bigger machines, and your mission</h2>
+<p class="focus">Focus: professionals use the same loop, observations, data, rival causes, tests, with much better recorders.</p>
+<figure class="photo"><img src="img/photos/d07_flight_data_recorder.jpg" alt="A bright orange rectangular box with a cylindrical memory unit marked in French, on a blue background." loading="lazy">
+<figcaption>An airliner <b>flight data recorder (FDR)</b>, the "black box", painted bright orange so it can be found. Your flight controller's Blackbox log is the same idea, much smaller. <span class="credit">"Fdr sidefront" by NTSB, Public domain, via Wikimedia Commons (resized).</span></figcaption></figure>
+<div class="card"><h3>Same physics, bigger machines</h3>
+<div class="grid2">
+<div><h4>Airliners: the flight data recorder (FDR)</h4>
+<p>The U.S. National Transportation Safety Board (NTSB) explains that an FDR records many operating conditions of the flight. By regulation, newly made aircraft must monitor 88 important parameters, some recorders capture more than 1,000, and recording runs continuously for 25 hours. Investigators use the data to build a computer-animated reconstruction of the flight, showing attitude, instrument readings and power settings (<a href="https://www.ntsb.gov/news/Pages/cvr_fdr.aspx" target="_blank" rel="noopener">ntsb.gov</a>). Pitch, airspeed and control positions: the same quantities as your \(\theta\), \(V\) and \(\delta_e\).</p></div>
+<div><h4>Rockets: Starship Flight 8 telemetry</h4>
+<p>SpaceX reported (its Flight 8 findings, released in late May 2025) that on Starship's eighth flight test, March 6, 2025, the ship was lost about 9.5 minutes into the flight. SpaceX led the investigation with oversight from the FAA and participation from the National Aeronautics and Space Administration (NASA), the NTSB and the U.S. Space Force. Even with all that telemetry, its report speaks of a "most probable root cause" (a hardware failure in one upper-stage engine) rather than certainty (<a href="https://www.spacex.com/updates" target="_blank" rel="noopener">spacex.com/updates</a>).</p></div>
+</div>
+<p><b>For your uncrewed aerial vehicle (UAV) this means:</b> even with full telemetry, professionals write "most probable", not "proven". A flight data logger (Blackbox) log is your FDR, and a props-off bench test is your test stand.</p>
+<p><b>If you build rockets:</b> model and high-power rocketry in the U.S. is flown under the safety codes of the National Association of Rocketry (NAR) and the Tripoli Rocketry Association, with certified motors and adult supervision. Flyers often carry a small recording altimeter, so a flight that goes wrong leaves data, not just a memory. Same lesson as your Lark: record first, explain second.</p>
+</div>
+<div class="card soft"><h3>Your mission</h3>
+<p>The environmental survey needs a plane that climbs out reliably, holds steady attitude for sharp images over water, and turns both ways around a search pattern. Each of the four flights touches one of those. Environmental data are only useful if people can trust them: a cleanup crew or a city acts on your trash map only if you can show how it was made and checked. The same investigating habit carries over to the artificial intelligence (AI) later: when the model misses a bottle (Day 11), the rival causes are blur, pixel size on the ground, lighting and training data, and each predicts something different. No survey flight data exist yet, so this is a plan, not a result.</p></div>
+</section>
+
+<!-- 22 -->
+<section class="step" id="keyterms" data-title="Key terms"><h2>19 · Key terms</h2><p class="focus">Focus: learn the official name of each part and idea from today, and recognize it in the photo.</p><div class="keyterms" data-terms="hypothesis,confounding,model,sensitivity-analysis,partial-derivative,flight-mode,blackbox,fdr,osd,goggles,pitot,airspeed,ground-speed,stall,angle-of-attack,cg,gain-scheduling,adaptive-control,system-id,transport-delay,flight-controller,aileron,servo,control-horn,pushrod,elevator"></div></section>
+
+
+<!-- quiz -->
+<section class="step" id="quiz" data-title="Check your understanding">
+<h2>20 · Check your understanding</h2>
+<p class="focus">Focus: ten short questions on today's method and ideas. Wrong answers are fine; read each explanation.</p>
+<div class="checkq" data-answer="b"><p class="qq">1 · Which statement from the Learning Log is an <b>observation</b>?</p>
+<div class="opts"><label><input type="radio" name="d7q1" value="a"> "Future takeoffs will require 100% throttle."</label><label><input type="radio" name="d7q1" value="b"> "Plane failed to gain altitude and landed quickly."</label><label><input type="radio" name="d7q1" value="c"> "The gains were too high for the slow launch."</label><label><input type="radio" name="d7q1" value="d"> "MANUAL mode is why Flight 3 was smooth."</label></div>
+<div class="why">An observation is what anyone standing there would have seen. The other three explain or draw a lesson, so they're interpretations, which you then turn into hypotheses to test.</div></div>
+<div class="checkq" data-answer="d"><p class="qq">2 · A good <b>hypothesis</b> is…</p>
+<div class="opts"><label><input type="radio" name="d7q2" value="a"> the explanation you feel most sure about</label><label><input type="radio" name="d7q2" value="b"> an explanation that fits every possible result</label><label><input type="radio" name="d7q2" value="c"> a result from the simulator</label><label><input type="radio" name="d7q2" value="d"> a possible explanation that predicts something you could check</label></div>
+<div class="why">"If this is the cause, we should see that." An idea that fits every result predicts nothing, so no test could ever move you toward or away from it.</div></div>
+<div class="checkq" data-answer="c"><p class="qq">3 · Which part is this? It's the hinged surface at the back edge of the wing, near the tip.</p>
+<figure class="photo"><img src="img/photos/d05_aileron_light_aircraft.jpg" alt="View along the top of a light aircraft wing toward the tip, showing the hinged aileron at the trailing edge." loading="lazy"><figcaption><span class="credit">"Light aircraft aileron and trim tab" by YSSYguy at English Wikipedia, CC0, via Wikimedia Commons (resized).</span></figcaption></figure>
+<div class="opts"><label><input type="radio" name="d7q3" value="a"> the elevator</label><label><input type="radio" name="d7q3" value="b"> the rudder</label><label><input type="radio" name="d7q3" value="c"> the aileron</label><label><input type="radio" name="d7q3" value="d"> the horizontal stabilizer</label></div>
+<div class="why">The aileron rolls the plane: one goes up, the other down. The elevator is on the tail and pitches the nose, and the Lark has no rudder. That's why the July 6 turn problem points first at the roll system.</div></div>
+<div class="checkq" data-answer="a"><p class="qq">4 · In INAV, which mode has <b>no stabilization</b>: the sticks move the surfaces directly? (This was Flight 3.)</p>
+<div class="opts"><label><input type="radio" name="d7q4" value="a"> MANUAL</label><label><input type="radio" name="d7q4" value="b"> ACRO</label><label><input type="radio" name="d7q4" value="c"> ANGLE</label><label><input type="radio" name="d7q4" value="d"> HORIZON</label></div>
+<div class="why">MANUAL is the no-stabilization mode, and the OSD showed MANU. ACRO is the tempting answer because the Learning Log says so, but ACRO still uses the gyro to hold the rotation rate you command.</div></div>
+<div class="checkq" data-answer="d"><p class="qq">5 · Flight 2 (ANGLE) wobbled and Flight 3 (MANUAL) was smooth. Why can't that comparison, on its own, show what caused the wobble?</p>
+<div class="opts"><label><input type="radio" name="d7q5" value="a"> Because two flights are never enough to learn anything.</label><label><input type="radio" name="d7q5" value="b"> Because MANUAL is always smoother.</label><label><input type="radio" name="d7q5" value="c"> Because the videos are too short.</label><label><input type="radio" name="d7q5" value="d"> Because the wind, your practice and maybe the launch changed too: confounding variables.</label></div>
+<div class="why">When several things change at once, their effects mix. A controlled comparison changes one thing and keeps the rest the same, for example two flights on the same day that differ only in mode, with a log running.</div></div>
+<div class="checkq" data-answer="b"><p class="qq">6 · Use \(\Delta\alpha \approx w_g/V\). A 2 m/s updraft hits at \(V = 20\) m/s. The change in angle of attack is about…</p>
+<div class="opts"><label><input type="radio" name="d7q6" value="a"> 10 rad</label><label><input type="radio" name="d7q6" value="b"> 0.1 rad, about 5.7°</label><label><input type="radio" name="d7q6" value="c"> 40 rad</label><label><input type="radio" name="d7q6" value="d"> 0.1°</label></div>
+<div class="why">\(2/20 = 0.1\). The m/s cancel, so the answer is a pure number, an angle in radians: \(0.1 \times 57.3^\circ \approx 5.7^\circ\). Reading 0.1 as degrees forgets that the small-angle formula gives radians.</div></div>
+<div class="checkq" data-answer="c"><p class="qq">7 · Your simulated Lark wobbles just like the Flight 2 video. What does that show?</p>
+<div class="opts"><label><input type="radio" name="d7q7" value="a"> That the wobble's cause is now known.</label><label><input type="radio" name="d7q7" value="b"> Nothing, because simulators are always wrong.</label><label><input type="radio" name="d7q7" value="c"> That the idea is possible with our assumed numbers, not that it happened.</label><label><input type="radio" name="d7q7" value="d"> That the real Lark has exactly those settings.</label></div>
+<div class="why">Other causes can make the same wobble (screen 6). A qualitative simulation sharpens a hypothesis into a prediction. Only real data, like a log, can test it.</div></div>
+<div class="checkq" data-answer="a"><p class="qq">8 · The partial derivative \(\partial f/\partial V\) of \(f(V, w_g) = w_g/V\) means…</p>
+<div class="opts"><label><input type="radio" name="d7q8" value="a"> how fast \(f\) changes when only \(V\) changes and \(w_g\) is held fixed</label><label><input type="radio" name="d7q8" value="b"> how fast \(f\) changes when \(V\) and \(w_g\) both change</label><label><input type="radio" name="d7q8" value="c"> the area under \(f\)</label><label><input type="radio" name="d7q8" value="d"> the value of \(f\) at the stall speed</label></div>
+<div class="why">It's an ordinary derivative with the other input treated as a constant: the "change one variable" rule written as calculus. Here it's \(-w_g/V^2\), largest in size at low speed.</div></div>
+<div class="checkq" data-answer="b"><p class="qq">9 · Why would gain scheduling on airspeed (like INAV's APA) need a pitot-static airspeed sensor, not just GPS?</p>
+<div class="opts"><label><input type="radio" name="d7q9" value="a"> GPS can't measure speed at all.</label><label><input type="radio" name="d7q9" value="b"> GPS gives ground speed, which is off by the wind, and the elevator's push depends on airspeed.</label><label><input type="radio" name="d7q9" value="c"> A pitot sensor is lighter than GPS.</label><label><input type="radio" name="d7q9" value="d"> Scheduling only works on full-size aircraft.</label></div>
+<div class="why">\(\vec V_a = \vec V_g - \vec V_w\). In a 5 m/s headwind, ground speed reads 5 m/s low. A wrong airspeed gives a wrong gain, which can be worse than a fixed one.</div></div>
+<div class="checkq" data-answer="c"><p class="qq">10 · Your plane turns left poorly. What is the best <b>first</b> test?</p>
+<div class="opts"><label><input type="radio" name="d7q10" value="a"> Raise the roll gain in INAV and fly again.</label><label><input type="radio" name="d7q10" value="b"> Fly more left turns until it improves.</label><label><input type="radio" name="d7q10" value="c"> Props off, on the bench: measure each aileron's travel at full left and full right stick.</label><label><input type="radio" name="d7q10" value="d"> Assume it's the wind and ignore it.</label></div>
+<div class="why">A bench measurement is safe, cheap, changes nothing, and separates unequal throw (T1) from a servo problem (T2). Changing settings first would mix a new change into the evidence.</div></div>
+<p><span class="quizscore"></span></p>
+<button type="button" class="ghost" data-quiz-reset>Try the quiz again</button>
+</section>
+
+<!-- 23 -->
+<section class="step" id="exercise" data-title="Exercise">
+<h2>21 · Exercise</h2>
+<p class="focus">Focus: show the method in your own words, with numbers, and write your own hypothesis table.</p>
+<div class="q"><label for="q1">1 · Explain: why can't a simulation that looks like the Flight 2 video prove what caused the wobble? Use the words "hypothesis" and "prediction".</label><textarea id="q1" rows="4"></textarea></div>
+<div class="q"><label for="q2">2 · Units: show that \(\Delta\alpha \approx w_g/V\) is an angle in radians, and that the damping moment \(\tfrac12\rho V S_t a_t\ell_t^2\omega\) is in N·m.</label><textarea id="q2" rows="3"></textarea></div>
+<div class="q"><label for="q3">3 · Calculation: launch at 11 m/s in level flight. Using screen 11's method, find \(C_L\), the angle of attack, and the stall margin (stall at 8.8°). Then add a 1.5 m/s updraft. What is \(\Delta\alpha\) in degrees, and is the wing past the stall angle?</label><textarea id="q3" rows="4"></textarea><p class="hint">Hint: \(q = \tfrac12\rho V^2\), \(C_L = mg/(qS)\), \(\alpha = -4.1^\circ + C_L/4.88\) rad converted to degrees.</p></div>
+<div class="q"><label for="q4">4 · Calculus: for \(f(V) = w_g/V\) with \(w_g = 1.5\) m/s, find \(\partial f/\partial V\) at \(V = 12\) m/s exactly. Then estimate it with a forward and a central difference using \(h = 0.5\). Which is closer? (Optional: say why, using the Taylor card.)</label><textarea id="q4" rows="4"></textarea></div>
+<div class="q"><label for="q5">5 · Vectors: you fly level with ground velocity \(\vec V_g = (11, 0)\) m/s when a 2 m/s updraft arrives, so \(\vec V_w = (0, 2)\) m/s. Find \(\vec V_a\), the airspeed \(V\), and the angle \(\gamma\) of the relative wind. Which of these are vectors and which are scalars? By how much does \(\alpha\) change?</label><textarea id="q5" rows="4"></textarea></div>
+<div class="q"><label for="q6">6 · Code: <code>sweep()</code> sets <code>throttle=trim_throttle(V)</code> in each cell instead of one fixed throttle. Is that still a "change one variable" comparison? What would go wrong with a fixed throttle across all airspeeds?</label><textarea id="q6" rows="3"></textarea></div>
+<div class="q"><label for="q7">7 · Your hypothesis table: for Flight 1 or Flight 2, write at least four hypotheses, one per line, as: hypothesis | what it predicts that the others don't | the evidence that would test it. You may reuse ours, but put them in your own words and add at least one we didn't list.</label><textarea id="q7" rows="8" placeholder="H1 | ... | ...&#10;H2 | ... | ...&#10;H3 | ... | ...&#10;H4 | ... | ..."></textarea></div>
+<div class="q"><label for="q8">8 · July 6: plan a props-off bench check for the left-turn problem. What would you measure, with what tool, and what result would point to T1 (unequal throw) rather than T2 (a servo problem)?</label><textarea id="q8" rows="4"></textarea></div>
+<div class="q"><label for="q9">9 · Reflection: look back at your Prediction 1. Has your confidence changed, and why? What surprised you today? What's still unclear? What would you ask next? Also: do you approve the correction "Flight 3: flew in MANUAL mode (no stabilization; the OSD showed MANU)" for the public Learning Log? Edit the wording if you like.</label><textarea id="q9" rows="6"></textarea></div>
+<button type="button" data-copy="answers">Copy all my answers</button>
+</section>
+
+<!-- 24 -->
+<section class="step" id="wrap" data-title="Wrap-up">
+<h2>22 · Wrap-up</h2>
+<p class="focus">Focus: what you can now do, what is still unknown, and what's next.</p>
+<svg class="fig" id="wrapsvg" style="max-width:380px;margin:0 auto 12px" viewBox="0 0 330 330" role="img" aria-label="Visual summary: evidence and observations lead to rival hypotheses, each with a prediction; the qualitative model sharpens predictions; data and safe tests decide; cause not established yet"></svg>
+<div class="grid2">
+<div class="card"><h3>You should now be able to…</h3>
+<ul>
+<li>separate an observation from an interpretation, in your own notes too;</li>
+<li>spot a confounding variable and design a one-change comparison;</li>
+<li>write rival hypotheses, each with a prediction the others don't make;</li>
+<li>use a model to sharpen a hypothesis, without treating it as proof;</li>
+<li>estimate a sensitivity with a partial derivative or a central difference;</li>
+<li>explain fixed gains, gain scheduling, adaptive control and system identification, and why scheduling needs airspeed.</li>
+</ul></div>
+<div class="card"><h3>What we assumed / what is still unknown</h3>
+<ul>
+<li>Mass, CG, inertia, tail size, lift and drag numbers: assumptions until measured.</li>
+<li>The thrust model and the 15 N full-throttle value: assumptions (Day 8).</li>
+<li>Gust size and shape: made up to illustrate; the 2025 wind was never measured at the field.</li>
+<li>The 2025 settings, launch speeds and airspeeds: unknown.</li>
+<li>The cause of every flight's behavior: <b>not established</b>.</li>
+</ul></div>
+</div>
+<div class="card soft"><h3>Next lesson</h3><p><a href="Day08_Propulsion_Energy.html">Day 8 · Batteries, motors and propellers</a>. Next time you'll use today's open question H2 ("was there enough thrust?") and the thrust assumption in today's model to answer: how much thrust and energy can a battery, motor and propeller really give, and why isn't 60% throttle 60% thrust?</p></div>
+<div class="card"><h3>Explore further</h3><ul>
+<li><a href="https://www.ntsb.gov/news/Pages/cvr_fdr.aspx" target="_blank" rel="noopener">NTSB: Cockpit Voice and Flight Data Recorders</a>: what an airliner's "black box" records and how investigators use it.</li>
+<li><a href="https://github.com/iNavFlight/inav/blob/master/docs/Blackbox.md" target="_blank" rel="noopener">INAV Blackbox docs</a>: the logger on your own flight controller, the data that could separate today's hypotheses (read only; set it up later with an adult).</li>
+<li><a href="https://github.com/iNavFlight/inav/wiki/Modes" target="_blank" rel="noopener">INAV Modes wiki</a>: the official difference between MANUAL, ACRO and ANGLE, behind the Flight 3 correction.</li>
+<li><a href="https://www.3blue1brown.com/topics/calculus" target="_blank" rel="noopener">3Blue1Brown calculus lessons</a>: a visual refresher on derivatives as "how fast the output moves", the idea behind sensitivity.</li>
+<li><a href="https://marinedebris.noaa.gov/" target="_blank" rel="noopener">NOAA Marine Debris Program</a>: how a U.S. agency studies trash in waterways, the kind of data your survey could one day add to.</li>
+</ul></div>
+<div class="soft" style="margin-top:14px"><b>To finish today:</b> go back to the Exercise screen, press <b>Copy all my answers</b>, paste the text to Claude, then open <a href="Day08_Propulsion_Energy.html">Day 8: Batteries, motors and propellers</a>.</div>
+</section>
+
+</main>
+<footer id="lessonfoot" class="wrap"><p>Sources: Justin's 2025 Learning Log (tamairclub.com/projects); INAV docs (<a href="https://github.com/iNavFlight/inav/wiki/Modes" target="_blank" rel="noopener">Modes wiki</a>, Settings.md, <a href="https://github.com/iNavFlight/inav/blob/master/docs/Blackbox.md" target="_blank" rel="noopener">Blackbox.md</a>); NTSB, <a href="https://www.ntsb.gov/news/Pages/cvr_fdr.aspx" target="_blank" rel="noopener">"Cockpit Voice Recorders (CVR) and Flight Data Recorders (FDR)"</a>; SpaceX Starship Flight 8 findings (late May 2025); Flightory Lark manual and product page. Lesson written by Claude (AI) for Justin; numbers tagged by source. Simulations are qualitative illustrations, not reconstructions.</p></footer>
+<script src="lark-data.js"></script>
+<script src="course.js"></script>
+<script src="acronyms.js"></script>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/contrib/auto-render.min.js"></script>
+<script src="lab.js"></script>
+<script>
+{
+/* ================= Day 7 lesson code (written by Claude, AI) ================= */
+const D2R = Math.PI / 180, R2D = 180 / Math.PI;
+const $ = id => document.getElementById(id);
+
+/* ---------- model constants: shared values from lark-data.js, the rest derived as on Days 4-6 ---------- */
+const C = (() => {
+  const g = LARK.v("g"), rho = LARK.v("rho0"), m = LARK.v("m"), S = LARK.v("S"), cbar = LARK.v("cbar"), b = LARK.v("b");
+  const AR = b * b / S, CLmax = LARK.v("CLmax"), CD0 = LARK.v("CD0"), e = LARK.v("e"), I = LARK.v("Iyy");
+  const St = LARK.v("St"), lt = LARK.v("lt"), ARt = LARK.v("ARt"), kd = LARK.v("kdelta"), xcg = LARK.v("x_cg"), Vc = LARK.v("V");
+  const aw = 2 * Math.PI / (1 + 2 / AR), at = 2 * Math.PI / (1 + 2 / ARt);
+  const aL0 = -4.1 * D2R, aSt = aL0 + CLmax / aw, kind = 1 / (Math.PI * e * AR);
+  const deps = 2 * aw / (Math.PI * AR), xac = 0.25 * cbar, ss = S * aw + St * at * (1 - deps);
+  const xnp = (S * aw * xac + St * at * (1 - deps) * (xcg + lt)) / ss, Ck = ss * (xnp - xcg);
+  const aTrim = aL0 + (m * g / (0.5 * rho * Vc * Vc * S)) / aw;
+  return { g, rho, m, S, cbar, AR, CLmax, CD0, e, I, St, lt, ARt, kd, xcg, aw, at, aL0, aSt, kind, xnp, Ck, aTrim, Tfull: 15, Vzero: 30, Vc };
+})();
+const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+function CL(a) { if (a <= C.aSt) return Math.max(C.aw * (a - C.aL0), -0.8); const d = Math.min(1, (a - C.aSt) / (4 * D2R)); return C.CLmax * (1 - 0.35 * d); }
+function CD(a) { const c = CL(a); let cd = C.CD0 + C.kind * c * c; if (a > C.aSt) cd += 0.25 * Math.min(1, (a - C.aSt) / (4 * D2R)); return cd; }
+function gust(t, A) { return A * (0.6 * Math.sin(2 * Math.PI * 0.7 * t) + 0.5 * Math.sin(2 * Math.PI * 1.9 * t + 1) + 0.3 * Math.sin(2 * Math.PI * 3.3 * t + 2)); }
+function trimThrottle(V) { const q = 0.5 * C.rho * V * V, cl = C.m * C.g / (q * C.S), D = q * C.S * (C.CD0 + C.kind * cl * cl); return clamp(D / (C.Tfull * (1 - V / C.Vzero)), 0, 1); }
+const DEF = { V0: 12, throttle: 0.6, theta_cmd: 10, mode: "ANGLE", P: 5, I: 7, FF: 50, LEVEL_P: 20, delay: 0.02, gust: 0, pilot_delay: 0.25, T: 5, dt: 0.002, step_at: 0, theta0: 2, schedule: false, V_ref: 10, keep: true, w1: 1.5 };
+
+/* One run of the compact model (same equations as exercises/day07_scenarios.py). */
+function simulate(opts) {
+  const p = Object.assign({}, DEF, opts), dt = p.dt, N = Math.round(p.T / dt);
+  let vx = p.V0, vy = 0, y = 2, th = p.theta0 * D2R, w = 0, isum = 0, elev = 0, pint = 0;
+  const nd = Math.round(p.delay / dt), buf = new Array(nd).fill(0), npd = Math.round(p.pilot_delay / dt), seen = [];
+  const H = { t: [], th: [], al: [], y: [], V: [], cmd: [] };
+  let n = 0, s1 = 0, s2 = 0, amax = -1e9, Vmin = 1e9, thPrev = th;
+  for (let i = 0; i < N; i++) {
+    const t = i * dt, tc = t >= p.step_at ? p.theta_cmd : p.theta0;
+    const vax = vx + gust(t, p.gust), vay = vy - gust(t + 3.7, p.gust);
+    const V = Math.hypot(vax, vay), gam = Math.atan2(vay, vax), a = th - gam, q = 0.5 * C.rho * V * V;
+    let cmd;
+    if (p.mode === "ANGLE") {
+      const k = p.schedule ? clamp(Math.pow(p.V_ref / Math.max(V, 1), 2), 0.3, 1.5) : 1;
+      const rt = clamp((tc - th * R2D) * p.LEVEL_P / 6.56, -200, 200), er = rt - w * R2D;
+      isum = clamp(isum + p.I / 4 * er * dt, -165, 165);
+      const u = clamp(k * (p.P / 31 * er + p.FF / 31 * rt) + isum, -500, 500);
+      cmd = u / 500 * 20;
+    } else {
+      seen.push(th * R2D); const ts = seen.length > npd ? seen[seen.length - 1 - npd] : seen[0];
+      pint += (tc - ts) * dt; cmd = clamp(0.3 * (tc - ts) + 0.3 * pint, -20, 20);
+    }
+    buf.push(cmd); const late = buf.shift();
+    elev += clamp(late - elev, -300 * dt, 300 * dt);
+    const c = CL(a), L = q * C.S * c, D = q * C.S * CD(a), T = p.throttle * C.Tfull * Math.max(0, 1 - V / C.Vzero);
+    const Fx = T * Math.cos(th) - D * Math.cos(gam) - L * Math.sin(gam);
+    const Fy = T * Math.sin(th) - D * Math.sin(gam) + L * Math.cos(gam) - C.m * C.g;
+    const M = -q * C.Ck * (a - C.aTrim) + q * C.St * C.lt * C.kd * elev - 0.5 * C.rho * V * C.St * C.at * C.lt * C.lt * w;
+    vx += Fx / C.m * dt; vy += Fy / C.m * dt; y += vy * dt; th += w * dt; w += M / C.I * dt;
+    if (t >= p.w1) { const r = (th - thPrev) * R2D / dt; s1 += r; s2 += r * r; n++; }
+    thPrev = th; amax = Math.max(amax, a); Vmin = Math.min(Vmin, V);
+    if (p.keep && i % 5 === 0) { H.t.push(t); H.th.push(th * R2D); H.al.push(a * R2D); H.y.push(y); H.V.push(V); H.cmd.push(tc); }
+  }
+  const mean = n ? s1 / n : 0;
+  H.wob = n ? Math.sqrt(Math.max(0, s2 / n - mean * mean)) : NaN;
+  H.margin = (C.aSt - amax) * R2D; H.hgain = y - 2; H.Vmin = Vmin;
+  return H;
+}
+
+/* ---------- hero: sketches of the four reported flights ---------- */
+function drawHero() {
+  const s = $("herosvg"); if (!s) return; s.innerHTML = "";
+  const ink = Lab.css("--ink"), mut = Lab.css("--mut"), acc = Lab.css("--acc"), soft = Lab.css("--acc2"), line = Lab.css("--line");
+  const A = (tag, at, txt) => { const e = Lab.svg(tag, at, s); if (txt != null) e.textContent = txt; return e; };
+  A("text", { x: 280, y: 22, "text-anchor": "middle", fill: ink, "font-size": 15, "font-weight": 700 }, "Four flights, as reported (sketches, not data)");
+  const cols = [
+    { x: 10, d: "May 4", m: "ANGLE", note: "no climb" },
+    { x: 148, d: "May 31", m: "ANGLE", note: "early wobble" },
+    { x: 286, d: "June 7", m: "MANUAL", note: "smooth ×3" },
+    { x: 424, d: "July 6", m: "mode ?", note: "weak left turns" }];
+  cols.forEach((c, i) => {
+    A("rect", { x: c.x, y: 36, width: 126, height: 250, rx: 10, fill: "none", stroke: line });
+    A("text", { x: c.x + 63, y: 60, "text-anchor": "middle", fill: ink, "font-size": 14, "font-weight": 700 }, "Flight " + (i + 1) + " · " + c.d);
+    A("rect", { x: c.x + 28, y: 70, width: 70, height: 22, rx: 11, fill: soft });
+    A("text", { x: c.x + 63, y: 86, "text-anchor": "middle", fill: acc, "font-size": 12.5, "font-weight": 600 }, c.m);
+    if (i < 3) A("line", { x1: c.x + 10, x2: c.x + 116, y1: 250, y2: 250, stroke: mut, "stroke-width": 1.5 });
+    let d = "";
+    if (i === 0) d = `M${c.x + 14},250 Q${c.x + 40},232 ${c.x + 62},238 T${c.x + 104},250`;
+    if (i === 1) { d = `M${c.x + 14},250`; for (let k = 1; k <= 40; k++) { const u = k / 40, X = c.x + 14 + 100 * u, Y = 250 - 120 * u - 12 * Math.exp(-3 * u) * Math.sin(20 * u) * (1 - u); d += ` L${X.toFixed(1)},${Y.toFixed(1)}`; } }
+    if (i === 2) d = `M${c.x + 14},250 C${c.x + 50},245 ${c.x + 70},160 ${c.x + 114},130`;
+    if (i === 3) d = `M${c.x + 63},128 a36,36 0 1,1 0,72 a36,36 0 1,1 0,-72`;
+    A("path", { d, fill: "none", stroke: acc, "stroke-width": 2.6, "stroke-linecap": "round" });
+    if (i === 3) { A("path", { d: `M${c.x + 99},159 l-6,-10 l12,0 z`, fill: acc }); A("text", { x: c.x + 63, y: 222, "text-anchor": "middle", fill: mut, "font-size": 11 }, "seen from above:"); A("text", { x: c.x + 63, y: 236, "text-anchor": "middle", fill: mut, "font-size": 11 }, "mostly right turns"); }
+    A("text", { x: c.x + 63, y: i === 3 ? 264 : 272, "text-anchor": "middle", fill: mut, "font-size": 12.5 }, c.note);
+    if (i === 3) A("text", { x: c.x + 63, y: 280, "text-anchor": "middle", fill: acc, "font-size": 11.5, "font-weight": 600 }, "plane: to confirm");
+  });
+}
+
+/* ---------- the investigation loop diagram ---------- */
+function drawLoop() {
+  const s = $("loopsvg"); if (!s) return; s.innerHTML = "";
+  const acc = Lab.css("--acc"), ink = Lab.css("--ink"), mut = Lab.css("--mut"), card = Lab.css("--acc2");
+  const A = (tag, at, txt) => { const e = Lab.svg(tag, at, s); if (txt != null) e.textContent = txt; return e; };
+  const defs = A("defs", {}), mk = Lab.svg("marker", { id: "d7arr", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse" }, defs);
+  Lab.svg("path", { d: "M0,0 L10,5 L0,10 z", fill: acc }, mk);
+  const cx = 210, cy = 165, R = 118, names = [["Observe", "what was seen"], ["Hypotheses", "several rivals"], ["Predictions", "that differ"], ["Test", "collect data"], ["Update", "keep, drop, refine"]];
+  const pts = names.map((n, i) => { const ang = -Math.PI / 2 + i * 2 * Math.PI / 5; return [cx + R * Math.cos(ang), cy + R * Math.sin(ang)]; });
+  pts.forEach((p, i) => {
+    const q = pts[(i + 1) % 5], dx = q[0] - p[0], dy = q[1] - p[1], L = Math.hypot(dx, dy), ux = dx / L, uy = dy / L;
+    A("line", { x1: p[0] + ux * 52, y1: p[1] + uy * 30, x2: q[0] - ux * 54, y2: q[1] - uy * 32, stroke: acc, "stroke-width": 2.2, "marker-end": "url(#d7arr)" });
+  });
+  pts.forEach((p, i) => {
+    A("rect", { x: p[0] - 56, y: p[1] - 24, width: 112, height: 48, rx: 10, fill: card, stroke: acc, "stroke-width": 1.5 });
+    A("text", { x: p[0], y: p[1] - 3, "text-anchor": "middle", "font-weight": 700, fill: ink, "font-size": 14 }, names[i][0]);
+    A("text", { x: p[0], y: p[1] + 14, "text-anchor": "middle", fill: mut, "font-size": 11.5 }, names[i][1]);
+  });
+  A("text", { x: cx, y: cy + 5, "text-anchor": "middle", fill: mut, "font-size": 12 }, "repeat");
+}
+
+/* ---------- screen 3: observation vs interpretation ---------- */
+const SORT = [
+  { q: "Sunny with strong westerly gusts (12-20 mph)", src: "Learning Log, Flight 1", a: "obs", why: "Something reported about the conditions. It's an estimate, not measured at the field, but it's still an observation." },
+  { q: "Attempted a very short takeoff with only 60% throttle (due to tall grass and limited space)", src: "Learning Log, Flight 1", a: "obs", why: "What was done and the reason it was chosen. Nothing here claims a cause for the outcome." },
+  { q: "Plane failed to gain altitude and landed quickly", src: "Learning Log, Flight 1", a: "obs", why: "Directly seen, and on video." },
+  { q: "Future takeoffs will require 100% throttle and a larger, clear area", src: "Learning Log, Flight 1", a: "int", why: "A sensible safety decision, but it assumes throttle and space were the problem. That's an interpretation (H2), not something seen." },
+  { q: "Flew in ANGL mode (angle stabilization)", src: "Learning Log, Flight 2", a: "obs", why: "The mode shown on the OSD: an observation." },
+  { q: "Initial flight unstable with oscillations; mid-flight stabilized at higher altitude", src: "Learning Log, Flight 2", a: "obs", why: "What was seen. Note that 'at higher altitude' says <i>when</i> it settled, not <i>why</i>. Height, speed and throttle all changed at once." },
+  { q: "Switched to ACRO mode (no stabilization)", src: "Learning Log, Flight 3", a: "obs", why: "Written as an observation, but it conflicts with your memory of MANU, and ACRO (acrobatic mode) still stabilizes the rotation rate. Observations can be recorded wrongly. This one needs a correction." },
+  { q: "Completed 3 flights (~5 min each) with smooth ascents and landings", src: "Learning Log, Flight 3", a: "obs", why: "Seen and timed." },
+  { q: "Control issue: unable to turn left effectively", src: "Learning Log, Flight 4", a: "obs", why: "What it felt like on the sticks. Imprecise (how much less?), but an observation." },
+  { q: "possible calibration problem?", src: "Learning Log, Flight 4", a: "int", why: "An explanation, and a good one to write down, because you wrote it as a question. That makes it a hypothesis (T3), not a conclusion." },
+  { q: "The gains were too high for the slow launch speed.", src: "example, not from the log", a: "int", why: "A cause. It might be true or false, and the model on screen 13 shows it predicts something surprising." },
+  { q: "MANUAL mode is why Flight 3 was smooth.", src: "example, not from the log", a: "int", why: "A cause, and confounded: wind, practice and maybe the launch changed too (screen 5)." },
+  { q: "The plane sank right after release, nose slightly up.", src: "example, not from the log", a: "obs", why: "If you saw it, it's an observation. 'It stalled' would be the interpretation." }
+];
+function buildSort() {
+  const box = $("sortlist"); if (!box) return;
+  const st = Lab.state.f.d7sort ? JSON.parse(Lab.state.f.d7sort) : {};
+  box.innerHTML = SORT.map((s, i) => `<div class="sortcard" data-i="${i}"><q>${Lab.esc(s.q)}</q><span class="src">${Lab.esc(s.src)}</span>
+    <div class="btns"><button type="button" class="ghost" data-c="obs">Observation</button><button type="button" class="ghost" data-c="int">Interpretation</button></div><div class="fb"></div></div>`).join("");
+  const score = () => { const k = Object.keys(st); const ok = k.filter(i => st[i] === SORT[i].a).length; $("sortscore").textContent = `${k.length} of ${SORT.length} sorted · ${ok} match the key`; };
+  const show = (card, i) => {
+    const c = st[i]; card.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.c === c));
+    const fb = card.querySelector(".fb"); if (!c) { fb.classList.remove("on"); return; }
+    const right = c === SORT[i].a, name = SORT[i].a === "obs" ? "an observation" : "an interpretation";
+    fb.innerHTML = (right ? "<b>Matches the key.</b> " : `<b>The key says ${name}.</b> `) + SORT[i].why; fb.classList.add("on");
+  };
+  box.querySelectorAll(".sortcard").forEach(card => {
+    const i = card.dataset.i; show(card, i);
+    card.querySelectorAll("button").forEach(b => b.addEventListener("click", () => { st[i] = b.dataset.c; Lab.state.f.d7sort = JSON.stringify(st); Lab.save(); show(card, i); score(); }));
+  });
+  score();
+}
+
+/* ---------- screen 6: same symptom ---------- */
+function drawSym() {
+  const A = simulate({ V0: 13, throttle: trimThrottle(13), theta_cmd: 2, gust: 2.5, T: 6 });
+  const B = simulate({ V0: 15, throttle: trimThrottle(15), theta_cmd: 2, P: 150, delay: 0.1, T: 6 });
+  const dev = H => { const idx = H.t.map((t, i) => i).filter(i => H.t[i] >= 1.5); const m = idx.reduce((s, i) => s + H.th[i], 0) / idx.length; return idx.map(i => [H.t[i], H.th[i] - m]); };
+  const clip = pts => pts.map(p => [p[0], clamp(p[1], -12, 12)]);
+  Lab.plot($("symchart"), { xLabel: "time t (s)", yLabel: "pitch minus its average (°)", xMin: 1.5, xMax: 6, yMin: -12, yMax: 12,
+    series: [{ pts: clip(dev(A)), label: "A · bumpy air" }, { pts: clip(dev(B)), dash: true, color: "ink", label: "B · gain + delay" }], legend: true });
+}
+
+/* ---------- screen 11: quantities table ---------- */
+function buildQty() {
+  const tb = $("qtybody"); if (!tb) return;
+  const T = (cls, txt) => `<span class="${cls}">${txt}</span>`;
+  const rows = [
+    ["\\(x, y\\)", "Position (forward, up)", "scalar components", "m", "start \\(y = 2\\)", T("assume", "assumption") + " start height"],
+    ["\\(\\vec V_g\\)", "Velocity relative to the ground", "vector", "m/s", "\\((V_0, 0)\\) at start", T("assume", "assumption") + " slider"],
+    ["\\(\\vec V_w\\)", "Wind velocity (gusts only here)", "vector", "m/s", "\\((-u_g, w_g)\\)", T("assume", "assumption") + " made-up gust signal"],
+    ["\\(\\vec V_a\\)", "Velocity relative to the air", "vector", "m/s", "\\(\\vec V_g - \\vec V_w\\)", T("ver", "derived")],
+    ["\\(V\\)", "Airspeed \\(|\\vec V_a|\\)", "scalar (magnitude)", "m/s", "7–24", T("ver", "derived")],
+    ["\\(w_g, u_g\\)", "Updraft and head-gust parts of the gust", "scalar components", "m/s", "up to about 2.4 × slider", T("assume", "assumption")],
+    ["\\(\\gamma\\)", "Flight-path angle (air-relative)", "scalar", "rad", "\\(\\operatorname{atan2}(V_{a,y}, V_{a,x})\\)", T("ver", "derived")],
+    ["\\(\\theta\\)", "Pitch angle, positive nose up", "scalar", "rad (shown in °)", "start 2°", T("assume", "assumption")],
+    ["\\(\\alpha\\)", "Angle of attack \\(\\theta - \\gamma\\)", "scalar", "rad", "—", T("ver", "derived")],
+    ["\\(\\omega\\)", "Pitch rate \\(\\dot\\theta\\)", "scalar", "rad/s", "start 0", T("assume", "assumption")],
+    ["\\(q\\)", "Dynamic pressure \\(\\tfrac12\\rho V^2\\)", "scalar", "Pa", "61 at 10 m/s, 138 at 15 m/s", T("ver", "derived")],
+    ["\\(\\vec L, \\vec D, \\vec T, \\vec W\\)", "Lift, drag, thrust, weight", "vectors (magnitudes \\(L, D, T, W\\))", "N", "\\(W = 14.7\\)", T("ver", "derived")],
+    ["\\(m\\)", "All-up mass", "scalar", "kg", Lab.fmt(C.m, 1), T("assume", "assumption")],
+    ["\\(g\\)", "Gravitational acceleration (magnitude)", "scalar", "m/s²", Lab.fmt(C.g, 2), T("ver", "constant")],
+    ["\\(\\rho\\)", "Air density (International Standard Atmosphere (ISA), sea level)", "scalar", "kg/m³", Lab.fmt(C.rho, 3), T("ver", "derived")],
+    ["\\(S\\)", "Wing area", "scalar", "m²", Lab.fmt(C.S, 2), T("mfr", "manual")],
+    ["\\(\\bar c\\)", "Mean aerodynamic chord", "scalar", "m", Lab.fmt(C.cbar, 3), T("mfr", "manual")],
+    ["\\(AR\\)", "Aspect ratio \\(b^2/S\\)", "scalar", "—", Lab.fmt(C.AR, 2), T("ver", "derived")],
+    ["\\(a\\)", "Wing lift slope \\(2\\pi/(1 + 2/AR)\\)", "scalar", "1/rad", Lab.fmt(C.aw, 2), T("ver", "derived")],
+    ["\\(\\alpha_{L0}\\)", "Zero-lift angle", "scalar", "rad", "−4.1°", T("ver", "derived") + " Day 4, E193 camber"],
+    ["\\(C_{L,max}\\)", "Maximum lift coefficient", "scalar", "—", Lab.fmt(C.CLmax, 1), T("assume", "assumption")],
+    ["\\(\\alpha_{stall}\\)", "Stall angle \\(\\alpha_{L0} + C_{L,max}/a\\)", "scalar", "rad", Lab.fmt(C.aSt * R2D, 1) + "°", T("ver", "derived")],
+    ["\\(C_{D0}, e, k\\)", "Parasite drag, Oswald factor, induced factor", "scalars", "—", `${C.CD0}, ${C.e}, ${Lab.fmt(C.kind, 3)}`, T("assume", "assumption") + " (k derived)"],
+    ["\\(I_{yy}\\)", "Pitch moment of inertia", "scalar", "kg·m²", Lab.fmt(C.I, 2), T("assume", "assumption")],
+    ["\\(M\\)", "Pitching moment, positive nose up", "scalar (one component of a vector)", "N·m", "—", T("ver", "derived")],
+    ["\\(C_k\\)", "Stiffness factor from Day 5 (pitch stiffness \\(k = qC_k\\), from the neutral point)", "scalar", "m³/rad", Lab.fmt(C.Ck, 4), T("ver", "derived") + " Day 5"],
+    ["\\(x_{NP}, x_{cg}\\)", "Neutral point, CG (behind leading edge)", "scalars", "m", `${Lab.fmt(C.xnp, 4)}, ${C.xcg}`, T("ver", "derived") + " / " + T("mfr", "manufacturer")],
+    ["\\(\\alpha_{trim}\\)", "Angle where the plane balances with elevator neutral", "scalar", "rad", Lab.fmt(C.aTrim * R2D, 2) + "°", T("assume", "assumption") + " rigged for 15 m/s"],
+    ["\\(S_t, \\ell_t\\)", "Tail area, tail arm", "scalars", "m², m", `${C.St}, ${C.lt}`, T("assume", "assumption")],
+    ["\\(a_t\\)", "Tail lift slope", "scalar", "1/rad", Lab.fmt(C.at, 2), T("ver", "derived")],
+    ["\\(k_\\delta\\)", "Tail \\(C_L\\) per degree of elevator", "scalar", "1/°", C.kd, T("assume", "assumption")],
+    ["\\(\\delta_e\\)", "Elevator angle, positive trailing edge up", "scalar", "° (degrees)", "±20 max", T("assume", "assumption") + " throw"],
+    ["\\(P, I, FF\\)", "Pitch gains, INAV-style units (Day 6)", "scalars", "INAV units", "5, 7, 50 default", T("ver", "official default")],
+    ["LEVEL_P", "Angle-loop strength (Day 6 scaling ÷ 6.56)", "scalar", "INAV units", "20", T("ver", "official default") + " (Day 6)"],
+    ["\\(\\tau_d\\)", "Extra loop delay", "scalar", "s", "0–0.15", T("assume", "assumption") + " slider"],
+    ["\\(\\tau_p\\)", "Pilot's seeing-and-reacting delay (MANUAL)", "scalar", "s", "0.1–0.5", T("assume", "assumption") + " slider"],
+    ["\\(T_{full}, V_{zero}\\)", "Full-throttle static thrust; speed where thrust reaches zero", "scalars", "N, m/s", "15, 30", T("assume", "assumption") + " motor/prop unknown"],
+    ["\\(k_s, V_{ref}\\)", "Schedule factor, reference speed (screen 15)", "scalars", "—, m/s", "0.3–1.5, 10", T("assume", "assumption")],
+    ["\\(\\Delta t\\)", "Euler time step", "scalar", "s", "0.002", T("assume", "assumption") + " numerical choice"],
+    ["wobble", "Root-mean-square (RMS) of pitch rate minus its mean, after 1.5 s", "scalar", "°/s", "—", T("ver", "derived") + " metric"]
+  ];
+  tb.innerHTML = rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("");
+  Lab.math(tb);
+}
+
+/* ---------- screen 14: scenario explorer ---------- */
+let mode = "ANGLE";
+const PRESETS = [
+  { label: "Low-airspeed climb in gusts (qualitative)", mode: "ANGLE", v: { V0: 9, throttle: 0.6, theta_cmd: 15, P: 5, delay: 0.02, gust: 1.5, pilot_delay: 0.25 } },
+  { label: "High gain at low airspeed (qualitative)", mode: "ANGLE", v: { V0: 10, throttle: 0.45, theta_cmd: 8, P: 150, delay: 0.1, gust: 0, pilot_delay: 0.25 } },
+  { label: "Same aircraft at cruise", mode: "ANGLE", v: { V0: 16, throttle: Math.round(trimThrottle(16) * 100) / 100, theta_cmd: 5, P: 150, delay: 0.1, gust: 0, pilot_delay: 0.25 } },
+  { label: "MANUAL pilot-in-loop (qualitative)", mode: "MANUAL", v: { V0: 11, throttle: 0.8, theta_cmd: 10, P: 5, delay: 0.02, gust: 0.5, pilot_delay: 0.25 } }
+];
+let ctl = null;
+function setMode(m) { mode = m; $("mANGLE").setAttribute("aria-pressed", m === "ANGLE"); $("mMANUAL").setAttribute("aria-pressed", m === "MANUAL"); if (ctl) ctl.read(); }
+function runLab(v) {
+  const H = simulate({ V0: v.V0, throttle: v.throttle, theta_cmd: v.theta_cmd, P: v.P, delay: v.delay, gust: v.gust, pilot_delay: v.pilot_delay, mode, step_at: 0.5 });
+  const ro = $("ro");
+  ro.innerHTML = `<div><b>${Lab.fmt(H.wob, 1)}</b><span>wobble, °/s (after 1.5 s)</span></div><div><b>${Lab.fmt(H.margin, 1)}°</b><span>smallest stall margin${H.margin < 0 ? " (past stall)" : ""}</span></div><div><b>${Lab.fmt(H.hgain, 1)} m</b><span>height gained in 5 s</span></div><div><b>${Lab.fmt(H.Vmin, 1)}</b><span>lowest airspeed, m/s</span></div>`;
+  const th = H.t.map((t, i) => [t, clamp(H.th[i], -40, 60)]), cmd = H.t.map((t, i) => [t, H.cmd[i]]), al = H.t.map((t, i) => [t, clamp(H.al[i], -20, 30)]);
+  Lab.plot($("thchart"), { xLabel: "time t (s)", yLabel: "pitch θ (°)", xMin: 0, xMax: 5, series: [{ pts: th, label: "θ" }, { pts: cmd, dash: true, color: "ink", label: "command" }], legend: true });
+  Lab.plot($("alchart"), { xLabel: "time t (s)", yLabel: "angle of attack α (°)", xMin: 0, xMax: 5, yMin: Math.min(-2, ...al.map(p => p[1])), yMax: Math.max(C.aSt * R2D + 2, ...al.map(p => p[1])), series: [{ pts: al }], hlines: [{ y: C.aSt * R2D, label: "stall " + Lab.fmt(C.aSt * R2D, 1) + "°" }] });
+}
+function buildLab() {
+  const pr = $("presets");
+  PRESETS.forEach(p => { const b = document.createElement("button"); b.type = "button"; b.textContent = p.label; b.addEventListener("click", () => { mode = p.mode; setMode(p.mode); ctl.set(p.v); }); pr.appendChild(b); });
+  $("mANGLE").addEventListener("click", () => setMode("ANGLE"));
+  $("mMANUAL").addEventListener("click", () => setMode("MANUAL"));
+  ctl = Lab.sliders($("ctl"), [
+    { id: "V0", label: "Airspeed at launch \\(V_0\\)", min: 7, max: 22, step: 0.5, value: 12, unit: "m/s", tag: "assume", digits: 1, note: "magnitude of \\(\\vec V_a\\) at release; stall estimate 9.5 m/s" },
+    { id: "throttle", label: "Throttle", min: 0.2, max: 1, step: 0.05, value: 0.6, unit: "", tag: "assume", digits: 2, note: "fraction of full; thrust = throttle × 15 N × (1 − V/30)" },
+    { id: "theta_cmd", label: "Commanded pitch \\(\\theta_{cmd}\\)", min: 0, max: 20, step: 1, value: 10, unit: "°", tag: "assume", note: "ANGLE: the stick's angle target; MANUAL: the angle the pilot aims for" },
+    { id: "P", label: "Pitch P gain (ANGLE)", min: 5, max: 150, step: 5, value: 5, unit: "", tag: "doc", note: "INAV default 5; same units as Day 6" },
+    { id: "delay", label: "Extra loop delay \\(\\tau_d\\)", min: 0, max: 0.15, step: 0.01, value: 0.02, unit: "s", tag: "assume", digits: 2 },
+    { id: "gust", label: "Gust size", min: 0, max: 2.5, step: 0.1, value: 0, unit: "m/s", tag: "assume", digits: 1, note: "scales a made-up bumpy-air signal (peaks about 2.4 × this)" },
+    { id: "pilot_delay", label: "Pilot delay \\(\\tau_p\\) (MANUAL)", min: 0.1, max: 0.5, step: 0.05, value: 0.25, unit: "s", tag: "assume", digits: 2, note: "time to see the nose move and react, including video lag" }
+  ], runLab);
+  setMode("ANGLE");
+}
+
+/* ---------- screen 15: heat maps ---------- */
+let hm = "W", hctl = null, grid = null;
+const GW = { xs: [9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22], ys: [5, 15, 30, 45, 60, 75, 90, 105, 120, 135, 150], xl: "airspeed V (m/s)", yl: "pitch P gain", unit: "°/s" };
+const GH = { xs: [6, 7, 8, 9, 10, 11, 12, 13], ys: [0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1.0], xl: "launch speed V₀ (m/s)", yl: "throttle", unit: "m" };
+function cellRun(x, y, delay) {
+  if (hm === "W") return simulate({ V0: x, throttle: trimThrottle(x), theta_cmd: 5, step_at: 0.5, T: 4, P: y, delay, keep: false }).wob;
+  return simulate({ V0: x, throttle: y, theta_cmd: 12, T: 4, delay: 0.02, keep: false }).hgain;
+}
+function drawHeat() {
+  const s = $("heat"); if (!s) return; s.innerHTML = "";
+  const G = hm === "W" ? GW : GH, delay = hctl ? hctl.vals.hd : 0.1;
+  grid = G.ys.map(y => G.xs.map(x => cellRun(x, y, delay)));
+  const acc = Lab.css("--acc"), ink = Lab.css("--ink"), line = Lab.css("--line"), mut = Lab.css("--mut");
+  // Layout in real pixels (viewBox = container width), so the text stays about 12 px on a phone.
+  const VW = clamp(($("heatwrap") && $("heatwrap").clientWidth) || 640, 300, 640), narrow = VW < 480;
+  const L = narrow ? 50 : 74, Tp = 30, W = VW - L - (narrow ? 66 : 96), H = narrow ? 230 : 300, cw = W / G.xs.length, ch = H / G.ys.length;
+  s.setAttribute("viewBox", `0 0 ${VW} ${Tp + H + (hm === "H" ? 62 : 46)}`);
+  const A = (tag, at, txt) => { const e = Lab.svg(tag, at, s); if (txt != null) e.textContent = txt; return e; };
+  const vals = grid.flat(), lo = Math.min(...vals), hi = Math.max(...vals);
+  const shade = v => hm === "W" ? Math.min(1, Math.log1p(Math.max(0, v)) / Math.log1p(40)) : (hi > lo ? (v - lo) / (hi - lo) : 0);
+  A("text", { x: narrow ? 4 : L, y: 18, "font-weight": 700 }, hm === "W" ? `Wobble (°/s), delay ${Lab.fmt(delay, 2)} s · illustrative` : "Height gained in 4 s (m) · illustrative");
+  grid.forEach((row, j) => row.forEach((v, i) => {
+    const r = A("rect", { class: "cell", x: L + i * cw, y: Tp + (G.ys.length - 1 - j) * ch, width: cw - 1, height: ch - 1, fill: acc, "fill-opacity": (0.06 + 0.94 * shade(v)).toFixed(3), stroke: line, "stroke-width": 0.5, tabindex: 0, role: "button", "aria-label": `${G.yl} ${G.ys[j]}, ${G.xl} ${G.xs[i]}: ${Lab.fmt(v, 1)} ${G.unit}` });
+    r.addEventListener("click", () => cellInfo(i, j)); r.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); cellInfo(i, j); } });
+    if (hm === "H" && v < 0) A("text", { x: L + i * cw + cw / 2, y: Tp + (G.ys.length - 1 - j) * ch + ch / 2 + 4, "text-anchor": "middle", style: `fill:${ink};pointer-events:none` }, "↓");
+  }));
+  G.xs.forEach((x, i) => { if ((G.xs.length < 10 && !narrow) || i % 2 === 0) A("text", { x: L + i * cw + cw / 2, y: Tp + H + 16, "text-anchor": "middle" }, String(x)); });
+  G.ys.forEach((y, j) => { if (G.ys.length < 10 || j % 2 === 0) A("text", { x: L - 6, y: Tp + (G.ys.length - 1 - j) * ch + ch / 2 + 4, "text-anchor": "end" }, String(y)); });
+  A("text", { x: L + W / 2, y: Tp + H + 36, "text-anchor": "middle", style: `fill:${mut}` }, G.xl);
+  const yl = A("text", { x: 12, y: Tp + H / 2, "text-anchor": "middle", transform: `rotate(-90 12 ${Tp + H / 2})`, style: `fill:${mut}` }, G.yl);
+  // legend
+  const lx = L + W + (narrow ? 10 : 26); for (let k = 0; k < 10; k++) A("rect", { x: lx, y: Tp + H - (k + 1) * (H / 10), width: 18, height: H / 10, fill: acc, "fill-opacity": (0.06 + 0.94 * k / 9).toFixed(3) });
+  if (hm === "W") { A("text", { x: lx + 24, y: Tp + 10 }, "≥ 40"); A("text", { x: lx + 24, y: Tp + H }, "0"); }
+  else { A("text", { x: lx + 24, y: Tp + 10 }, Lab.fmt(hi, 1)); A("text", { x: lx + 24, y: Tp + H }, Lab.fmt(lo, 1)); A("text", { x: L, y: Tp + H + 56, style: `fill:${mut}` }, "↓ in a cell = the model lost height"); }
+  A("text", { x: lx + 9, y: Tp - 8, "text-anchor": "middle" }, G.unit);
+  $("cellinfo").textContent = "Click or tap a cell to see its value and its sensitivity (a central difference).";
+}
+function cellInfo(i, j) {
+  const G = hm === "W" ? GW : GH, delay = hctl ? hctl.vals.hd : 0.1, x = G.xs[i], y = G.ys[j], v = grid[j][i];
+  const h = hm === "W" ? 5 : 0.05;
+  const d = (cellRun(x, y + h, delay) - cellRun(x, y - h, delay)) / (2 * h);
+  const box = $("cellinfo");
+  if (hm === "W") box.innerHTML = `At P = ${y}, V = ${x} m/s: wobble <b>${Lab.fmt(v, 1)} °/s</b>. Central difference with h = 5: \\(\\partial(\\text{wobble})/\\partial P \\approx\\) <b>${Lab.fmt(d, 3)}</b> (°/s) per unit of P, with airspeed and delay held fixed. ${Math.abs(d) > 1 ? "Steep: this cell sits near the edge of the oscillation region." : "Shallow: small gain changes barely matter here."}`;
+  else box.innerHTML = `At throttle ${y}, launch at ${x} m/s: height change <b>${Lab.fmt(v, 1)} m</b> in 4 s. Central difference with h = 0.05: \\(\\partial(\\text{height})/\\partial(\\text{throttle}) \\approx\\) <b>${Lab.fmt(d, 1)}</b> m per unit of throttle, launch speed held fixed.`;
+  Lab.math(box);
+}
+function buildHeat() {
+  const sync = () => { $("hmW").setAttribute("aria-pressed", hm === "W"); $("hmH").setAttribute("aria-pressed", hm === "H"); };
+  $("hmW").addEventListener("click", () => { hm = "W"; sync(); drawHeat(); });
+  $("hmH").addEventListener("click", () => { hm = "H"; sync(); drawHeat(); });
+  sync();
+  let tmr = null;
+  hctl = Lab.sliders($("hctl"), [{ id: "hd", label: "Loop delay for the wobble map \\(\\tau_d\\)", min: 0, max: 0.15, step: 0.01, value: 0.1, unit: "s", tag: "assume", digits: 2 }],
+    () => { clearTimeout(tmr); tmr = setTimeout(drawHeat, 60); });
+}
+
+/* ---------- screen 17: scheduling demo ---------- */
+let sctl = null;
+function runSched(v) {
+  const base = { V0: v.SV, throttle: trimThrottle(v.SV), theta_cmd: 7, step_at: 0.5, T: 4, P: 120, delay: 0.1, V_ref: 10 };
+  const F = simulate(base), Sd = simulate(Object.assign({}, base, { schedule: true }));
+  const ks = clamp(Math.pow(10 / v.SV, 2), 0.3, 1.5);
+  $("sro").innerHTML = `<div><b>${Lab.fmt(F.wob, 1)}</b><span>fixed: wobble °/s</span></div><div><b>${Lab.fmt(Sd.wob, 1)}</b><span>scheduled: wobble °/s</span></div><div><b>${Lab.fmt(ks, 2)}</b><span>\\(k_s\\) at this speed</span></div>`;
+  Lab.math($("sro"));
+  const c = pts => pts.map(p => [p[0], clamp(p[1], -8, 22)]);
+  Lab.plot($("schart"), { xLabel: "time t (s)", yLabel: "pitch θ (°)", xMin: 0, xMax: 4, yMin: -8, yMax: 22,
+    series: [{ pts: c(F.t.map((t, i) => [t, F.th[i]])), label: "fixed" }, { pts: c(Sd.t.map((t, i) => [t, Sd.th[i]])), dash: true, color: "ink", label: "scheduled" }], legend: true });
+}
+
+
+/* ---------- screen 10: model block diagram (one column so it reads on a phone) ---------- */
+function drawModel() {
+  const s = $("modelsvg"); if (!s) return; s.innerHTML = "";
+  const acc = Lab.css("--acc"), mut = Lab.css("--mut"), soft = Lab.css("--acc2");
+  const A = (tag, at, txt) => { const e = Lab.svg(tag, at, s); if (txt != null) e.textContent = txt; return e; };
+  const mk = Lab.svg("marker", { id: "d7arrM", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse" }, A("defs", {}));
+  Lab.svg("path", { d: "M0,0 L10,5 L0,10 z", fill: acc }, mk);
+  const rows = [["Gust + ground velocity", "wind triangle (Day 2)"], ["Airspeed V, angle of attack α", "α = θ − γ (Day 4)"], ["Controller sets elevator δe", "ANGLE loop or pilot (Day 6)"], ["Forces and pitching moment", "L, D, T, W (Day 4); M (Day 5)"], ["Euler step, Δt = 2 ms", "new x, y, velocity, θ, ω (Day 3)"]];
+  rows.forEach((r, i) => {
+    const y = 8 + i * 62;
+    A("rect", { x: 40, y, width: 272, height: 46, rx: 9, fill: soft, stroke: acc, "stroke-width": 1.4 });
+    A("text", { x: 176, y: y + 19, "text-anchor": "middle", "font-weight": 700, "font-size": 13.5 }, r[0]);
+    A("text", { x: 176, y: y + 36, "text-anchor": "middle", fill: mut, "font-size": 12 }, r[1]);
+    if (i < rows.length - 1) A("line", { x1: 176, y1: y + 46, x2: 176, y2: y + 60, stroke: acc, "stroke-width": 2, "marker-end": "url(#d7arrM)" });
+  });
+  A("path", { d: "M40,279 L16,279 L16,31 L38,31", fill: "none", stroke: mut, "stroke-width": 1.5, "stroke-dasharray": "5 4", "marker-end": "url(#d7arrM)" });
+  A("text", { x: 176, y: 334, "text-anchor": "middle", fill: mut, "font-size": 12 }, "dashed: the new state feeds the next step");
+}
+
+/* ---------- screen 11: worked-example bars ---------- */
+function drawWorked() {
+  const s = $("workedsvg"); if (!s) return; s.innerHTML = "";
+  const acc = Lab.css("--acc"), ink = Lab.css("--ink"), mut = Lab.css("--mut");
+  const A = (tag, at, txt) => { const e = Lab.svg(tag, at, s); if (txt != null) e.textContent = txt; return e; };
+  const x0 = 62, sc = 286 / 14, X = d => x0 + d * sc;
+  const aNeed = V => (C.aL0 + (C.m * C.g / (0.5 * C.rho * V * V * C.S)) / C.aw) * R2D;
+  [[10, 40], [15, 108]].forEach(([V, y]) => {
+    const a0 = aNeed(V), da = (1 / V) * R2D;
+    A("text", { x: 8, y: y + 20, "font-weight": 700, "font-size": 13.5 }, V + " m/s");
+    A("rect", { x: X(0), y, width: X(a0) - X(0), height: 30, fill: acc });
+    A("rect", { x: X(a0), y, width: da * sc, height: 30, fill: acc, "fill-opacity": 0.3, stroke: acc });
+    A("text", { x: X(0), y: y - 5, "font-size": 12.5, fill: ink }, `${Lab.fmt(a0, 1)}° needed + ${Lab.fmt(da, 1)}° from the updraft`);
+  });
+  const st = C.aSt * R2D;
+  A("line", { x1: X(st), x2: X(st), y1: 18, y2: 150, stroke: ink, "stroke-width": 1.6, "stroke-dasharray": "6 4" });
+  A("text", { x: X(st), y: 12, "text-anchor": "middle", "font-size": 12.5, fill: ink }, "stall " + Lab.fmt(st, 1) + "°");
+  A("line", { x1: X(0), x2: X(14), y1: 152, y2: 152, stroke: mut });
+  [0, 2, 4, 6, 8, 10, 12, 14].forEach(d => A("text", { x: X(d), y: 167, "text-anchor": "middle", "font-size": 12, fill: mut }, d));
+  A("text", { x: X(7), y: 184, "text-anchor": "middle", "font-size": 12, fill: mut }, "angle of attack α (°)");
+}
+
+/* ---------- screen 12: calc chart ---------- */
+function drawCalc() {
+  const el = $("calcchart"); if (!el) return;
+  const f = V => R2D / V, pts = [];
+  for (let V = 7; V <= 20.001; V += 0.25) pts.push([V, f(V)]);
+  const tan = V0 => { const m = -R2D / (V0 * V0); return [[V0 - 3, f(V0) - 3 * m], [V0 + 3, f(V0) + 3 * m]]; };
+  Lab.plot(el, { xLabel: "airspeed V (m/s)", yLabel: "Δα (°) for a 1 m/s updraft", xMin: 7, xMax: 20, yMin: 0, yMax: 9,
+    series: [{ pts, label: "w_g / V" }, { pts: tan(10), dash: true, color: "ink", label: "tangent" }, { pts: tan(15), dash: true, color: "ink" }],
+    points: [{ x: 10, y: f(10), label: "slope −0.57°/(m/s)" }, { x: 15, y: f(15), label: "−0.25°/(m/s)" }], legend: true });
+}
+
+/* ---------- wrap-up: visual summary ---------- */
+function drawWrap() {
+  const s = $("wrapsvg"); if (!s) return; s.innerHTML = "";
+  const acc = Lab.css("--acc"), mut = Lab.css("--mut"), soft = Lab.css("--acc2");
+  const A = (tag, at, txt) => { const e = Lab.svg(tag, at, s); if (txt != null) e.textContent = txt; return e; };
+  const mk = Lab.svg("marker", { id: "d7arrW", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse" }, A("defs", {}));
+  Lab.svg("path", { d: "M0,0 L10,5 L0,10 z", fill: acc }, mk);
+  const rows = [["Observations", "what was seen, not guessed"], ["Rival hypotheses", "each predicts something different"], ["Qualitative model", "one idea at a time; sweeps"], ["Data that decides", "Blackbox log, airspeed, bench"], ["Safe, one-change tests", "props off first; adult, spotter"]];
+  rows.forEach((r, i) => {
+    const y = 8 + i * 62;
+    A("rect", { x: 15, y, width: 300, height: 46, rx: 9, fill: i === 2 ? soft : "none", stroke: acc, "stroke-width": 1.4 });
+    A("text", { x: 165, y: y + 19, "text-anchor": "middle", "font-weight": 700, "font-size": 13.5 }, r[0]);
+    A("text", { x: 165, y: y + 36, "text-anchor": "middle", fill: mut, "font-size": 12 }, r[1]);
+    if (i < rows.length - 1) A("line", { x1: 165, y1: y + 46, x2: 165, y2: y + 60, stroke: acc, "stroke-width": 2, "marker-end": "url(#d7arrW)" });
+  });
+  A("text", { x: 165, y: 326, "text-anchor": "middle", fill: acc, "font-size": 13, "font-weight": 700 }, "Cause of each flight: not established yet");
+}
+
+/* ---------- init ---------- */
+drawHero(); drawLoop(); buildSort(); drawSym(); buildQty(); buildLab(); buildHeat(); drawHeat(); drawModel(); drawWorked(); drawCalc(); drawWrap();
+sctl = Lab.sliders($("sctl"), [{ id: "SV", label: "Airspeed \\(V\\)", min: 10, max: 24, step: 1, value: 12, unit: "m/s", tag: "assume", note: "the plane starts at this speed with trim throttle" }], runSched);
+Lab.onTheme(() => { drawHero(); drawLoop(); drawHeat(); drawModel(); drawWorked(); drawCalc(); drawWrap(); });
+/* redraw the heat map at its real width when its screen opens or the window size changes */
+let lastHW = 0, rsz = null;
+const heatFit = () => { const w = $("heatwrap") ? $("heatwrap").clientWidth : 0; if (w && Math.abs(w - lastHW) > 8) { lastHW = w; drawHeat(); } };
+document.addEventListener("lab:screen", e => { if (e.detail && e.detail.id === "sweep") heatFit(); });
+window.addEventListener("resize", () => { clearTimeout(rsz); rsz = setTimeout(heatFit, 150); });
+window.D7 = { simulate, trimThrottle, C };
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,1249 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="../../images/logo.png">
+<script src="../firebase-config.js"></script>
+<script src="../cloud.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 5 · Rotation, balance and stability</title>
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="lab.css">
+<style>
+/* Day 5 lesson styles */
+svg .ln{stroke:var(--ink);fill:none;stroke-width:1.6}
+svg .lm{stroke:var(--mut);fill:none;stroke-width:1.3}
+svg .la{stroke:var(--acc);fill:none;stroke-width:2.4}
+svg .lk{stroke:var(--ink);fill:none;stroke-width:2.4}
+svg .dash{stroke-dasharray:5 4}
+svg .fa{fill:var(--acc)} svg .fi{fill:var(--ink)} svg .fm{fill:var(--mut)}
+svg .fs{fill:var(--soft);stroke:var(--ink);stroke-width:1.4}
+svg .f2{fill:var(--acc2);stroke:var(--acc);stroke-width:1.4}
+svg .fc{fill:var(--card);stroke:var(--ink);stroke-width:1.4}
+svg text.tm{fill:var(--mut)} svg text.ta{fill:var(--acc);font-weight:600} svg text.b{font-weight:600}
+section.step svg.fig text,.heroviz svg.fig text{font-size:14px}
+section.step svg.fig text.sm,.heroviz svg.fig text.sm{font-size:12.5px}
+/* phones: figures keep at least 90% of their drawn size and scroll sideways, so labels stay >= 11 px */
+.figscroll{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.figscroll>svg.fig{margin-left:auto;margin-right:auto}
+.fighint{display:none;font-size:12.5px;color:var(--mut);text-align:center;margin:2px 0 6px}
+@media (max-width:560px){.figscroll.wide+.fighint{display:block}}
+.figcap{font-size:13.5px;color:var(--mut);margin:6px 2px 14px}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:10px;margin:10px 0}
+.cases{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr));gap:14px}
+section.step svg.fig{max-width:760px;margin-left:auto;margin-right:auto}
+table.forms td:nth-child(2){white-space:nowrap}
+.cases .card{padding:12px 14px}
+.cases svg.chart{height:150px}
+.cases h4{margin:0 0 4px}
+.btnrow{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.mini{font-size:13.5px;color:var(--mut)}
+.verdict{font-weight:700}
+.verdict.bad{color:var(--warn)}
+table.cmp td,table.cmp th{font-size:14.5px}
+pre.code{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:12px 14px;font:13px/1.55 "SF Mono",Menlo,Consolas,monospace;white-space:pre;overflow-x:auto}
+.toggle{display:flex;align-items:center;gap:8px;min-height:44px;font-size:14.5px}
+.toggle input{width:20px;height:20px;accent-color:var(--acc)}
+#d5plane{height:150px}
+.goingfurther{border-left:3px dashed var(--acc);padding:4px 14px;margin:14px 0}
+.goingfurther::before{content:"Going further (optional, not quizzed)";display:block;font-weight:700;color:var(--acc);font-size:14px;margin-bottom:4px}
+.lastnext{border-left:4px solid var(--acc)}
+.katex-display{overflow-x:auto;overflow-y:hidden;padding:2px 0}
+</style>
+</head>
+<body data-day="5">
+<!-- shared arrowheads (kept rendered so every figure can use them) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <marker id="d5ha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="fa"/></marker>
+    <marker id="d5hk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="fi"/></marker>
+    <marker id="d5hm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="fm"/></marker>
+  </defs>
+</svg>
+
+<header class="lesson-head"><div class="hero">
+  <div>
+    <div id="coursepath"></div>
+    <span class="tag">TamAir Research Lab · Day 5 of 14</span>
+    <h1>Rotation, balance and stability</h1>
+    <p>Bump your Lark's nose up and it comes back, usually after a small wobble. Today you find out why, what the little 66 mm center of gravity (CG) mark has to do with it, and how to predict the wobble with calculus and simulate it in code.</p>
+    <div class="plan"><span>10 min · the question</span><span>20 min · torque, CG, inertia</span><span>20 min · static stability + CG lab</span><span>10 min · spring and damper</span><span>15 min · Calc BC: solving it</span><span>10 min · lab</span><span>15 min · simulator step 4</span><span>5 min · previews, mission</span><span>10 min · quiz</span><span>15 min · exercise</span></div>
+  </div>
+  <figure class="heroviz">
+    <svg class="fig" id="d5hero" viewBox="0 0 520 300" role="img" aria-label="Side view of the Lark with its center of gravity, neutral point and tail force, and below it a pitch angle that wobbles and dies out over time"></svg>
+  </figure>
+</div></header>
+
+<main class="wrap">
+
+<section class="step" id="question" data-title="The question">
+  <h2>1 · Why does the Lark come back?</h2>
+  <p class="focus">Focus: today's question, and the one prediction you make before learning anything.</p>
+  <p class="lead">A gust lifts your Lark's nose by 5°. Hands off. Does the nose come back, how fast, and does it wobble? Does the battery position matter?</p>
+  <div class="soft" style="margin:12px 0"><p style="margin:0"><b>Today:</b> how the Lark rotates in pitch, and why a well-balanced plane points its nose back by itself after a gust. <b>Time:</b> about 2 h 10 min (the time chips at the top break it down); you can stop at any screen and come back, your answers are saved.</p><p style="margin:6px 0 0"><b>By the end you will be able to</b> find the Lark's center of gravity (CG) and say why the 66 mm mark matters, explain static stability, write the pitch equation \(I\ddot\theta + c\dot\theta + k\theta = M\), compute how fast and how bouncy the nose returns (\(\omega_n\), \(\zeta\)), and give your simulator a pitch angle.</p></div>
+  <div class="card lastnext">
+    <h3>Last time → today</h3>
+    <p><a href="Day04_Lift_Drag_Stall.html">Day 4</a>: lift \(L = qSC_L\) with dynamic pressure \(q = \tfrac12\rho V^2\); \(C_L\) grows with angle of attack \(\alpha = \theta - \gamma\) until the wing stalls; drag comes with it. Your simulator moved a <i>point</i> through those forces.</p>
+    <div class="checkq" data-answer="b"><p class="qq">Warm-up 1 (Day 4): at \(V = 10\) m/s with \(\rho = 1.2\) kg/m³, what is \(q = \tfrac12\rho V^2\)?</p>
+      <div class="opts"><label><input type="radio" name="d5w1" value="a"> 6 Pa</label><label><input type="radio" name="d5w1" value="b"> 60 Pa</label><label><input type="radio" name="d5w1" value="c"> 120 Pa</label><label><input type="radio" name="d5w1" value="d"> 600 Pa</label></div>
+      <div class="why">\(\tfrac12\times1.2\times10^2 = 0.6\times100 = 60\) Pa. If you got 6, the \(V\) wasn't squared; 120 forgets the ½. Nice work if you had it.</div></div>
+    <div class="checkq" data-answer="c"><p class="qq">Warm-up 2 (Day 4): the nose points 6° above the horizon (\(\theta = 6^\circ\)) while the plane climbs along a path \(\gamma = 4^\circ\). The angle of attack is…</p>
+      <div class="opts"><label><input type="radio" name="d5w2" value="a"> 10°</label><label><input type="radio" name="d5w2" value="b"> 6°</label><label><input type="radio" name="d5w2" value="c"> 2°</label><label><input type="radio" name="d5w2" value="d"> −2°</label></div>
+      <div class="why">\(\alpha = \theta - \gamma = 6^\circ - 4^\circ = 2^\circ\). The wing meets the air along the flight path, not along the horizon, so pitch alone (6°) overstates it.</div></div>
+    <p><b>How today uses it:</b> today the plane can <i>rotate</i>. A gust changes \(\theta\), so it changes \(\alpha\), so Day 4's lift changes, and that extra lift acting on the tail pushes the nose back.</p>
+  </div>
+  <svg class="fig" id="d5plan" viewBox="0 0 560 76" role="img" aria-label="Today's plan as five steps"></svg>
+  <div class="predict">
+    <h4>Prediction 1 · the battery</h4>
+    <p>You slide the battery 3 cm toward the nose. After the same 5° bump, the Lark will…</p>
+    <div class="opts">
+      <label><input type="radio" name="d5p1" value="a"> return more firmly and wobble faster</label>
+      <label><input type="radio" name="d5p1" value="b"> return more slowly</label>
+      <label><input type="radio" name="d5p1" value="c"> behave exactly the same</label>
+      <label><input type="radio" name="d5p1" value="d"> stop returning at all</label>
+    </div>
+    <button type="button" class="ghost" data-reveal="d5r1">Check</button>
+    <div class="reveal" id="d5r1"><b>Return more firmly, wobble a little faster.</b> A forward CG lengthens the lever to where the extra lift acts, so the restoring "spring" stiffens. Test it in the CG lab (screen 9): 3 cm of battery moves the CG only about 6 mm.</div>
+  </div>
+</section>
+
+<section class="step" id="intuition" data-title="Intuition">
+  <h2>2 · Things that point into the wind</h2>
+  <p class="focus">Focus: a stable object makes a twist that pushes it back toward where it was. Feathers at the back do that.</p>
+  <svg class="fig" id="d5vane" viewBox="0 0 540 210" role="img" aria-label="A weathervane, a dart and an arrow, each turned slightly away from the airflow, with a curved arrow showing the air turning it back"></svg>
+  <p class="figcap">Each is turned a little away from the airflow. The big surface behind the pivot catches the air, and the twist (curved arrows) turns the nose back.</p>
+  <div class="grid3">
+    <div class="card"><h4>Weathervane</h4><p>Big fin far behind the post. Turned away, the air pushes the fin and swings it back.</p></div>
+    <div class="card"><h4>Dart</h4><p>Heavy tip, light flights behind its balance point. Thrown backward, it tumbles.</p></div>
+    <div class="card"><h4>Your Lark</h4><p>Rotates about its CG. The empennage (tail group: horizontal stabilizer and elevator, vertical stabilizer) sits about 0.55 m behind it and acts like the vane's fin.</p></div>
+  </div>
+  <div class="soft" style="margin-top:14px">
+    <p style="margin:0"><b>Static stability</b>: right after a bump, does the twist point back? <b>Dynamic stability</b>: over time, does the motion die out? The second needs damping.</p>
+  </div>
+</section>
+
+<section class="step" id="torque" data-title="Torque">
+  <h2>3 · Torque: force times lever arm</h2>
+  <p class="focus">Focus: what makes something rotate is not just the force, but the force times how far it acts from the pivot.</p>
+  <svg class="fig" id="d5torque" viewBox="0 0 540 210" role="img" aria-label="A seesaw with a force at distance l from the pivot, and a wrench turning a bolt, with the torque vector pointing out of the page along the bolt"></svg>
+  <div class="grid2" style="margin-top:12px">
+    <div class="card">
+      <h4>Force × lever arm</h4>
+      <p class="mini">Seen on <a href="Day01_Stick_to_Force.html">Day 1</a> (the tail's moment about the CG); here is the picture behind it.</p>
+      <p>A small kid far out balances a big adult close in. A longer wrench twists harder. That twist is the <b>torque</b>, or <b>moment</b>:</p>
+      <span class="eq">\[ M = F\,\ell \quad\text{(scalar: magnitudes)} \]</span>
+      <p class="vars"><b>\(F\)</b> force size, N · <b>\(\ell\)</b> perpendicular distance from the pivot to the force's line, m</p>
+      <div class="units">N·m. Same base units as a joule, different meaning: we always write torque as N·m.</div>
+    </div>
+    <div class="card">
+      <h4>Torque is a vector, but we use one number</h4>
+      <p>Right-hand rule: curl your fingers the way it turns; your thumb points along the torque vector \(\vec M\) (the cross product \(\vec r\times\vec F\), as a picture only). All pitch torques lie along the wingtip-to-wingtip axis, so we keep one <b>signed scalar \(M\), positive nose up</b>. With the plane flying to the right, nose up is counterclockwise: \(\vec M\) points out of the page.</p>
+      <h4>Number check</h4>
+      <p>Day 1's tail force, 1.6 N at \(\ell_t = 0.55\) m <span class="assume">assumption</span>: \(M = 1.6\times0.55 \approx +0.88\) N·m (tail pushed down → nose up).</p>
+    </div>
+  </div>
+  <div class="checkq" data-answer="c"><p class="qq">Quick check: which twists the Lark harder about its CG?</p>
+    <div class="opts"><label><input type="radio" name="d5c1" value="a"> 4 N acting 0.2 m from the CG</label><label><input type="radio" name="d5c1" value="b"> they are equal, because 4 N is the bigger force</label><label><input type="radio" name="d5c1" value="c"> 2 N acting 0.5 m from the CG</label><label><input type="radio" name="d5c1" value="d"> you can't tell without the mass</label></div>
+    <div class="why">Torque is force × lever arm: \(4\times0.2 = 0.8\) N·m vs \(2\times0.5 = 1.0\) N·m. The smaller force wins because it acts farther out. That's exactly why a small tail far back matters so much.</div></div>
+</section>
+
+<section class="step" id="cg" data-title="Center of gravity">
+  <h2>4 · The center of gravity: the balance point</h2>
+  <p class="focus">Focus: the CG is the average position of the mass, and moving one heavy part moves it by a predictable amount.</p>
+  <svg class="fig" id="d5cgfig" viewBox="0 0 540 200" role="img" aria-label="Side view of the Lark's wing chord with the leading edge, a fingertip balancing the plane at 66 millimeters, and the battery able to slide forward or back"></svg>
+  <div class="grid2" style="margin-top:12px">
+    <div class="card">
+      <h4>Definition</h4>
+      <p>The <b>center of gravity (CG)</b> is the point where all the weight can be pretended to act. Balanced there, the plane doesn't tip. In the air, it <b>rotates about its CG</b>. With part positions \(x_i\) measured from the wing's leading edge:</p>
+      <span class="eq">\[ x_{\text{cg}} = \frac{\sum_i m_i x_i}{\sum_i m_i} \quad\text{(scalar)} \]</span>
+      <div class="units">\(\tfrac{\text{kg}\cdot\text{m}}{\text{kg}} = \text{m}\).</div>
+    </div>
+    <div class="card">
+      <h4>On the Lark</h4>
+      <p>Flightory: CG <b>66 mm behind the leading edge</b> <span class="mfr">manufacturer</span>. Lift on two fingertips at the marks; slide the battery until it hangs level.</p>
+      <p>Move one part \(m_b\) by \(\Delta x_b\) and only its term changes:</p>
+      <span class="eq">\[ \Delta x_{\text{cg}} = \frac{m_b\,\Delta x_b}{m} \]</span>
+      <p>0.30 kg battery <span class="assume">assumption</span>, 1.5 kg Lark <span class="assume">assumption</span>, moved 30 mm: \(0.30\times30/1.5 = 6\) mm.</p>
+    </div>
+  </div>
+</section>
+
+<section class="step" id="inertia" data-title="Moment of inertia">
+  <h2>5 · Moment of inertia: rotational mass</h2>
+  <p class="focus">Focus: how hard something is to spin up depends on its mass and, even more, on how far that mass sits from the axis.</p>
+  <svg class="fig" id="d5dumb" viewBox="0 0 540 170" role="img" aria-label="Two dumbbells with equal masses: one with the masses close to the axis, one with them twice as far, which has four times the moment of inertia"></svg>
+  <div class="grid2" style="margin-top:12px">
+    <div class="card">
+      <h4>Point masses</h4>
+      <span class="eq">\[ I = \sum_i m_i r_i^2 \quad\text{(scalar, kg}\cdot\text{m}^2\text{)} \]</span>
+      <p class="vars"><b>\(r_i\)</b> = distance of part \(i\) from the CG, m</p>
+      <div class="units">kg·m². Why \(r^2\)? A part twice as far out must be sped up twice as much (×2 force), and that force acts on twice the lever arm (×2 torque).</div>
+      <div class="predict">
+        <h4>Prediction 2 · moving mass outward</h4>
+        <p>Both dumbbell masses move from 0.1 m to 0.2 m. \(I\) becomes…</p>
+        <div class="opts"><label><input type="radio" name="d5p2" value="a"> the same</label><label><input type="radio" name="d5p2" value="b"> 2 times bigger</label><label><input type="radio" name="d5p2" value="c"> 4 times bigger</label></div>
+        <button type="button" class="ghost" data-reveal="d5r2">Check</button>
+        <div class="reveal" id="d5r2"><b>4 times</b>: \(2^2 = 4\). That is why the light empennage, 0.55 m out, matters so much.</div>
+      </div>
+    </div>
+    <div class="card">
+      <h4>A rough Lark estimate <span class="assume">illustrative assumption</span></h4>
+      <p class="mini">Guessed masses and positions (+ = ahead of the CG). They add to 1.5 kg and balance: \(\sum m_i x_i = 0\).</p>
+      <div class="scroll"><table>
+        <tr><th>Part</th><th>\(m_i\) (kg)</th><th>\(x_i\) (m)</th><th>\(m_i x_i^2\)</th></tr>
+        <tr><td>lithium-polymer (LiPo) battery pack</td><td>0.30</td><td>+0.165</td><td>0.0082</td></tr>
+        <tr><td>nose: camera, flight controller (FC), video transmitter (VTX)</td><td>0.15</td><td>+0.25</td><td>0.0094</td></tr>
+        <tr><td>wing</td><td>0.45</td><td>0</td><td>0</td></tr>
+        <tr><td>fuselage (pod)</td><td>0.30</td><td>+0.02</td><td>0.0001</td></tr>
+        <tr><td>motor, propeller, electronic speed controller (ESC)</td><td>0.15</td><td>−0.17</td><td>0.0043</td></tr>
+        <tr><td>tail boom</td><td>0.06</td><td>−0.30</td><td>0.0054</td></tr>
+        <tr><td>empennage (tail group)</td><td>0.09</td><td>−0.55</td><td>0.0272</td></tr>
+        <tr><th>total</th><th>1.50</th><th></th><th>0.055</th></tr>
+      </table></div>
+      <p>The empennage, 6% of the mass, gives half of \(I\). The course value is 0.07 kg·m² <span class="assume">assumption</span>. Two rough methods differ by about 30%, so think "0.05 to 0.08". A bifilar pendulum (hang it from two strings, time the swing) could measure it.</p>
+    </div>
+  </div>
+</section>
+
+<section class="step" id="rotlaw" data-title="M = I ω̇">
+  <h2>6 · Newton's second law for rotation</h2>
+  <p class="focus">Focus: \(M = I\dot\omega\) is \(F = ma\) for turning, and \(\ddot\theta\) is the "acceleration of the angle".</p>
+  <svg class="fig" id="d5rot" viewBox="0 0 540 210" role="img" aria-label="The Lark rotating about its CG under a constant nose-up moment, drawn at equal time steps: the angle grows faster and faster"></svg>
+  <p class="figcap">A constant moment \(M\) about the CG, snapshots every 0.05 s: \(\dot\omega = M/I\) is constant, so \(\omega\) grows steadily and \(\theta\) grows like \(t^2\) (just like \(x = \tfrac12at^2\) on Day 3).</p>
+  <div class="grid2">
+    <div class="card">
+      <h4>Three quantities, like position, velocity, acceleration</h4>
+      <table>
+        <tr><th>Moving in a line (Day 3)</th><th>Rotating in pitch (today)</th></tr>
+        <tr><td>position \(x\), m</td><td>pitch angle \(\theta\), rad (nose up +, from the horizon)</td></tr>
+        <tr><td>velocity \(v = \dot x\), m/s</td><td>pitch rate \(\omega = \dot\theta\), rad/s</td></tr>
+        <tr><td>acceleration \(a = \ddot x\), m/s²</td><td>angular acceleration \(\dot\omega = \ddot\theta\), rad/s² ("omega-dot")</td></tr>
+        <tr><td>mass \(m\), kg</td><td>moment of inertia \(I\), kg·m²</td></tr>
+        <tr><td>force \(F\), N</td><td>moment \(M\), N·m</td></tr>
+        <tr><td>\(F = m a\)</td><td>\(M = I\dot\omega = I\ddot\theta\)</td></tr>
+      </table>
+      <p class="mini">Dot notation from Day 3: one dot = one time derivative, two dots = two. \(\ddot\theta = \dfrac{d^2\theta}{dt^2}\) is the second derivative of the angle: how fast the rotation rate itself changes.</p>
+    </div>
+    <div class="card">
+      <h4>The law</h4>
+      <p class="mini">You met it on <a href="Day01_Stick_to_Force.html">Day 1</a> as \(M = I\,d\omega/dt\).</p>
+      <span class="eq">\[ \sum M = I\,\dot\omega \quad\text{(scalar equation about the pitch axis)} \]</span>
+      <p>Add every pitching moment with its sign (tail, wing, motor…). The total sets the angular acceleration. No net moment, no change in pitch rate.</p>
+      <div class="units">\(\dfrac{\text{N}\cdot\text{m}}{\text{kg}\cdot\text{m}^2} = \dfrac{\text{kg}\cdot\text{m}^2/\text{s}^2}{\text{kg}\cdot\text{m}^2} = \dfrac{1}{\text{s}^2}\). A radian is a ratio (arc length ÷ radius, m/m), so 1/s² is rad/s².</div>
+      <p>The figure above is the number check: 0.88 N·m on 0.07 kg·m² gives 12.6 rad/s². Nothing pushes back there. On the real plane, something does: the rest of today.</p>
+    </div>
+  </div>
+</section>
+
+<section class="step" id="static" data-title="Static stability">
+  <h2>7 · Static stability: the slope of \(M(\alpha)\)</h2>
+  <p class="focus">Focus: the plane is statically stable if a bigger angle of attack makes a nose-down moment. That is a negative slope of \(M\) versus \(\alpha\).</p>
+  <svg class="fig" id="d5stat" viewBox="0 0 540 230" role="img" aria-label="The Lark at a slightly higher angle of attack: extra wing lift acts at the aerodynamic center just ahead of the CG, extra tail lift acts far behind the CG"></svg>
+  <div class="grid2" style="margin-top:12px">
+    <div class="card">
+      <h4>Where the extra lift acts</h4>
+      <ul>
+        <li><b>Wing:</b> at the <b>aerodynamic center (AC)</b>, about ¼ chord <span class="assume">thin-airfoil theory</span> = 49 mm, so 17 mm <i>ahead</i> of the CG: nose further up, <b>destabilizing</b>.</li>
+        <li><b>Horizontal stabilizer and elevator:</b> 0.55 m <i>behind</i> the CG: nose down, <b>restoring</b>. Small force, long arm, it wins.</li>
+      </ul>
+      <p class="mini"><b>Downwash:</b> the wing bends the air down, so the tail feels only about half of each extra degree: \(d\varepsilon/d\alpha \approx 2a_w/(\pi AR) \approx 0.45\) <span class="assume">assumption</span>.</p>
+    </div>
+    <div class="card">
+      <h4>The test</h4>
+      <span class="eq">\[ \frac{dM}{d\alpha} < 0 \;\Longleftrightarrow\; \text{statically stable} \]</span>
+      <p>A sensitivity (Day 1): N·m of moment per radian of extra \(\alpha\). Negative = pushes back.</p>
+      <p><b>Trim</b>: the \(\alpha\) where \(M = 0\). The elevator shifts it; the CG mostly changes the <i>slope</i>.</p>
+    </div>
+  </div>
+</section>
+
+<section class="step" id="neutral" data-title="Neutral point">
+  <h2>8 · The neutral point and the static margin</h2>
+  <p class="focus">Focus: the neutral point (NP) is the balance point of the <i>extra</i> lift. The CG must sit ahead of it, and the gap is the static margin.</p>
+  <svg class="fig" id="d5np" viewBox="0 0 540 230" role="img" aria-label="The neutral point as the balance point of the wing and tail lift slopes, and a zoom on the chord showing the AC, CG and NP with the static margin"></svg>
+  <p class="figcap">Top: put a block for "lift added per radian" where each surface's extra lift acts. The seesaw balances at the neutral point. Bottom: zoom on the wing chord. The gap from CG to NP is the static margin.</p>
+  <div class="grid2">
+    <div class="card">
+      <h4>The neutral point: a weighted average (scalar)</h4>
+      \[ x_{\text{np}} = \frac{w_w\,x_{\text{ac}} + w_t\,x_t}{w_w + w_t} \]
+      <p class="vars">weights: wing \(w_w = Sa_w = 1.17\) m²/rad, tail \(w_t = S_ta_t(1-\tfrac{d\varepsilon}{d\alpha}) = 0.10\) m²/rad <span class="assume">tail assumed</span> · \(x_{\text{ac}} = 0.049\) m, \(x_t = 0.616\) m</p>
+      <p>Lark: \(x_{\text{np}} = \dfrac{1.17\times0.049 + 0.10\times0.616}{1.27} \approx 0.094\) m = 94 mm.</p>
+      <div class="units">\(\tfrac{\text{m}^2\cdot\text{m}}{\text{m}^2} = \text{m}\).</div>
+    </div>
+    <div class="card">
+      <h4>Static margin (no unit)</h4>
+      \[ \text{SM} = \frac{x_{\text{np}}-x_{\text{cg}}}{\bar c} = \frac{94-66}{195} \approx 14\% \]
+      <p>of the mean aerodynamic chord (MAC). <b>Positive: stable.</b> Zero: neutral. Negative (CG behind the NP): unstable.</p>
+      <p class="mini">An estimate from assumed tail numbers, fuselage ignored <span class="assume">derived from assumptions</span>. Fly with Flightory's 66 mm.</p>
+    </div>
+  </div>
+  <div class="goingfurther">
+    <p class="mini">Where the formula comes from. Extra lifts for an extra \(\Delta\alpha\): wing \(qSa_w\Delta\alpha\) at the AC (arm \(x_{\text{cg}}-x_{\text{ac}}\), nose up), tail \(qS_ta_t(1-\tfrac{d\varepsilon}{d\alpha})\Delta\alpha\) (arm \(x_t-x_{\text{cg}}\), nose down). So \(\dfrac{dM}{d\alpha} = qSa_w(x_{\text{cg}}-x_{\text{ac}}) - qS_ta_t(1-\tfrac{d\varepsilon}{d\alpha})(x_t-x_{\text{cg}})\). Set it to zero and solve for \(x_{\text{cg}}\): that CG is \(x_{\text{np}}\). Rearranged, \(\dfrac{dM}{d\alpha} = -q\,(w_w+w_t)\,(x_{\text{np}}-x_{\text{cg}})\): the slope is proportional to the CG-to-NP gap.</p>
+  </div>
+  <div class="checkq" data-answer="a"><p class="qq">Quick check: a plane has its CG at 70 mm and its neutral point at 90 mm behind the leading edge. It is…</p>
+    <div class="opts"><label><input type="radio" name="d5c2" value="a"> statically stable: the CG is ahead of the NP</label><label><input type="radio" name="d5c2" value="b"> unstable: the CG should be behind the NP</label><label><input type="radio" name="d5c2" value="c"> neutral: the CG and NP are close</label><label><input type="radio" name="d5c2" value="d"> stable only if the wing is bigger than the tail</label></div>
+    <div class="why">Smaller numbers are further forward, so the CG (70 mm) is 20 mm <i>ahead</i> of the NP (90 mm). CG ahead of NP means a positive static margin: the nose gets pushed back after a bump.</div></div>
+</section>
+
+<section class="step" id="cglab" data-title="CG lab">
+  <h2>9 · CG lab: slide the battery, watch the slope</h2>
+  <p class="focus">Focus: drag the CG and watch the restoring-moment line \(M(\alpha)\) tilt, flatten at the neutral point, then flip.</p>
+  <div class="predict">
+    <h4>Prediction 3 · CG moving back</h4>
+    <p>The CG slides back from 66 mm toward the 94 mm neutral point. The slope of the line \(M(\alpha)\)…</p>
+    <div class="opts"><label><input type="radio" name="d5p3" value="a"> gets steeper (more negative)</label><label><input type="radio" name="d5p3" value="b"> gets flatter, reaching zero at the NP</label><label><input type="radio" name="d5p3" value="c"> doesn't change</label></div>
+    <button type="button" class="ghost" data-reveal="d5r3">Check</button>
+    <div class="reveal" id="d5r3"><b>Flatter, zero at the NP.</b> The slope is proportional to the CG-to-NP gap (screen 8). Halve the margin, halve the "spring". Now drag the slider and see it.</div>
+  </div>
+  <div class="lab">
+    <div>
+      <div class="ctrl" id="d5cgctl"></div>
+      <div class="readout" id="d5cgout"></div>
+      <p class="mini">Illustrative assumptions: \(V = 15\) m/s, tail area 0.045 m², tail 616 mm behind the leading edge, 0.30 kg battery in a 1.5 kg Lark, downwash 0.45. After each CG change we assume you re-trim with the elevator, so the line always crosses zero at the same \(\alpha_{\text{trim}}\); what the CG changes is the slope.</p>
+    </div>
+    <div>
+      <svg class="fig" id="d5cgside" viewBox="0 0 540 190" role="img" aria-label="Lark side view with movable CG and battery"></svg>
+      <svg class="chart" id="d5mchart" style="margin-top:10px" aria-label="Pitching moment versus angle of attack"></svg>
+      <p class="figcap">Solid: \(M(\alpha)\) at your CG. Dashed: Flightory's 66 mm. Above zero = nose-up moment. A stable line slopes down: more \(\alpha\) gives a nose-down push back toward trim.</p>
+    </div>
+  </div>
+  <p class="mini">Try: 66 mm (Flightory) → 50 mm (nose heavy) → 94 mm (at the NP: the line is flat, no restoring push) → 110 mm (the line slopes up: a bump grows, the plane diverges).</p>
+</section>
+
+<section class="step" id="tradeoffs" data-title="Design choices">
+  <h2>10 · Static margin is a trade-off</h2>
+  <p class="focus">Focus: more static margin is calmer but more sluggish. Engineers pick a CG range in between, and the tail layout changes the picture too.</p>
+  <svg class="fig" id="d5tails" viewBox="0 0 540 230" role="img" aria-label="Top: a scale from a forward CG (stable, sluggish) to an aft CG (agile, twitchy) with the 66 mm mark and the neutral point. Bottom: top views of a conventional tail, a V-tail and a flying wing"></svg>
+  <div class="scroll"><table class="cmp">
+    <tr><th>CG position</th><th>Pros</th><th>Cons</th></tr>
+    <tr><td><b>Forward</b> (big margin)</td><td>Strong return after gusts, calm, forgiving</td><td>Needs more up elevator to trim (more tail down-force, more drag); less elevator left for takeoff and landing; sluggish</td></tr>
+    <tr><td><b>Middle</b> (Flightory's 66 mm, about 14% by our estimate <span class="mfr">manufacturer</span>)</td><td>A balance of the two</td><td>Depends on correct battery placement</td></tr>
+    <tr><td><b>Aft, near the NP</b> (small margin)</td><td>Quick pitch response, less trim drag</td><td>Twitchy, weak return; a small extra shift makes it unstable</td></tr>
+    <tr><td><b>Behind the NP</b></td><td>(none for a normal model)</td><td>Unstable: only a fast computer loop could fly it</td></tr>
+  </table></div>
+  <p class="mini">Your actual CG on each 2025 flight: <span class="unk">unknown</span>.</p>
+  <div class="photos">
+    <figure class="photo"><img src="img/photos/d05_tamair_plane_conventional_tail.jpg" alt="A blue model airplane with TAM AIR in red letters on its wing, resting on a dining table, with a thin black boom running back to a blue tail." loading="lazy">
+      <figcaption><b>Conventional tail</b> on your Lark: a tail boom carries the horizontal stabilizer and elevator far behind the CG. Pitch and yaw are separate jobs; more parts and drag. <span class="credit">Photo: Justin Merlin / TamAir (own photo).</span></figcaption></figure>
+    <figure class="photo"><img src="img/photos/d05_vtail_beechcraft_bonanza.jpg" alt="A small single-engine airplane parked on a ramp, with a tail made of two surfaces in a V shape." loading="lazy">
+      <figcaption><b>V-tail</b>: two slanted surfaces whose ruddervators mix pitch and yaw (as on Flightory's Stallion and Moose). Fewer parts; less pitch force per area. <span class="credit">"V-Tailed Beechcraft Bonanza" by Tom Fleischman (Tfleischman at English Wikipedia), Public domain, via Wikimedia Commons (resized).</span></figcaption></figure>
+    <figure class="photo"><img src="img/photos/d05_flying_wing_rc_fpv.jpg" alt="A white and red model flying wing with FPV camera gear on top, standing on a marble floor." loading="lazy">
+      <figcaption><b>Flying wing</b>: no tail; elevons do pitch and roll. Fewest parts, least drag, but a tiny lever arm: little pitch damping and a narrow CG range. <span class="credit">"Flying Wing" by KaKaRi CC, CC BY-SA 4.0, via Wikimedia Commons (resized).</span></figcaption></figure>
+  </div>
+</section>
+
+<section class="step" id="msd" data-title="Spring and damper">
+  <h2>11 · Spring and damper: a car, then your Lark</h2>
+  <p class="focus">Focus: one equation, \(m\ddot x + c\dot x + kx = F(t)\), describes anything with a mass, a spring and a damper. The Lark's pitch is the same equation.</p>
+  <div class="grid2">
+    <svg class="fig" id="d5car" viewBox="0 0 320 280" role="img" aria-label="A quarter car: the car body as a mass on top of a spring and a shock absorber, connected to the wheel"></svg>
+    <div class="card">
+      <h4>Three forces on the car body (scalar equation, vertical component, up +)</h4>
+      <ul>
+        <li><b>Spring</b> \(-kx\): pushed down, it pushes up. \(k\) in N/m.</li>
+        <li><b>Damper</b> (shock absorber) \(-c\dot x\): resists <i>speed</i>, not position. \(c\) in N·s/m.</li>
+        <li><b>Outside force</b> \(F(t)\): a bump in the road.</li>
+      </ul>
+      <span class="eq">\[ m\ddot x = -kx - c\dot x + F(t) \;\Rightarrow\; m\ddot x + c\dot x + kx = F(t) \]</span>
+      <div class="units">\([c\dot x] = \tfrac{\text{N}\cdot\text{s}}{\text{m}}\cdot\tfrac{\text{m}}{\text{s}} = \text{N}\); \([kx] = \tfrac{\text{N}}{\text{m}}\cdot\text{m} = \text{N}\). Every term is a force.</div>
+      <p class="mini">Worn shocks (small \(c\)): the car keeps bouncing. Good shocks: it settles in about one bounce.</p>
+    </div>
+  </div>
+  <div class="scroll"><table class="cmp">
+    <tr><th>Car suspension</th><th>Lark in pitch</th><th>Where it comes from</th></tr>
+    <tr><td>height \(x\), m</td><td>pitch change from trim \(\theta\), rad</td><td>Day 3 / today</td></tr>
+    <tr><td>mass \(m\)</td><td>moment of inertia \(I\)</td><td>screen 5</td></tr>
+    <tr><td>spring \(k\)</td><td>pitch stiffness \(k\)</td><td>static stability (screens 7–9)</td></tr>
+    <tr><td>shock absorber \(c\)</td><td>pitch damping \(c\)</td><td>the tail sweeping through the air (next screen)</td></tr>
+    <tr><td>road bump \(F(t)\)</td><td>outside moment \(M(t)\): gust, elevator</td><td>N·m</td></tr>
+  </table></div>
+  <span class="eq">\[ I\ddot\theta + c\,\dot\theta + k\,\theta = M(t) \quad\text{(scalar equation about the pitch axis)} \]</span>
+  <p class="mini">Not to confuse: Day 4's \(k\) (induced drag) and the chord \(\bar c\) are different things.</p>
+</section>
+
+<section class="step" id="worked" data-title="Worked example: k and c">
+  <h2>12 · Worked example: the Lark's spring \(k\) and damper \(c\)</h2>
+  <p class="focus">Focus: where \(k\) and \(c\) come from, then the Lark's numbers with units at every step.</p>
+  <div class="grid2">
+    <div class="card">
+      <h4>The damper: the tail sweeping through the air</h4>
+      <svg class="fig" id="d5sweep" viewBox="0 0 360 214" role="img" aria-label="The tail moving down at speed omega times l_t while the plane flies at V; the air reaches the tail tilted by the angle omega l_t over V"></svg>
+      <p>Pitching at \(\omega\), the tail moves at \(\ell_t\omega\) (arc length \(s = \ell_t\theta\)). The air hits it at an extra angle \(\approx\omega\ell_t/V\), making extra tail lift that pushes against the motion:</p>
+      <span class="eq">\[ M_{\text{damp}} = -c\,\omega,\qquad c = \tfrac12\rho V S_t a_t \ell_t^2 \]</span>
+      <div class="units">\(\tfrac{\text{kg}}{\text{m}^3}\cdot\tfrac{\text{m}}{\text{s}}\cdot\text{m}^2\cdot\text{m}^2 = \text{N}\cdot\text{m}\cdot\text{s}\) (per rad). Times \(\omega\) in rad/s: N·m ✓</div>
+    </div>
+    <div class="card">
+      <h4>The spring: static stability</h4>
+      <p>In a quick wobble the path barely bends, so \(\Delta\alpha\approx\Delta\theta\) <span class="assume">short-period assumption</span>, and \(k = -dM/d\alpha\) from screen 8.</p>
+      <h4>Lark numbers</h4>
+      <ol class="steps">
+        <li><span class="where">Dynamic pressure (Day 4)</span><br>\(q = 0.5\times1.225\times15^2 = 137.8\) Pa (\(\rho\): International Standard Atmosphere (ISA) sea level <span class="ver">constant</span>; \(V\) = 15 m/s ≈ 29 kt ≈ 34 mph, the cruise <span class="assume">assumption</span>)</li>
+        <li><span class="where">Stiffness</span><br>\(k = 137.8\times1.27\times(0.0936-0.066) = 4.83\) N·m/rad. A 5° bump (0.087 rad) → 0.42 N·m back.</li>
+        <li><span class="where">Damping</span><br>\(c = 0.5\times1.225\times15\times0.045\times4.04\times0.55^2 = 0.505\) N·m·s/rad</li>
+        <li><span class="where">Inertia</span><br>\(I = 0.07\) kg·m² <span class="assume">assumption</span></li>
+      </ol>
+      <span class="eq">\[ 0.07\,\ddot\theta + 0.505\,\dot\theta + 4.83\,\theta = M(t) \]</span>
+      <p class="mini"><b>Sanity check:</b> Day 1's full elevator made 0.88 N·m; a 5° bump makes 0.42 N·m. Same size range, and the pilot can still overpower the plane's natural stability.</p>
+    </div>
+  </div>
+</section>
+
+<section class="step" id="calc1" data-title="Calc BC: solving it">
+  <h2>13 · Calc BC in action: guess \(e^{rt}\)</h2>
+  <p class="focus">Focus: turn the differential equation into an ordinary quadratic, and read \(\omega_n\) and \(\zeta\) out of it.</p>
+  <aside class="link">
+    <p><b>Why guess \(e^{rt}\)?</b> Its derivatives are copies of itself: \(\tfrac{d}{dt}e^{rt} = re^{rt}\), \(\tfrac{d^2}{dt^2}e^{rt} = r^2e^{rt}\) (chain rule). Put \(\theta = e^{rt}\) into \(I\ddot\theta + c\dot\theta + k\theta = 0\):</p>
+    \[ e^{rt}\,(Ir^2 + cr + k) = 0 \]
+    <p>Since \(e^{rt}\) is never zero, the <b>characteristic equation</b> must hold (a quadratic in \(r\)):</p>
+    \[ Ir^2 + cr + k = 0 \;\Rightarrow\; r = \frac{-c \pm\sqrt{c^2-4Ik}}{2I} \]
+    <svg class="chart" id="d5char" style="height:220px" aria-label="The characteristic polynomial for three damping values"></svg>
+    <p class="figcap">The roots are where the parabola \(p(r) = Ir^2+cr+k\) crosses zero. The Lark's (solid) never touches zero: no real roots, so the motion wobbles.</p>
+    <p><b>Two numbers that say everything</b> (divide by \(I\) and write \(r^2 + 2\zeta\omega_n r + \omega_n^2 = 0\)):</p>
+    \[ \omega_n = \sqrt{\frac{k}{I}}\ \text{rad/s},\qquad \zeta = \frac{c}{2\sqrt{kI}}\ \text{(no unit)} \]
+    <p class="mini">\(\omega_n\) = natural frequency (how fast it would swing with no damping); \(\zeta\) = damping ratio (how quickly the swing dies).</p>
+    <div class="units">\(\sqrt{\tfrac{\text{N}\cdot\text{m}}{\text{kg}\cdot\text{m}^2}} = \sqrt{1/\text{s}^2} = 1/\text{s}\). For \(\zeta\): \(\tfrac{\text{kg}\cdot\text{m}^2/\text{s}}{\text{kg}\cdot\text{m}^2/\text{s}}\) = no unit ✓</div>
+    <p><b>Your Lark (model):</b> \(\omega_n = \sqrt{4.83/0.07} = 8.3\) rad/s, \(\zeta = 0.505/(2\sqrt{4.83\times0.07}) = 0.43\). The wobble decays like \(e^{-\sigma t}\) with \(\sigma = c/(2I) = 3.6\)/s (after 1 s, under 3% is left), and repeats every \(2\pi/\omega_d \approx 0.84\) s, with \(\omega_d = \omega_n\sqrt{1-\zeta^2} = 7.5\) rad/s. So: back within about a second, after about one visible overshoot.</p>
+  </aside>
+  <div class="goingfurther">
+    <p class="mini">Check the answer by differentiating. Claim: \(\theta = e^{-\sigma t}\cos\omega_d t\) solves the equation when \(\sigma = \tfrac{c}{2I}\) and \(\omega_d^2 = \tfrac{k}{I}-\sigma^2\). Product rule twice gives \(\dot\theta = -\sigma EC - \omega_d ES\) and \(\ddot\theta = (\sigma^2-\omega_d^2)EC + 2\sigma\omega_d ES\) (with \(E = e^{-\sigma t}\), \(C = \cos\omega_dt\), \(S = \sin\omega_dt\)). Plug in: the \(ES\) terms give \(\omega_d(2I\sigma - c)\), zero when \(\sigma = c/2I\); the \(EC\) terms give \(k - I\sigma^2 - I\omega_d^2\), zero when \(\omega_d^2 = k/I - \sigma^2\). Both vanish for every \(t\) ✓.</p>
+  </div>
+</section>
+
+<section class="step" id="cases" data-title="Four cases">
+  <h2>14 · Four kinds of motion</h2>
+  <p class="focus">Focus: the sign under the square root, \(c^2 - 4Ik\), sorts every response into one of four shapes.</p>
+  <div class="btnrow"><button type="button" id="d5caseplay">▶ Play all four (half speed)</button></div>
+  <svg class="fig" id="d5caseanim" viewBox="0 0 540 120" role="img" aria-label="Four small Larks pitching at the same time, one for each kind of motion"></svg>
+  <p>Each plot starts from a 5° bump, \(\theta(0) = \theta_0\), released at rest, \(\dot\theta(0) = 0\), with \(I = 0.07\) and \(k = 4.83\) (the last uses \(k = -1\)).</p>
+  <div class="cases">
+    <div class="card"><h4>Underdamped, \(0<\zeta<1\)</h4><p class="mini">Complex roots, so it wobbles inside a shrinking envelope. <b>The Lark (ζ ≈ 0.43).</b></p>
+      <span class="eq" style="font-size:14px">\(\theta = e^{-\sigma t}\!\left(\theta_0\cos\omega_d t + \tfrac{\sigma\theta_0}{\omega_d}\sin\omega_d t\right)\)<br>\(\sigma = \zeta\omega_n,\ \omega_d = \omega_n\sqrt{1-\zeta^2}\)</span>
+      <svg class="chart" id="d5c1"></svg></div>
+    <div class="card"><h4>Critically damped, \(\zeta=1\)</h4><p class="mini">One repeated root. The fastest return with no overshoot.</p>
+      <span class="eq" style="font-size:14px">\(\theta = \theta_0\,(1+\omega_n t)\,e^{-\omega_n t}\)</span>
+      <svg class="chart" id="d5c2"></svg></div>
+    <div class="card"><h4>Overdamped, \(\zeta>1\)</h4><p class="mini">Two negative real roots. Creeps back slowly, no wobble.</p>
+      <span class="eq" style="font-size:14px">\(\theta = Ae^{r_1t}+Be^{r_2t}\), \(A+B=\theta_0\), \(r_1A+r_2B=0\)</span>
+      <svg class="chart" id="d5c3"></svg></div>
+    <div class="card"><h4>Unstable, \(k<0\) (CG behind the NP)</h4><p class="mini">One positive root: \(e^{rt}\) grows. No damping can save it. (A negative \(c\) would also be unstable: growing wobbles.)</p>
+      <span class="eq" style="font-size:14px">\(\theta = Ae^{r_1t}+Be^{r_2t}\), with \(r_1>0\)</span>
+      <svg class="chart" id="d5c4"></svg></div>
+  </div>
+  <p class="mini goingfurther">For \(\zeta<1\) the roots are complex numbers, \(r = -\sigma \pm i\omega_d\) with \(i=\sqrt{-1}\). Euler's formula \(e^{i\omega t} = \cos\omega t + i\sin\omega t\) turns them into the cosine and sine above. You don't need complex numbers today: the previous screen's optional card checks the answer directly.</p>
+</section>
+
+<section class="step" id="lab" data-title="Lab">
+  <h2>15 · Lab: the pitch wobble, exact vs Euler</h2>
+  <p class="focus">Focus: change one slider at a time and compare the exact solution (dashed) with your simulator's Euler steps (solid).</p>
+  <div class="lab">
+    <div>
+      <div class="ctrl" id="d5ctl"></div>
+      <div class="btnrow"><button type="button" id="d5gust">Gust (pitch-rate kick)</button><button type="button" class="ghost" id="d5clear">Clear gusts</button><button type="button" class="ghost" id="d5play">▶ Play (half speed)</button></div>
+      <p class="mini">A gust here is idealized: a sudden nose-up kick of the pitch rate by 0.5 rad/s, at t = 1 s, 2 s, 3 s… one per click <span class="assume">illustrative</span>.</p>
+    </div>
+    <div>
+      <svg class="chart" id="d5chart" style="height:270px" aria-label="Pitch angle versus time"></svg>
+      <div class="readout" id="d5out"></div>
+      <svg class="fig" id="d5plane" viewBox="0 0 360 150" role="img" aria-label="The Lark tilting by the simulated pitch angle"></svg>
+    </div>
+  </div>
+  <div class="grid2">
+    <div class="predict">
+      <h4>Prediction 4 · no damping</h4>
+      <p>Press the preset "No damping" (\(c = 0\)). The exact solution will…</p>
+      <div class="opts"><label><input type="radio" name="d5p4" value="a"> wobble forever at the same size</label><label><input type="radio" name="d5p4" value="b"> die out anyway</label><label><input type="radio" name="d5p4" value="c"> grow</label></div>
+      <button type="button" class="ghost" data-reveal="d5r4">Check</button>
+      <div class="reveal" id="d5r4"><b>Wobble forever</b>, \(\theta = \theta_0\cos\omega_nt\), because \(\zeta = 0\) gives \(\sigma = 0\). But look at the solid Euler curve: it slowly <i>grows</i>, even with a small step. Euler adds a little energy every step to an undamped oscillation (growth factor \(\sqrt{1+\omega_n^2\Delta t^2} > 1\)). Your simulator is not the physics: see the card below.</div>
+    </div>
+    <div class="predict">
+      <h4>Prediction 5 · inertia</h4>
+      <p>Back to "Lark estimate". You double \(I\) (heavier nose and tail). The wobble will be…</p>
+      <div class="opts"><label><input type="radio" name="d5p5" value="a"> slower and less damped</label><label><input type="radio" name="d5p5" value="b"> faster</label><label><input type="radio" name="d5p5" value="c"> unchanged</label></div>
+      <button type="button" class="ghost" data-reveal="d5r5">Check</button>
+      <div class="reveal" id="d5r5"><b>Slower and less damped.</b> \(\omega_n = \sqrt{k/I}\) drops by \(\sqrt2\) and \(\zeta = c/(2\sqrt{kI})\) also drops by \(\sqrt2\) (0.43 → 0.31). Heavy things far from the CG make the plane lazy and bouncy.</div>
+    </div>
+  </div>
+  <div class="card">
+    <h4>Two kinds of "unstable"</h4>
+    <ul>
+      <li><b>Physical instability:</b> the plane itself diverges (preset "CG behind the NP"). Any method shows growth.</li>
+      <li><b>Numerical instability:</b> the real wobble dies out, but Euler's steps are too big and the computed one grows (preset "Too big a step", \(\Delta t = 0.15\) s). Fix: a smaller \(\Delta t\).</li>
+    </ul>
+    <p class="mini">Rule of thumb: pick \(\Delta t\) at least 10× smaller than \(1/\omega_n \approx 0.12\) s, and check that halving it changes little. For the Lark's numbers Euler breaks above \(\Delta t = 2\zeta/\omega_n \approx 0.105\) s. Better methods (Runge–Kutta, RK4, Day 14) allow bigger steps.</p>
+  </div>
+</section>
+
+<section class="step" id="sim" data-title="Simulator step 4">
+  <h2>16 · Simulator build, step 4: give it rotation</h2>
+  <p class="focus">Focus: Euler only knows first derivatives, so split the second-order equation into two first-order ones with the state \((\theta, \omega)\).</p>
+  <svg class="fig" id="d5loop" viewBox="0 0 540 190" role="img" aria-label="The simulation loop: the state theta and omega gives the moments, the moments give omega-dot, Euler updates the state, and time advances"></svg>
+  <div class="grid2">
+    <div class="card">
+      <h4>The trick, in words</h4>
+      <p>Euler's method needs "the rate of change of everything in the state". \(\ddot\theta\) is a rate of a rate. So keep \(\omega\) as its own variable:</p>
+      \[ \dot\theta = \omega, \qquad \dot\omega = \frac{M(t) - c\,\omega - k\,\theta}{I} \]
+      <p>Two first-order equations, both rates known from the current state. Then Euler steps both, <b>using the old values for both</b>:</p>
+      \[ \theta_{j+1} = \theta_j + \Delta t\,\omega_j,\qquad \omega_{j+1} = \omega_j + \Delta t\,\dot\omega_j \]
+      <p class="mini">\(j\) counts steps. Euler's method is <a href="Day03_Calculus_of_Motion.html">Day 3</a>'s, unchanged: there, \(\dot x = v\) and \(\dot v = F/m\). The Python file starts from Day 4's working simulator (provided) and adds only \(\theta\), \(\omega\) and \(M\).</p>
+      <h4>Pseudocode</h4>
+<pre class="code">set theta = bump, omega = 0, t = 0
+repeat until t_end:
+    omega_dot = (M(t) - c*omega - k*theta) / I
+    theta_new = theta + dt*omega
+    omega_new = omega + dt*omega_dot
+    theta, omega = theta_new, omega_new
+    t = t + dt</pre>
+    </div>
+    <div class="card">
+      <h4>This page's lab runs this exact JavaScript</h4>
+      <pre class="code" id="d5code"></pre>
+      <h4>Same idea, different ways to write it</h4>
+      <div class="scroll"><table class="cmp forms">
+        <tr><th>Form</th><th>How it looks</th><th>Where you meet it</th></tr>
+        <tr><td>Dot notation</td><td>\(I\ddot\theta + c\dot\theta + k\theta = M\)</td><td>physics, aerospace books</td></tr>
+        <tr><td>Leibniz</td><td>\(I\frac{d^2\theta}{dt^2} + c\frac{d\theta}{dt} + k\theta = M\)</td><td>Calc BC</td></tr>
+        <tr><td>Normalized</td><td>\(\ddot\theta + 2\zeta\omega_n\dot\theta + \omega_n^2\theta = M/I\)</td><td>vibration, control</td></tr>
+        <tr><td>State-space pair <b>(this course)</b></td><td>\(\dot\theta = \omega,\ \dot\omega = (M - c\omega - k\theta)/I\)</td><td>simulators, code</td></tr>
+      </table></div>
+      <h4>Where the simulator stands</h4>
+      <table>
+        <tr><th>Day</th><th>Step</th><th>State</th></tr>
+        <tr><td>3</td><td>Euler, point mass</td><td>\((x, y, V_x, V_y)\)</td></tr>
+        <tr><td>4</td><td>+ lift, drag, thrust, weight</td><td>same; \(\theta\) chosen by you</td></tr>
+        <tr><td><b>5</b></td><td><b>+ rotation and pitching moment</b></td><td><b>\((x, y, V_x, V_y, \theta, \omega)\)</b></td></tr>
+        <tr><td>6</td><td>+ a controller (ANGLE mode idea)</td><td>same + controller memory</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="step" id="python" data-title="Python lab">
+  <h2>17 · Your Python file: <code>day05_pitch_dynamics.py</code></h2>
+  <p class="focus">Focus: fill 4 gaps, press Run, and get all five checks to say PASS.</p>
+  <div class="card">
+    <h4>What the file does</h4>
+    <p><b>Part A</b> is the pitch-only equation from screens 11–15: you write <code>pitch_accel</code> (gap 1), the two Euler lines (gap 2) and the exact underdamped solution (gap 3). The checks compare your Euler answer with the exact one, confirm that halving \(\Delta t\) halves the error, and show the \(\Delta t = 0.15\) s blow-up.</p>
+    <p><b>Part B</b> is the full simulator: state \((x, y, V_x, V_y, \theta, \omega)\). Forces come from Day 4 (lift ⟂ velocity, drag opposite it, thrust along it, weight down; vector equation \(\sum\vec F = m\vec a\) in \(x\) and \(y\) components). The new part is gap 4: \(\alpha = \theta - \gamma\), and the moment \(M = -k(\alpha-\alpha_{\text{trim}}) - c\,\omega\) in \(I\dot\omega = M\). Here nothing assumes \(\gamma\) stays fixed, so you will see the fast wobble <i>and</i> a slow speed–height swing (previewed on the next screen).</p>
+    <p class="mini">Gap hints, in order: (1) one line, divide by \(I\). (2) both new values from old ones. (3) <code>sigma = c/(2*I)</code>, then <code>wd</code>, then the formula. (4a) Day 4's angle relation. (4b) watch the signs: both terms oppose the motion. If Python can't load, the same file is at <code>exercises/day05_pitch_dynamics.py</code>; run <code>python3 day05_pitch_dynamics.py</code>.</p>
+  </div>
+  <div class="soft" style="margin:12px 0"><b>How to do this lab:</b> (1) Press <b>Run</b> once. Lines saying TODO or "not written yet" are expected. (2) Fill in each <code># YOUR CODE</code> line in the editor, using the hint just above it. (3) Press <b>Run</b> again. (4) Look for <b>PASS</b> on every check line. A FAIL line names the piece to fix: reread its hint and run again.</div>
+  <div class="pylab" data-file="day05_pitch_dynamics.py"></div>
+</section>
+
+<section class="step" id="modes" data-title="Two wobbles + Flight 2">
+  <h2>18 · Preview: two wobbles, and Flight 2 as a question</h2>
+  <p class="focus">Focus: a real plane has a fast pitch wobble and a slow speed–height swing. Just recognize them; no new math.</p>
+  <svg class="chart" id="d5modes" style="height:230px" aria-label="Full simulator after a 5 degree bump: pitch change settles in about one second, height swings slowly over many seconds"></svg>
+  <p class="figcap">The full 6-state simulator (same model as Part B of your Python file) after a 5° nose-up bump. Model only, assumed numbers.</p>
+  <div class="grid2">
+    <div class="card">
+      <h4>Short-period mode (fast)</h4>
+      <p>Today's pitch wobble: about 0.8 s per cycle in the model, gone in about 1 s. It is the quick drop at the start of the solid line.</p>
+      <h4>Phugoid mode (slow, "FEW-goid")</h4>
+      <p>The plane swaps speed for height: climb, slow down, sink, speed up, climb again (kinetic ↔ potential energy, Day 3). About 9 s per cycle in this model: the slow waves in both lines. A quick estimate by F. W. Lanchester, \(T \approx \pi\sqrt2\,V/g = 6.8\) s at 15 m/s, ignores drag and damping; your Python check 5 compares it with the simulator.</p>
+    </div>
+    <div class="card">
+      <h4>Flight 2, as a question <span class="unk">cause not established</span></h4>
+      <p class="mini">Evidence record: May 31, 2025, ANGLE mode (the flight controller holds the angles your sticks ask for), calm air (about 3 mph). The Lark oscillated early in the climb, then was stable once higher. No flight logs.</p>
+      <table class="cmp">
+        <tr><th>Possibility</th><th>What would tell it apart</th></tr>
+        <tr><td>The airframe's short period (≈ 1 s in the model; real CG and \(I\) <span class="unk">unknown</span>)</td><td>Time the wobble in the video</td></tr>
+        <tr><td>A phugoid started by the launch (many seconds)</td><td>A slow period; visible speed changes</td></tr>
+        <tr><td>The ANGLE-mode control loop with the airframe (not modeled today)</td><td>Day 6, then a Blackbox log (INAV's onboard flight-data recording)</td></tr>
+        <tr><td>Gusts or stick inputs</td><td>Stick movements on video or log</td></tr>
+      </table>
+    </div>
+  </div>
+</section>
+
+<section class="step" id="bigger" data-title="Bigger machines + mission">
+  <h2>19 · Same physics, bigger machines, and your mission</h2>
+  <p class="focus">Focus: airliners and rockets live by the same rule (CG ahead of where the extra aerodynamic force acts), and for your survey it keeps the camera steady.</p>
+  <svg class="fig" id="d5big" viewBox="0 0 540 212" role="img" aria-label="An airliner with its allowed CG range ahead of the center of lift, and a model rocket with the CG ahead of the center of pressure and fins at the back"></svg>
+  <div class="card">
+    <h3 style="margin-top:0">Same physics, bigger machines</h3>
+    <div class="grid2">
+      <div>
+        <h4>Airliners: weight and balance</h4>
+        <p>The Federal Aviation Administration (FAA) <i>Aircraft Weight and Balance Handbook</i> (FAA-H-8083-1B): stability "is maintained by ensuring the CG is slightly ahead of the center of lift". Too far forward: "the elevator might not produce enough nose-up force to rotate". Its cargo example uses your battery formula: 2,500 lb moved 372.9 in aft in a 90,000 lb airplane moves the CG \(2{,}500\times372.9/90{,}000 = 10.36\) in. The same handbook notes a forward CG makes the plane fly at a higher angle of attack, so "drag increases": a CG kept well inside its range also saves fuel.</p>
+      </div>
+      <div>
+        <h4>Rockets: fins at the back</h4>
+        <p>The National Aeronautics and Space Administration (NASA) Glenn Research Center: "the center of pressure must be located below the center of gravity". Fins at the tail pull it aft, like the Lark's tail. Model rocketeers check this with a rule of thumb: the CG should sit at least one to two <b>calibers</b> (body-tube diameters) ahead of the center of pressure (CP), the rocket's version of your static margin <span class="unk">verify</span>. Building one in the U.S. means following the National Association of Rocketry (NAR) Model Rocket Safety Code ("only certified, commercially made model rocket motors") or the Tripoli Rocketry Association's rules for high-power flights, with an adult. Large modern rockets mostly steer their engines instead (Day 6).</p>
+      </div>
+    </div>
+  </div>
+  <svg class="fig" id="d5cam" viewBox="0 0 540 220" role="img" aria-label="A downward camera on the Lark at 50 m: a 5 degree nose-up pitch moves the center of the picture about 4.4 m forward along the creek bank"></svg>
+  <div class="card">
+    <h4>For your uncrewed aerial vehicle (UAV) and the creek survey</h4>
+    <ul>
+      <li>A 5° wobble at 50 m (≈ 164 ft) <span class="assume">assumption</span> swings the picture \(50\tan5^\circ \approx 4.4\) m along the bank; a well-damped Lark is steady again about 1 s after a gust (model). Day 10 turns this into blur.</li>
+      <li><b>Why this serves the mission:</b> a statically stable, well-damped Lark holds the camera steady with no pilot input, so each pass over a creek gives usable pictures of trash and fewer passes are needed, which saves battery for more coverage.</li>
+      <li>A 50 g camera 0.25 m ahead of the CG moves it \(0.05\times0.25/1.55 \approx 8\) mm forward (margin 14% → 18%). Slide the battery back about 40 mm and re-balance at 66 mm before flying.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="step" id="keyterms" data-title="Key terms">
+  <h2>20 · Key terms and quantities</h2>
+  <p class="focus">Focus: learn the official name of each part and idea from today, and recognize it in the photo. The table below is a reference, with units in the International System of Units (SI).</p>
+  <div class="keyterms" data-terms="cg,torque,moment-of-inertia,pitching-moment,aerodynamic-center,static-stability,neutral-point,static-margin,mac,trim,downwash,dynamic-stability,spring-mass-damper,damping,natural-frequency,damping-ratio,short-period,phugoid,numerical-stability,empennage,horizontal-stabilizer,elevator,boom,ruddervator,elevon"></div>
+  <h3>Every quantity today</h3>
+  <div class="scroll"><table class="qty">
+    <tr><th>Symbol</th><th>Quantity</th><th>Scalar or vector</th><th>SI unit</th><th>Value used</th><th>Where it comes from</th></tr>
+    <tr><td>\(\vec F\), \(F\)</td><td>force, its magnitude</td><td>vector, magnitude</td><td>N</td><td>e.g. 1.6</td><td>Day 1 tail force <span class="assume">assumption</span></td></tr>
+    <tr><td>\(\ell\)</td><td>lever arm</td><td>scalar</td><td>m</td><td>varies</td><td>geometry</td></tr>
+    <tr><td>\(\vec M\), \(M\)</td><td>torque (moment) vector; its pitch component, + nose up</td><td>vector; signed scalar</td><td>N·m</td><td>e.g. 0.88</td><td>derived</td></tr>
+    <tr><td>\(\theta\)</td><td>pitch angle (today: change from trim)</td><td>scalar</td><td>rad</td><td>bump 5° = 0.087</td><td>chosen</td></tr>
+    <tr><td>\(\omega = \dot\theta\)</td><td>pitch rate</td><td>scalar (pitch component)</td><td>rad/s</td><td>varies</td><td>state</td></tr>
+    <tr><td>\(\dot\omega = \ddot\theta\)</td><td>angular acceleration</td><td>scalar</td><td>rad/s²</td><td>varies</td><td>\(M/I\)</td></tr>
+    <tr><td>\(m\), \(m_i\), \(m_b\)</td><td>Lark mass, part mass, battery mass</td><td>scalar</td><td>kg</td><td>1.5, table, 0.30</td><td><span class="assume">assumption</span> (weigh yours)</td></tr>
+    <tr><td>\(x_i\), \(r_i\)</td><td>part position, distance from CG</td><td>scalar</td><td>m</td><td>table</td><td><span class="assume">illustrative</span></td></tr>
+    <tr><td>\(I\) (\(I_{yy}\))</td><td>pitch moment of inertia</td><td>scalar</td><td>kg·m²</td><td>0.07</td><td><span class="assume">assumption</span> (lark-data)</td></tr>
+    <tr><td>\(x_{\text{cg}}\)</td><td>CG behind the wing leading edge</td><td>scalar</td><td>m</td><td>0.066</td><td><span class="mfr">manufacturer</span></td></tr>
+    <tr><td>\(\bar c\)</td><td>mean aerodynamic chord</td><td>scalar</td><td>m</td><td>0.195</td><td>Lark manual</td></tr>
+    <tr><td>\(x_{\text{ac}}\)</td><td>wing aerodynamic center</td><td>scalar</td><td>m</td><td>0.049 (¼ chord)</td><td><span class="assume">thin-airfoil theory</span></td></tr>
+    <tr><td>\(x_t\), \(\ell_t\)</td><td>tail position; tail arm from CG</td><td>scalar</td><td>m</td><td>0.616; 0.55</td><td><span class="assume">assumption</span></td></tr>
+    <tr><td>\(x_{\text{np}}\)</td><td>neutral point</td><td>scalar</td><td>m</td><td>0.094</td><td>derived (screen 8)</td></tr>
+    <tr><td>—</td><td>static margin \((x_{\text{np}}-x_{\text{cg}})/\bar c\)</td><td>scalar</td><td>none (% MAC)</td><td>14%</td><td>derived</td></tr>
+    <tr><td>\(\alpha\), \(\alpha_{\text{trim}}\)</td><td>angle of attack; trim value</td><td>scalar</td><td>rad</td><td>trim 0.020 (1.1°)</td><td>derived (Day 4 lift line)</td></tr>
+    <tr><td>\(a_w\), \(a_t\)</td><td>wing and tail lift slopes</td><td>scalar</td><td>1/rad</td><td>4.88, 4.04</td><td>derived (Day 4 formula)</td></tr>
+    <tr><td>\(d\varepsilon/d\alpha\)</td><td>downwash slope</td><td>scalar</td><td>none</td><td>0.45</td><td><span class="assume">classic estimate</span></td></tr>
+    <tr><td>\(S\), \(S_t\)</td><td>wing area; horizontal stabilizer + elevator area</td><td>scalar</td><td>m²</td><td>0.24, 0.045</td><td>manual; <span class="assume">assumption</span></td></tr>
+    <tr><td>\(AR\), \(AR_t\)</td><td>aspect ratios</td><td>scalar</td><td>none</td><td>6.93, 3.6</td><td>derived</td></tr>
+    <tr><td>\(\rho\)</td><td>air density</td><td>scalar</td><td>kg/m³</td><td>1.225</td><td>ISA <span class="ver">constant</span></td></tr>
+    <tr><td>\(V\)</td><td>airspeed, magnitude of \(\vec V_a\)</td><td>magnitude</td><td>m/s</td><td>15</td><td><span class="assume">assumption</span></td></tr>
+    <tr><td>\(q\)</td><td>dynamic pressure</td><td>scalar</td><td>Pa</td><td>137.8</td><td>derived</td></tr>
+    <tr><td>\(k\)</td><td>pitch stiffness \(-dM/d\alpha\)</td><td>scalar</td><td>N·m/rad</td><td>4.83</td><td>derived</td></tr>
+    <tr><td>\(c\)</td><td>pitch damping</td><td>scalar</td><td>N·m·s/rad</td><td>0.505</td><td>derived</td></tr>
+    <tr><td>\(\omega_n\)</td><td>natural frequency \(\sqrt{k/I}\)</td><td>scalar</td><td>rad/s</td><td>8.3</td><td>derived</td></tr>
+    <tr><td>\(\zeta\)</td><td>damping ratio \(c/(2\sqrt{kI})\)</td><td>scalar</td><td>none</td><td>0.43</td><td>derived</td></tr>
+    <tr><td>\(\sigma\), \(\omega_d\)</td><td>decay rate, damped frequency</td><td>scalar</td><td>1/s, rad/s</td><td>3.6, 7.5</td><td>derived</td></tr>
+    <tr><td>\(\Delta t\)</td><td>simulation time step</td><td>scalar</td><td>s</td><td>0.001–0.25</td><td>chosen</td></tr>
+  </table></div>
+</section>
+
+<section class="step" id="quiz" data-title="Check your understanding">
+  <h2>21 · Check your understanding</h2>
+  <p class="focus">Focus: ten quick questions on today's main ideas. Each answer explains itself; wrong answers are how you learn.</p>
+  <figure class="photo" style="max-width:520px"><img src="img/photos/d05_tamair_plane_conventional_tail.jpg" alt="Justin's blue TAM AIR Lark on a table: main wing with red TAM AIR letters on the right, a carbon tail boom leading left to a blue tail surface with red tips" loading="lazy"><figcaption>Your Lark. Used in question 1. <span class="credit">Photo: Justin Merlin / TamAir (own photo).</span></figcaption></figure>
+  <div class="checkq" data-answer="b"><p class="qq">1. In this photo of your Lark, what is the blue horizontal surface with red tips at the end of the carbon tube (on the left)?</p>
+    <div class="opts"><label><input type="radio" name="d5q1" value="a"> an aileron</label><label><input type="radio" name="d5q1" value="b"> the horizontal stabilizer and elevator</label><label><input type="radio" name="d5q1" value="c"> the vertical stabilizer</label><label><input type="radio" name="d5q1" value="d"> a wing flap</label></div>
+    <div class="why">It is the horizontal stabilizer, with the elevator hinged to its back edge: part of the empennage (tail group). It is the "feather" that pushes the nose back after a bump. Ailerons are on the main wing.</div></div>
+  <div class="checkq" data-answer="d"><p class="qq">2. In the air, an airplane rotates (pitches) about which point?</p>
+    <div class="opts"><label><input type="radio" name="d5q2" value="a"> the nose</label><label><input type="radio" name="d5q2" value="b"> the wing's leading edge</label><label><input type="radio" name="d5q2" value="c"> the tail</label><label><input type="radio" name="d5q2" value="d"> its center of gravity (CG)</label></div>
+    <div class="why">A free body in the air turns about its CG. That is why every lever arm today was measured from the CG, and why moving the battery matters.</div></div>
+  <div class="checkq" data-answer="a"><p class="qq">3. What are the SI units of a torque (moment)?</p>
+    <div class="opts"><label><input type="radio" name="d5q3" value="a"> N·m</label><label><input type="radio" name="d5q3" value="b"> N</label><label><input type="radio" name="d5q3" value="c"> N/m</label><label><input type="radio" name="d5q3" value="d"> kg·m²</label></div>
+    <div class="why">Torque = force (N) × lever arm (m), so N·m. kg·m² is the unit of the moment of inertia \(I\), the "rotational mass", which is a different thing.</div></div>
+  <div class="checkq" data-answer="c"><p class="qq">4. Torque is a vector, but our pitch equation uses one signed number \(M\). Why is that allowed?</p>
+    <div class="opts"><label><input type="radio" name="d5q4" value="a"> torque is really a scalar</label><label><input type="radio" name="d5q4" value="b"> the CG never moves</label><label><input type="radio" name="d5q4" value="c"> every pitch torque points along the same wingtip-to-wingtip axis, so only the size and sign change</label><label><input type="radio" name="d5q4" value="d"> the tail force is small</label></div>
+    <div class="why">All pitching torque vectors lie along one axis (right-hand rule). When a vector can only point "this way" or "that way" along a line, a signed number says everything: + nose up, − nose down.</div></div>
+  <div class="checkq" data-answer="b"><p class="qq">5. The tail pushes down with 2 N, 0.5 m behind the CG. Using \(M = F\ell\), the pitching moment is…</p>
+    <div class="opts"><label><input type="radio" name="d5q5" value="a"> 0.25 N·m</label><label><input type="radio" name="d5q5" value="b"> 1 N·m</label><label><input type="radio" name="d5q5" value="c"> 2.5 N·m</label><label><input type="radio" name="d5q5" value="d"> 4 N·m</label></div>
+    <div class="why">\(2\times0.5 = 1\) N·m (nose up, since the tail is pushed down). 4 would come from dividing instead of multiplying.</div></div>
+  <div class="checkq" data-answer="d"><p class="qq">6. A 0.1 kg part moves from 0.2 m to 0.4 m behind the CG. Its share of the moment of inertia \(I = \sum m r^2\)…</p>
+    <div class="opts"><label><input type="radio" name="d5q6" value="a"> stays the same</label><label><input type="radio" name="d5q6" value="b"> doubles</label><label><input type="radio" name="d5q6" value="c"> triples</label><label><input type="radio" name="d5q6" value="d"> becomes 4 times bigger</label></div>
+    <div class="why">The distance doubles and \(r\) is squared: \(2^2 = 4\). Mass far from the CG is "expensive" to rotate, which is why the light tail gives about half of the Lark's \(I\).</div></div>
+  <div class="checkq" data-answer="a"><p class="qq">7. Why is a plane with its CG ahead of the neutral point statically stable?</p>
+    <div class="opts"><label><input type="radio" name="d5q7" value="a"> after a nose-up bump, the extra lift acts behind the CG, so its moment pushes the nose back down</label><label><input type="radio" name="d5q7" value="b"> the heavy nose falls down by gravity</label><label><input type="radio" name="d5q7" value="c"> the wing makes less lift when the nose goes up</label><label><input type="radio" name="d5q7" value="d"> the elevator moves on its own</label></div>
+    <div class="why">A bump raises \(\alpha\), which adds lift on the wing and tail. With the CG ahead of the NP, the total extra lift acts behind the CG, so its moment is nose down: restoring. Gravity acts at the CG itself, so it makes no pitching moment about it.</div></div>
+  <div class="checkq" data-answer="c"><p class="qq">8. Why not move the CG as far forward as possible to be "extra stable"?</p>
+    <div class="opts"><label><input type="radio" name="d5q8" value="a"> it makes the plane unstable</label><label><input type="radio" name="d5q8" value="b"> the wing would stall at every speed</label><label><input type="radio" name="d5q8" value="c"> the elevator may not have enough nose-up power, the tail must push down harder (more drag), and the plane feels sluggish</label><label><input type="radio" name="d5q8" value="d"> it has no downside</label></div>
+    <div class="why">Forward CG = stable but sluggish, and the Federal Aviation Administration (FAA) handbook warns the elevator "might not produce enough nose-up force to rotate". Aft CG = agile but twitchy. Designers pick a range in between, like Flightory's 66 mm mark.</div></div>
+  <div class="checkq" data-answer="b"><p class="qq">9. The Lark's model has damping ratio \(\zeta \approx 0.43\). After a gust bump, the nose…</p>
+    <div class="opts"><label><input type="radio" name="d5q9" value="a"> creeps back slowly with no overshoot</label><label><input type="radio" name="d5q9" value="b"> overshoots a little, wobbles about once, and settles within about a second</label><label><input type="radio" name="d5q9" value="c"> wobbles forever at the same size</label><label><input type="radio" name="d5q9" value="d"> keeps going and never comes back</label></div>
+    <div class="why">\(0 < \zeta < 1\) is the underdamped case: a cosine inside a shrinking envelope \(e^{-\zeta\omega_n t}\). No overshoot would need \(\zeta \ge 1\); forever would be \(\zeta = 0\).</div></div>
+  <div class="checkq" data-answer="a"><p class="qq">10. You add a 50 g camera to the Lark's nose for the creek survey. What should you do before flying?</p>
+    <div class="opts"><label><input type="radio" name="d5q10" value="a"> re-check the CG: it moved forward, so slide the battery back until the plane balances at the 66 mm mark again</label><label><input type="radio" name="d5q10" value="b"> nothing: 50 g is too little to matter</label><label><input type="radio" name="d5q10" value="c"> move the battery forward too, so the nose is heavier and more stable</label><label><input type="radio" name="d5q10" value="d"> add weight to the tail without checking the balance</label></div>
+    <div class="why">The CG moves about 8 mm forward (screen 19). That is safe-ish but sluggish; re-balancing on the fingertips at 66 mm puts you back where Flightory designed the plane. Always check the balance after any change.</div></div>
+  <p><span class="quizscore"></span></p>
+  <button type="button" class="ghost" data-quiz-reset>Try the quiz again</button>
+</section>
+
+<section class="step" id="exercise" data-title="Exercise">
+  <h2>22 · Exercise</h2>
+  <p class="focus">Focus: answer in your own words, show your steps, then press "Copy all my answers" and paste the text to Claude.</p>
+  <p class="mini">Numbers you may need: \(m = 1.5\) kg, battery 0.30 kg, \(\bar c = 195\) mm, CG 66 mm, NP ≈ 93.6 mm, \(I = 0.07\) kg·m², \(k = 4.83\) N·m/rad, \(c = 0.505\) N·m·s/rad (all model values with assumptions).</p>
+  <div class="q"><label for="q1">1. Explain in your own words why the Lark is statically stable when its CG is ahead of the neutral point. Use the words "extra lift", "lever arm" and "restoring moment". <span class="hint">(explain)</span></label><textarea id="q1"></textarea></div>
+  <div class="q"><label for="q2">2. Show that \(c\,\dot\theta\) and \(k\,\theta\) are both in N·m. Start from the units of \(c\) and \(k\). <span class="hint">(units)</span></label><textarea id="q2"></textarea></div>
+  <div class="q"><label for="q3">3. You move the 0.30 kg battery 25 mm toward the nose. By how much does the CG move, and what is the new static margin in percent of MAC? <span class="hint">(calculation)</span></label><textarea id="q3"></textarea></div>
+  <div class="q"><label for="q4">4. Compute \(\omega_n = \sqrt{k/I}\) and \(\zeta = c/(2\sqrt{kI})\) for the Lark (\(k = 4.83\), \(c = 0.505\), \(I = 0.07\)), with units. Which of the four kinds of motion does your \(\zeta\) predict, and what does that look like after a gust? <span class="hint">(calculus)</span></label><textarea id="q4"></textarea></div>
+  <div class="q"><label for="q5">5. Torque is a vector, yet our equation uses a plain \(M\). Why is that allowed here? If the Lark flies to the right on the page and pitches nose up, which way does the torque vector point (right-hand rule)? <span class="hint">(vector vs scalar)</span></label><textarea id="q5"></textarea></div>
+  <div class="q"><label for="q6">6. In your Python file, Euler with \(\Delta t = 0.15\) s blows up. Is the Lark unstable? Explain the difference between a numerical and a physical instability, and give the step-size limit for the Lark's numbers. <span class="hint">(code / simulator)</span></label><textarea id="q6"></textarea></div>
+  <div class="q"><label for="q7">7. Flight 2 oscillated early in the climb, then settled. Without choosing a cause, name two possibilities and one measurement (from the video or a future log) that would help tell them apart. <span class="hint">(your flights)</span></label><textarea id="q7"></textarea></div>
+  <div class="q"><label for="q8">8. For the trash survey, would you rather the Lark have a large or a small static margin? Give one advantage and one cost, using the comparison on screen 10. <span class="hint">(mission)</span></label><textarea id="q8"></textarea></div>
+  <div class="q"><label for="q9">9. Reflection: what did you expect before today, what surprised you, what is still unclear, and what would you measure first on your real Lark? <span class="hint">(reflection)</span></label><textarea id="q9"></textarea></div>
+  <button type="button" data-copy="answers">Copy all my answers</button>
+</section>
+
+<section class="step" id="wrap" data-title="Wrap-up">
+  <h2>23 · Wrap-up</h2>
+  <p class="focus">Focus: what you can do now, what we assumed, and what comes next.</p>
+  <svg class="fig" id="d5map" viewBox="0 0 540 330" role="img" aria-label="Concept map of the day"></svg>
+  <p class="figcap">Today in one picture: three building blocks (top) make the spring, the damper and the inertia of one equation, which you solved two ways.</p>
+  <div class="grid2">
+    <div class="card">
+      <h4>You should now be able to…</h4>
+      <ul>
+        <li>Compute a torque \(M = F\ell\) with the right sign, and say why torque is a vector along the axis.</li>
+        <li>Find a CG from part masses and predict how far it moves when the battery moves.</li>
+        <li>Explain static stability as \(dM/d\alpha < 0\), and estimate the neutral point and static margin.</li>
+        <li>Write \(I\ddot\theta + c\dot\theta + k\theta = M(t)\), compute \(\omega_n\) and \(\zeta\), and sketch the four cases.</li>
+        <li>Recognize the short-period and phugoid modes by their time scales (preview).</li>
+        <li>Split a second-order equation into \((\theta, \omega)\) for Euler, and tell a numerical instability from a physical one.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h4>What we assumed / what is still unknown</h4>
+      <ul>
+        <li>Mass 1.5 kg, \(I = 0.07\) kg·m² (±30%), battery 0.30 kg: <span class="assume">assumptions</span>.</li>
+        <li>Tail area, tail arm and tail shape: <span class="assume">assumptions</span>; measure them.</li>
+        <li>Aerodynamic center at ¼ chord, downwash 0.45, fuselage ignored: <span class="assume">textbook estimates</span>.</li>
+        <li>The short-period model holds the flight path fixed (\(\Delta\alpha\approx\Delta\theta\)).</li>
+        <li>The CG on each 2025 flight: <span class="unk">unknown</span>. The cause of Flight 2's oscillation: <span class="unk">not established</span>.</li>
+      </ul>
+      <h4>Next lesson</h4>
+      <p><b>Next time</b> (<a href="Day06_Feedback_PID.html">Day 6, Feedback control and proportional-integral-derivative (PID) control</a>) you'll put a controller around today's pitch model \(I\ddot\theta + c\dot\theta + k\theta = M(t)\): it measures \(\theta\) and chooses the elevator moment \(M\), the way INAV does in ANGLE mode. You'll see how its gain and delay change today's \(\omega_n\) and \(\zeta\), and how a loop can make a stable plane wobble.</p>
+    </div>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <h4>Explore further</h4>
+    <ul>
+      <li><a href="https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/torque-moment/" target="_blank" rel="noopener">NASA Glenn Beginner's Guide: torque (moment)</a>: force times lever arm, with pictures, the same idea as screen 3.</li>
+      <li><a href="https://www.3blue1brown.com/lessons/differential-equations" target="_blank" rel="noopener">3Blue1Brown: Differential equations, a tourist's guide</a>: a damped pendulum animated, the same kind of equation as \(I\ddot\theta + c\dot\theta + k\theta = 0\).</li>
+      <li><a href="https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/rocket-stability/" target="_blank" rel="noopener">NASA Glenn: Rocket stability</a>: why the center of pressure must sit behind the CG, the rocket version of screens 7–8.</li>
+      <li><a href="https://nar.org/ModelRocketSafetyCode" target="_blank" rel="noopener">NAR Model Rocket Safety Code</a>: the rules to follow if you build and fly a model rocket (certified motors, launch safety).</li>
+      <li><a href="https://www.faa.gov/sites/faa.gov/files/2023-09/Weight_Balance_Handbook.pdf" target="_blank" rel="noopener">FAA Aircraft Weight and Balance Handbook (PDF)</a>: chapter 1 explains CG limits; chapter 9 has the cargo-shift example from screen 19.</li>
+      <li><a href="https://marinedebris.noaa.gov/" target="_blank" rel="noopener">NOAA Marine Debris Program</a>: the National Oceanic and Atmospheric Administration's work on trash in waterways, the problem your steady survey camera is for.</li>
+    </ul>
+  </div>
+  <div class="soft" style="margin-top:14px"><b>To finish today:</b> go back to the Exercise screen, press <b>Copy all my answers</b>, paste the text to Claude, then open <a href="Day06_Feedback_PID.html">Day 6: Feedback control and PID</a>.</div>
+</section>
+
+</main>
+<footer id="lessonfoot" class="wrap"><p>Sources: Flightory Lark manual and product page (CG 66 mm, wing area, MAC); FAA, <a href="https://www.faa.gov/sites/faa.gov/files/2023-09/Weight_Balance_Handbook.pdf" target="_blank" rel="noopener"><i>Aircraft Weight and Balance Handbook</i>, FAA-H-8083-1B</a>, chapters 1, 2 and 9; NASA Glenn Research Center, <a href="https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/rocket-stability/" target="_blank" rel="noopener">"Rocket Stability", Beginner's Guide to Aeronautics</a>; J. P. How, Massachusetts Institute of Technology (MIT) OpenCourseWare <a href="https://ocw.mit.edu/courses/16-333-aircraft-stability-and-control-fall-2004/" target="_blank" rel="noopener">16.333 Aircraft Stability and Control (Fall 2004)</a>, Lecture 4 (phugoid estimate); <a href="https://nar.org/ModelRocketSafetyCode" target="_blank" rel="noopener">NAR Model Rocket Safety Code</a>; <a href="https://www.tripoli.org/" target="_blank" rel="noopener">Tripoli Rocketry Association</a>. Lesson written by Claude (AI) for Justin; numbers tagged by source. Every Lark stability number is a model estimate built on the assumptions listed, not a measurement.</p></footer>
+
+<script src="lark-data.js"></script>
+<script src="course.js"></script>
+<script src="acronyms.js"></script>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/contrib/auto-render.min.js"></script>
+<script src="lab.js"></script>
+<script>
+{
+  /* ===== Day 5 lesson code (written by Claude, AI). Model numbers from lark-data.js + today's derived estimates. ===== */
+  const L = k => LARK.v(k);
+  const RHO = L("rho0"), G = L("g"), V0 = L("V"), MASS = L("m"), IYY = L("Iyy"), S = L("S"), CBAR = L("cbar"),
+        XCG0 = L("x_cg"), ST = L("St"), LT0 = L("lt"), ARW = L("AR"), ART = L("ARt"), CD0 = L("CD0"), EOSW = L("e");
+  const MB = 0.30;                                   /* battery mass, kg: assumption (lesson) */
+  const AW = 2 * Math.PI / (1 + 2 / ARW), AT = 2 * Math.PI / (1 + 2 / ART);
+  const DEPS = 2 * AW / (Math.PI * ARW), XAC = 0.25 * CBAR, XT = XCG0 + LT0;
+  const SUM = S * AW + ST * AT * (1 - DEPS);
+  const XNP = (S * AW * XAC + ST * AT * (1 - DEPS) * XT) / SUM;
+  const CL0 = AW * 4.1 * Math.PI / 180 /* Day 4: C_L = a(α − α_L0), α_L0 = −4.1° */, KIND = 1 / (Math.PI * EOSW * ARW);
+  const qOf = V => 0.5 * RHO * V * V;
+  const kOf = (V, xcg) => qOf(V) * SUM * (XNP - xcg);
+  const cOf = (V, xcg) => 0.5 * RHO * V * ST * AT * (XT - xcg) ** 2;
+  const CLT = MASS * G / (qOf(V0) * S), ATRIM = (CLT - CL0) / AW, THRUST = qOf(V0) * S * (CD0 + KIND * CLT * CLT);
+  const K0 = kOf(V0, XCG0), C0 = cOf(V0, XCG0);
+  const deg = r => r * 180 / Math.PI, rad = d => d * Math.PI / 180;
+  const $ = id => document.getElementById(id);
+  const f = Lab.fmt;
+  /* phone readability: wrap each figure so it never shrinks below 90% of its viewBox width */
+  document.querySelectorAll("svg.fig").forEach(el => {
+    const vb = el.viewBox && el.viewBox.baseVal; if (!vb || !vb.width) return;
+    const w = document.createElement("div"); w.className = "figscroll";
+    el.parentNode.insertBefore(w, el); w.appendChild(el); el.style.minWidth = Math.round(vb.width * 0.9) + "px";
+    if (vb.width * 0.9 > 330) { w.classList.add("wide"); const hint = document.createElement("p"); hint.className = "fighint"; hint.textContent = "← swipe the figure sideways to see all of it →"; w.after(hint); }
+  });
+
+  /* ---------- exact solution of I th'' + c th' + k th = 0 from (th0, w0): returns [theta, omega] ---------- */
+  function exactState(t, th0, w0, k, c, I) {
+    const disc = c * c - 4 * I * k;
+    if (Math.abs(disc) < 1e-10 * Math.max(1, c * c)) {               /* critically damped */
+      const s = c / (2 * I), B = w0 + s * th0, E = Math.exp(-s * t);
+      return [(th0 + B * t) * E, E * (B - s * (th0 + B * t))];
+    }
+    if (disc < 0) {                                                    /* underdamped */
+      const s = c / (2 * I), wd = Math.sqrt(-disc) / (2 * I), B = (w0 + s * th0) / wd, E = Math.exp(-s * t);
+      const C = Math.cos(wd * t), Sn = Math.sin(wd * t);
+      return [E * (th0 * C + B * Sn), E * (w0 * C - (th0 * wd + s * B) * Sn)];
+    }
+    const r1 = (-c + Math.sqrt(disc)) / (2 * I), r2 = (-c - Math.sqrt(disc)) / (2 * I);   /* real roots */
+    const A = (w0 - r2 * th0) / (r1 - r2), B = th0 - A;
+    return [A * Math.exp(r1 * t) + B * Math.exp(r2 * t), A * r1 * Math.exp(r1 * t) + B * r2 * Math.exp(r2 * t)];
+  }
+  /* exact with gust kicks: restart the exact solution after each kick */
+  function exactSeries(th0, k, c, I, tEnd, kicks, n) {
+    const pts = []; let t0 = 0, s = [th0, 0]; const ks = [...kicks].sort((a, b) => a - b);
+    for (let i = 0; i <= n; i++) {
+      const t = tEnd * i / n;
+      while (ks.length && ks[0] <= t) { const tk = ks.shift(); s = exactState(tk - t0, s[0], s[1], k, c, I); s[1] += KICK; t0 = tk; }
+      pts.push([t, exactState(t - t0, s[0], s[1], k, c, I)[0]]);
+    }
+    return pts;
+  }
+  const KICK = 0.5;   /* rad/s, gust pitch-rate kick (illustrative) */
+
+  /* ---------- THE SIMULATOR STEP shown on screen 16 ---------- */
+  function eulerPitch(theta0, omega0, k, c, I, dt, tEnd, kicks) {
+    let t = 0, theta = theta0, omega = omega0;
+    const out = [[t, theta]];
+    const gusts = [...kicks].sort((a, b) => a - b);
+    while (t < tEnd - 1e-9) {
+      const M = 0;                                 // no outside moment between gusts
+      const omegaDot = (M - c * omega - k * theta) / I;
+      const thetaNew = theta + dt * omega;         // both new values
+      const omegaNew = omega + dt * omegaDot;      // use the OLD state
+      theta = thetaNew; omega = omegaNew; t += dt;
+      while (gusts.length && gusts[0] <= t + 1e-9) {
+        gusts.shift(); omega += 0.5;               // gust: pitch-rate kick
+      }
+      out.push([t, theta]);
+      if (Math.abs(theta) > 1e3) break;            // it has blown up
+    }
+    return out;
+  }
+  $("d5code").textContent = eulerPitch.toString();
+
+  function growth(k, c, I, dt) {
+    const disc = c * c - 4 * I * k;
+    if (disc >= 0) { const r1 = (-c + Math.sqrt(disc)) / (2 * I), r2 = (-c - Math.sqrt(disc)) / (2 * I); return Math.max(Math.abs(1 + r1 * dt), Math.abs(1 + r2 * dt)); }
+    const re = -c / (2 * I), im = Math.sqrt(-disc) / (2 * I); return Math.hypot(1 + re * dt, im * dt);
+  }
+  function caseName(k, c, I) {
+    if (k < 0) return "unstable (k < 0)";
+    if (k === 0) return "neutral (no spring)";
+    const z = c / (2 * Math.sqrt(k * I));
+    if (z === 0) return "undamped";
+    if (Math.abs(z - 1) < 0.01) return "critically damped";
+    return z < 1 ? "underdamped" : "overdamped";
+  }
+
+  /* ---------- Lark side-view drawing. mm coordinates: x = distance BEHIND the wing leading edge, y up.
+     The plane flies to the RIGHT on the page (nose right), so page x = x0 - s*x. ---------- */
+  function larkSVG(o) {
+    const s = o.s, X = x => (o.x0 - s * x).toFixed(1), Y = y => (o.y0 - s * y).toFixed(1);
+    const P = pts => pts.map((p, i) => (i ? "L" : "M") + X(p[0]) + "," + Y(p[1])).join(" ");
+    let g = "";
+    g += `<path d="${P([[170, 6], [705, 6]])}" class="ln" style="stroke-width:${Math.max(2, 10 * s)}"/>`;
+    g += `<path d="${P([[605, 10], [640, 120], [700, 120], [705, 10]])}" class="fs"/>`;
+    g += `<path d="M${X(588)},${Y(6)} Q${X(615)},${Y(16)} ${X(700)},${Y(6)} Q${X(630)},${Y(2)} ${X(588)},${Y(6)} Z" class="f2"/>`;
+    g += `<path d="M${X(-235)},${Y(2)} C${X(-235)},${Y(30)} ${X(-190)},${Y(40)} ${X(-120)},${Y(40)} L${X(150)},${Y(32)} L${X(185)},${Y(12)} L${X(185)},${Y(-10)} L${X(150)},${Y(-26)} L${X(-120)},${Y(-34)} C${X(-190)},${Y(-34)} ${X(-235)},${Y(-22)} ${X(-235)},${Y(2)} Z" class="fs"/>`;
+    if (o.bat != null) {
+      const b = Math.max(-185, Math.min(110, o.bat));
+      g += `<rect x="${X(b + 45)}" y="${Y(14)}" width="${(90 * s).toFixed(1)}" height="${(32 * s).toFixed(1)}" rx="3" class="f2"/>`;
+      if (o.batLabel) g += `<text x="${X(b)}" y="${(+Y(14) + 12 * s * 2).toFixed(1)}" text-anchor="middle" class="sm ta">battery</text>`;
+    }
+    g += `<path d="M${X(0)},${Y(40)} Q${X(40)},${Y(64)} ${X(195)},${Y(40)} Q${X(80)},${Y(34)} ${X(0)},${Y(40)} Z" class="fc"/>`;
+    g += `<ellipse cx="${X(192)}" cy="${Y(2)}" rx="${(4 * s + 1).toFixed(1)}" ry="${(89 * s).toFixed(1)}" class="lm dash"/>`;
+    g += `<rect x="${X(-214)}" y="${Y(10)}" width="${(18 * s).toFixed(1)}" height="${(16 * s).toFixed(1)}" rx="2" class="fc"/>`;
+    return g;
+  }
+  function cgMark(x, y, r) {
+    return `<circle cx="${x}" cy="${y}" r="${r}" class="fc"/><path d="M${x},${y} L${x + r},${y} A${r},${r} 0 0,1 ${x},${y + r} Z M${x},${y} L${x - r},${y} A${r},${r} 0 0,1 ${x},${y - r} Z" class="fi"/>`;
+  }
+  const arrow = (x1, y1, x2, y2, cls = "la", m = "d5ha") => `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="${cls}" marker-end="url(#${m})"/>`;
+  /* vector label: a letter with a small arrow drawn above it (fonts often lack the combining arrow) */
+  const vlab = (x, y, letter, rest = "", cls = "ta") => `<text x="${x}" y="${y}" class="${cls}">${letter}${rest ? `<tspan class="sm">${rest}</tspan>` : ""}</text><path d="M${x},${y - 12.5} h8 m-3,-2.5 l3,2.5 l-3,2.5" class="${cls === "ta" ? "la" : "lk"}" style="stroke-width:1.1"/>`;
+
+  /* ---------- hero ---------- */
+  (function hero() {
+    const o = { s: 0.5, x0: 375, y0: 120 }, X = x => o.x0 - o.s * x, Y = y => o.y0 - o.s * y;
+    let g = larkSVG(o);
+    const xcg = X(66), xnp = X(XNP * 1000), xt = X(616), xac = X(49);
+    g += arrow(xac, Y(62), xac, 18); g += vlab(xac + 8, 32, "L", " (wing lift)");
+    g += arrow(xcg, Y(0) + 12, xcg, Y(0) + 48, "lk", "d5hk"); g += vlab(xcg + 8, Y(0) + 46, "W", " (weight)", "");
+    g += arrow(xt, Y(6) + 2, xt, Y(6) + 34); g += `<text x="${xt + 8}" y="${Y(6) + 32}" class="sm ta">tail force</text>`;
+    g += cgMark(xcg, Y(2), 7);
+    g += `<text x="${xcg + 8}" y="${Y(0) + 28}" class="sm b">CG 66 mm</text>`;
+    g += `<path d="M${xnp - 6},${Y(-38)} L${xnp + 6},${Y(-38)} L${xnp},${Y(-28)} Z" class="fa"/><text x="${xnp + 4}" y="${Y(-38) + 38}" text-anchor="end" class="sm ta">NP ≈ 94 mm</text>`;
+    g += `<text x="20" y="290" class="sm tm">pitch change θ after a bump (model): it wobbles and dies out</text>`;
+    let d = ""; for (let i = 0; i <= 200; i++) { const t = 2.2 * i / 200, th = exactState(t, rad(5), 0, K0, C0, IYY)[0]; d += (i ? "L" : "M") + (20 + 480 * t / 2.2).toFixed(1) + "," + (238 - 4.4 * deg(th)).toFixed(1); }
+    g += `<line x1="20" y1="238" x2="500" y2="238" class="lm"/><path d="${d}" class="la"/>`;
+    $("d5hero").innerHTML = g;
+  })();
+
+  /* ---------- screen 2: weathervane, dart, arrow (moving right = air comes from the right) ---------- */
+  (function vane() {
+    let g = arrow(520, 26, 400, 26, "lm", "d5hm") + `<text x="395" y="30" text-anchor="end" class="sm tm">air flowing past (relative wind)</text>`;
+    const item = (cx, inner, label, sub) => `<g transform="translate(${cx},100) rotate(-16)">${inner}</g><path d="M${cx + 18},${100 - 58} A60,60 0 0,1 ${cx + 56},${100 - 20}" class="la" marker-end="url(#d5ha)"/><text x="${cx}" y="178" text-anchor="middle" class="b">${label}</text><text x="${cx}" y="196" text-anchor="middle" class="sm tm">${sub}</text>`;
+    const vaneG = `<line x1="-55" y1="0" x2="50" y2="0" class="lk"/><path d="M50,-6 L64,0 L50,6 Z" class="fi"/><path d="M-50,0 L-64,-18 L-80,-18 L-68,0 L-80,18 L-64,18 Z" class="f2"/><circle cx="0" cy="0" r="5" class="fc"/>`;
+    const dartG = `<line x1="-50" y1="0" x2="40" y2="0" class="lk"/><path d="M40,-4 L62,0 L40,4 Z" class="fi"/><rect x="14" y="-6" width="26" height="12" rx="3" class="fi"/><path d="M-46,0 L-62,-16 L-74,-16 L-60,0 L-74,16 L-62,16 Z" class="f2"/><circle cx="20" cy="0" r="4" class="fc"/>`;
+    const arrowG = `<line x1="-60" y1="0" x2="50" y2="0" class="lk"/><path d="M50,-5 L64,0 L50,5 Z" class="fi"/><path d="M-52,0 L-64,-11 L-78,-11 L-66,0 L-78,11 L-64,11 Z" class="f2"/><circle cx="8" cy="0" r="4" class="fc"/>`;
+    g += item(95, vaneG, "weathervane", "pivot: the post");
+    g += item(275, dartG, "dart", "pivot: its CG (heavy tip)");
+    g += item(450, arrowG, "arrow", "pivot: its CG");
+    g += `<text x="20" y="62" class="sm ta">curved arrows: the</text><text x="20" y="76" class="sm ta">restoring twist</text>`;
+    $("d5vane").innerHTML = g;
+  })();
+
+  /* ---------- screen 3: seesaw + wrench ---------- */
+  (function torque() {
+    let g = "";
+    g += `<text x="135" y="24" text-anchor="middle" class="b">Seesaw: M = F · ℓ</text>`;
+    g += `<path d="M135,150 L117,180 L153,180 Z" class="fs"/><line x1="30" y1="148" x2="245" y2="148" class="lk" style="stroke-width:5"/>`;
+    g += arrow(225, 82, 225, 142); g += vlab(232, 100, "F");
+    g += `<line x1="135" y1="165" x2="225" y2="165" class="lm"/><line x1="135" y1="160" x2="135" y2="170" class="lm"/><line x1="225" y1="160" x2="225" y2="170" class="lm"/><text x="180" y="196" text-anchor="middle">ℓ (lever arm)</text>`;
+    g += `<path d="M70,118 A70,70 0 0,1 200,118" class="lm dash" marker-end="url(#d5hm)"/><text x="135" y="44" text-anchor="middle" class="sm tm">right side goes down: clockwise</text>`;
+    g += `<text x="410" y="24" text-anchor="middle" class="b">Wrench: longer = more twist</text>`;
+    g += `<circle cx="340" cy="120" r="22" class="fs"/><circle cx="340" cy="120" r="8" class="fc"/><path d="M334,114 L346,126 M346,114 L334,126" class="lk" style="stroke-width:1.6"/>`;
+    g += `<rect x="358" y="112" width="150" height="16" rx="7" class="fs"/>`;
+    g += arrow(495, 56, 495, 108); g += vlab(503, 74, "F");
+    g += `<path d="M302,150 A50,50 0 0,1 302,90" class="la" marker-end="url(#d5ha)"/>`;
+    g += `<text x="330" y="166" class="sm">⊗ torque vector: along the bolt,</text><text x="330" y="182" class="sm">into the page (clockwise turn)</text>`;
+    $("d5torque").innerHTML = g;
+  })();
+
+  /* ---------- screen 4: CG on the chord (nose to the right) ---------- */
+  (function cgfig() {
+    const x0 = 430, s = 1.6, X = x => x0 - s * x;
+    let g = `<path d="M${X(0)},90 Q${X(40)},50 ${X(195)},90 Q${X(80)},102 ${X(0)},90 Z" class="fc"/>`;
+    g += `<line x1="${X(0)}" y1="40" x2="${X(0)}" y2="140" class="lm dash"/><text x="${X(0)}" y="34" text-anchor="middle" class="sm">leading edge (0 mm)</text>`;
+    g += `<text x="${X(195)}" y="34" text-anchor="start" class="sm">trailing edge (195 mm)</text>`;
+    g += cgMark(X(66), 90, 8);
+    g += `<line x1="${X(0)}" y1="125" x2="${X(66) + 2}" y2="125" class="la" marker-end="url(#d5ha)" marker-start="url(#d5ha)"/><text x="${X(33)}" y="120" text-anchor="middle" class="ta">66 mm</text>`;
+    g += `<path d="M${X(66) - 12},178 Q${X(66) - 12},106 ${X(66)},104 Q${X(66) + 12},106 ${X(66) + 12},178" class="fs"/><text x="${X(66) - 20}" y="170" text-anchor="end" class="sm tm">fingertip: balance here</text>`;
+    g += `<rect x="455" y="140" width="70" height="26" rx="4" class="f2"/><text x="490" y="157" text-anchor="middle" class="sm ta">battery</text>`;
+    g += `<line x1="455" y1="182" x2="525" y2="182" class="la" marker-end="url(#d5ha)" marker-start="url(#d5ha)"/><text x="447" y="186" text-anchor="end" class="sm">slide it by Δx_b</text>`;
+    g += `<text x="20" y="195" class="sm tm">nose and flight direction: to the right →</text>`;
+    $("d5cgfig").innerHTML = g;
+  })();
+
+  /* ---------- screen 5: dumbbells ---------- */
+  (function dumb() {
+    let g = "";
+    const db = (cx, r, lab) => `<line x1="${cx - r}" y1="85" x2="${cx + r}" y2="85" class="lk"/><circle cx="${cx - r}" cy="85" r="14" class="f2"/><circle cx="${cx + r}" cy="85" r="14" class="f2"/><circle cx="${cx}" cy="85" r="4" class="fi"/><path d="M${cx - 22},${50} A26,26 0 0,1 ${cx + 22},50" class="la" marker-end="url(#d5ha)"/><text x="${cx}" y="150" text-anchor="middle">${lab}</text>`;
+    g += db(130, 45, "masses at r: I = 2 m r²");
+    g += db(390, 90, "masses at 2r: I = 2 m (2r)² = 4×");
+    g += `<text x="${130 + 22}" y="104" text-anchor="middle" class="sm tm">r</text><text x="${390 + 45}" y="104" text-anchor="middle" class="sm tm">2r</text>`;
+    $("d5dumb").innerHTML = g;
+  })();
+
+  /* ---------- screen 7: static stability forces ---------- */
+  (function stat() {
+    const o = { s: 0.5, x0: 385, y0: 118 }, X = x => o.x0 - o.s * x, Y = y => o.y0 - o.s * y;
+    let g = `<g transform="rotate(-5 ${X(66)} ${Y(2)})">` + larkSVG(o);
+    g += arrow(X(49), Y(62), X(49), Y(62) - 52);
+    g += arrow(X(616), Y(8), X(616), Y(8) - 40);
+    g += cgMark(X(66), Y(2), 7) + `</g>`;
+    g += `<text x="${X(49) - 16}" y="${Y(62) - 44}" text-anchor="end" class="sm ta">extra wing lift, at the AC</text>`;
+    g += `<text x="${X(616) + 10}" y="${Y(8) - 40}" class="sm ta">extra tail lift</text>`;
+    g += `<text x="${X(66) + 4}" y="${Y(2) + 34}" class="sm b">CG</text>`;
+    g += `<path d="M478,66 A42,42 0 0,1 518,98" class="lk" marker-end="url(#d5hk)"/><text x="470" y="56" text-anchor="middle" class="sm">net: nose back down</text>`;
+    g += `<text x="20" y="200" class="sm">AC 17 mm ahead of the CG: small arm → nose-up (destabilizing)</text>`;
+    g += `<text x="20" y="218" class="sm">tail 550 mm behind the CG: long arm → nose-down (restoring)</text>`;
+    $("d5stat").innerHTML = g;
+  })();
+
+  /* ---------- screen 9: CG lab ---------- */
+  (function cglab() {
+    const side = $("d5cgside"), chart = $("d5mchart"), out = $("d5cgout");
+    const o = { s: 0.5, x0: 385, y0: 95 }, X = x => o.x0 - o.s * x, Y = y => o.y0 - o.s * y;
+    function draw(cgmm) {
+      const bat = -99 + (MASS / MB) * (cgmm - 66);
+      let g = larkSVG(Object.assign({ bat, batLabel: true }, o));
+      const xn = X(XNP * 1000);
+      g += `<path d="M${xn - 6},${Y(-48)} L${xn + 6},${Y(-48)} L${xn},${Y(-38)} Z" class="fa"/><text x="${xn - 9}" y="${Y(-48) + 10}" text-anchor="end" class="sm ta">NP</text>`;
+      g += `<line x1="${X(66)}" y1="${Y(72)}" x2="${X(66)}" y2="${Y(-40)}" class="lm dash"/><text x="${X(66) + 8}" y="${Y(-48) + 10}" class="sm tm">66 mm mark</text>`;
+      g += cgMark(X(cgmm), Y(2), 7);
+      g += `<text x="${X(cgmm)}" y="${Y(80)}" text-anchor="middle" class="sm b">CG ${f(cgmm, 0)} mm</text>`;
+      g += `<text x="10" y="182" class="sm tm">schematic side view, nose to the right; only the CG, NP and tail positions are to scale</text>`;
+      side.innerHTML = g;
+    }
+    function update(v) {
+      const x = v.cg / 1000, k = kOf(V0, x), c = cOf(V0, x), sm = (XNP - x) / CBAR;
+      draw(v.cg);
+      const line = xx => { const kk = kOf(V0, xx); const pts = []; for (let a = -4; a <= 10.001; a += 0.5) pts.push([a, -kk * (rad(a) - ATRIM)]); return pts; };
+      Lab.plot(chart, { xLabel: "angle of attack α (°)", yLabel: "pitching moment M (N·m), + nose up", yMin: -1.2, yMax: 1.2,
+        series: [{ pts: line(XCG0), dash: true, color: "ink", label: "66 mm" }, { pts: line(x), label: "your CG" }],
+        points: [{ x: deg(ATRIM), y: 0, label: "trim" }], legend: true });
+      const dBat = (MASS / MB) * (v.cg - 66);
+      const stable = k > 0;
+      const wn = stable ? Math.sqrt(k / IYY) : NaN, zz = stable ? c / (2 * Math.sqrt(k * IYY)) : NaN;
+      out.innerHTML = `<div><b>${f(100 * sm, 1)}%</b><span>static margin (of MAC)</span></div>
+        <div><b>${f(k, 2)}</b><span>k = −dM/dα, N·m/rad</span></div>
+        <div><b class="verdict ${stable ? "" : "bad"}">${k > 0.05 ? "stable" : k > -0.05 ? "neutral" : "unstable"}</b><span>static stability</span></div>
+        <div><b>${isFinite(wn) ? f(wn, 1) : "—"}</b><span>ω<sub>n</sub>, rad/s (short period)</span></div>
+        <div><b>${isFinite(zz) ? f(zz, 2) : "—"}</b><span>damping ratio ζ</span></div>
+        <div><b>${dBat >= 0 ? "+" : "−"}${f(Math.abs(dBat), 0)} mm</b><span>battery move from today's spot (+ = toward tail)${Math.abs(dBat) > 100 ? "; more than the pod allows, you'd need ballast" : ""}</span></div>`;
+    }
+    Lab.sliders($("d5cgctl"), [{ id: "cg", label: "CG position \\(x_{cg}\\) behind the leading edge", min: 40, max: 115, step: 1, value: 66, unit: "mm", tag: "assume", note: "Flightory's mark is 66 mm; the estimated NP is " + f(XNP * 1000, 1) + " mm" }],
+      update, [{ label: "Flightory 66 mm", values: { cg: 66 } }, { label: "Nose heavy 50 mm", values: { cg: 50 } }, { label: "At the NP", values: { cg: Math.round(XNP * 1000) } }, { label: "Tail heavy 110 mm", values: { cg: 110 } }]);
+  })();
+
+  /* ---------- screen 11: quarter car ---------- */
+  (function car() {
+    let g = `<rect x="90" y="30" width="140" height="60" rx="8" class="f2"/><text x="160" y="66" text-anchor="middle" class="ta">car body, mass m</text>`;
+    let z = "M120,90 L120,104"; for (let i = 0; i < 6; i++) z += ` L${i % 2 ? 108 : 132},${110 + i * 12}`; z += " L120,180 L120,196";
+    g += `<path d="${z}" class="lk"/><text x="86" y="150" text-anchor="end">spring k</text>`;
+    g += `<line x1="200" y1="90" x2="200" y2="125" class="lk"/><rect x="186" y="125" width="28" height="45" class="fs"/><line x1="192" y1="135" x2="208" y2="135" class="lk"/><line x1="200" y1="170" x2="200" y2="196" class="lk"/><text x="222" y="152">damper c</text>`;
+    g += `<line x1="110" y1="196" x2="210" y2="196" class="lk"/><circle cx="160" cy="228" r="30" class="fs"/><circle cx="160" cy="228" r="9" class="fc"/><text x="160" y="276" text-anchor="middle" class="sm tm">wheel on the road</text>`;
+    g += arrow(270, 70, 270, 30); g += `<text x="278" y="52" class="ta">x</text><text x="262" y="90" class="sm tm">up +</text>`;
+    $("d5car").innerHTML = g;
+  })();
+
+  /* ---------- screen 12: tail sweeping ---------- */
+  (function sweep() {
+    let g = `<text x="20" y="22" class="sm tm">flying to the right; the tail is at the back (left)</text>`;
+    g += `<text x="140" y="50" class="sm ta">extra tail angle ≈ ωℓ<tspan dy="3" style="font-size:10px">t</tspan><tspan dy="-3"> / V</tspan></text>`;
+    g += `<path d="M30,80 Q60,70 120,80 Q70,86 30,80 Z" class="f2"/><text x="75" y="64" text-anchor="middle" class="sm">tail</text>`;
+    g += arrow(75, 92, 75, 140); g += `<text x="20" y="160" class="sm ta">tail moves down at ωℓ<tspan dy="3" style="font-size:10px">t</tspan></text>`;
+    g += arrow(345, 80, 140, 80, "lm", "d5hm"); g += `<text x="345" y="73" text-anchor="end" class="sm tm">air from ahead, speed V</text>`;
+    g += arrow(345, 132, 140, 82, "lk", "d5hk"); g += `<text x="350" y="152" text-anchor="end" class="sm">air as the tail sees it</text>`;
+    g += `<path d="M200,80 A60,60 0 0,1 198,95" class="la"/>`;
+    g += `<text x="20" y="184" class="sm tm">more tail angle → more tail lift →</text><text x="20" y="202" class="sm tm">a nose-down moment against ω</text>`;
+    $("d5sweep").innerHTML = g;
+  })();
+
+  /* ---------- screen 14: four cases ---------- */
+  (function cases() {
+    const th0 = 5, tE = 2.5, n = 200;
+    const mk = (k, c) => { const p = []; for (let i = 0; i <= n; i++) { const t = tE * i / n; p.push([t, deg(exactState(t, rad(th0), 0, k, c, IYY)[0])]); } return p; };
+    const cc = 2 * Math.sqrt(K0 * IYY);
+    const opt = (pts, lab) => ({ xLabel: "t (s)", yLabel: "θ (°)", yMin: -4, yMax: 6, series: [{ pts, label: lab }], legend: true });
+    Lab.plot($("d5c1"), opt(mk(K0, C0), "c = 0.505"));
+    Lab.plot($("d5c2"), opt(mk(K0, cc), "c = " + f(cc, 2)));
+    Lab.plot($("d5c3"), opt(mk(K0, 3), "c = 3"));
+    const u = { xLabel: "t (s)", yLabel: "θ (°)", yMin: -4, yMax: 30, series: [{ pts: mk(-1, C0), label: "k = −1" }], legend: true };
+    Lab.plot($("d5c4"), u);
+  })();
+
+  /* ---------- screen 15: main lab ---------- */
+  (function lab() {
+    const chart = $("d5chart"), out = $("d5out"), plane = $("d5plane");
+    let kicks = [], vals = null, anim = null;
+    function drawPlane(th) {
+      const cx = 190, cy = 78;
+      plane.innerHTML = `<line x1="20" y1="${cy}" x2="340" y2="${cy}" class="lm dash"/><text x="350" y="${cy - 6}" text-anchor="end" class="sm tm">horizon</text>
+        <g transform="rotate(${(-deg(th)).toFixed(2)} ${cx} ${cy})">${larkSVG({ s: 0.26, x0: cx + 0.26 * 66, y0: cy })}${cgMark(cx, cy, 5)}</g>
+        <text x="340" y="140" text-anchor="end" class="sm">θ = ${f(deg(th), 1)}°</text>`;
+    }
+    function update(v) {
+      vals = v;
+      const k = v.k, c = v.c, I = v.I, th0 = rad(v.th0), dt = v.dt, tE = 4;
+      const ex = exactSeries(th0, k, c, I, tE, kicks, 400).map(p => [p[0], deg(p[1])]);
+      const eu = eulerPitch(th0, 0, k, c, I, dt, tE, kicks).map(p => [p[0], Math.max(-1e4, Math.min(1e4, deg(p[1])))]);
+      const lim = Math.max(10, 1.6 * Math.abs(v.th0));
+      Lab.plot(chart, { xLabel: "time t (s)", yLabel: "pitch change θ (°)", xMin: 0, xMax: tE, yMin: -lim, yMax: lim,
+        series: [{ pts: ex, dash: true, color: "ink", label: "exact" }, { pts: eu, label: "Euler (your simulator)" }],
+        vlines: kicks.map(t => ({ x: t, label: "gust" })), legend: true });
+      const gf = growth(k, c, I, dt);
+      const wn = k > 0 ? Math.sqrt(k / I) : NaN, z = k > 0 ? c / (2 * Math.sqrt(k * I)) : NaN;
+      out.innerHTML = `<div><b>${isFinite(wn) ? f(wn, 2) : "—"}</b><span>ω<sub>n</sub> = √(k/I), rad/s</span></div>
+        <div><b>${isFinite(z) ? f(z, 2) : "—"}</b><span>ζ = c/(2√(kI))</span></div>
+        <div><b class="verdict ${k < 0 ? "bad" : ""}">${caseName(k, c, I)}</b><span>physics</span></div>
+        <div><b class="verdict ${gf > 1 ? "bad" : ""}">${f(gf, 3)}</b><span>Euler growth per step |1 + rΔt| ${gf > 1 ? "> 1: grows" : "≤ 1: OK"}</span></div>`;
+      drawPlane(th0);
+    }
+    const ctl = Lab.sliders($("d5ctl"), [
+      { id: "k", label: "Stiffness \\(k\\)", min: -3, max: 12, step: 0.01, value: +K0.toFixed(2), unit: "N·m/rad", tag: "assume", note: "from static stability; negative = CG behind the NP", digits: 2 },
+      { id: "c", label: "Damping \\(c\\)", min: 0, max: 3, step: 0.005, value: +C0.toFixed(3), unit: "N·m·s/rad", tag: "assume", note: "pitch damping from the tail", digits: 3 },
+      { id: "I", label: "Moment of inertia \\(I\\)", min: 0.02, max: 0.2, step: 0.005, value: IYY, unit: "kg·m²", tag: "assume", digits: 3 },
+      { id: "th0", label: "Initial bump \\(\\theta_0\\)", min: -15, max: 15, step: 0.5, value: 5, unit: "°", digits: 1 },
+      { id: "dt", label: "Euler time step \\(\\Delta t\\)", min: 0.002, max: 0.25, step: 0.002, value: 0.01, unit: "s", digits: 3 }
+    ], update, [
+      { label: "Lark estimate", values: { k: +K0.toFixed(2), c: +C0.toFixed(3), I: IYY, dt: 0.01 } },
+      { label: "No damping", values: { c: 0 } },
+      { label: "Critically damped", values: { k: +K0.toFixed(2), I: IYY, c: +(2 * Math.sqrt(K0 * IYY)).toFixed(3) } },
+      { label: "Overdamped", values: { k: +K0.toFixed(2), I: IYY, c: 2.5 } },
+      { label: "CG behind the NP", values: { k: -1 } },
+      { label: "Too big a step", values: { k: +K0.toFixed(2), c: +C0.toFixed(3), I: IYY, dt: 0.15 } }
+    ]);
+    $("d5gust").addEventListener("click", () => { if (kicks.length < 3) kicks.push(kicks.length + 1); update(vals); });
+    $("d5clear").addEventListener("click", () => { kicks = []; update(vals); });
+    $("d5play").addEventListener("click", () => {
+      if (anim) cancelAnimationFrame(anim);
+      const start = performance.now(), v = vals, ex = exactSeries(rad(v.th0), v.k, v.c, v.I, 4, kicks, 800);
+      const step = now => { const t = (now - start) / 2000; if (t > 4) { anim = null; return; } const p = ex[Math.min(800, Math.round(t / 4 * 800))]; drawPlane(Math.max(-1.2, Math.min(1.2, p[1]))); anim = requestAnimationFrame(step); };
+      anim = requestAnimationFrame(step);
+    });
+  })();
+
+  /* ================= visual pass: one carrying figure per screen ================= */
+  const box = (x, y, w, h, t1, t2, cls = "fc") => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" class="${cls}"/><text x="${x + w / 2}" y="${y + (t2 ? h / 2 - 3 : h / 2 + 4)}" text-anchor="middle" class="b sm">${t1}</text>${t2 ? `<text x="${x + w / 2}" y="${y + h / 2 + 12}" text-anchor="middle" class="sm tm">${t2}</text>` : ""}`;
+
+  /* screen 1: today's plan as a strip */
+  (function plan() {
+    const steps = [["Torque, CG,", "inertia 3–6"], ["Static", "stability 7–10"], ["Spring +", "damper 11–12"], ["Solve it", "Calc BC 13–14"], ["Simulate", "it 15–17"]];
+    let g = "";
+    steps.forEach(([t1, t2], i) => { const x = 4 + i * 111; g += box(x, 12, 102, 52, t1, t2, i === 2 ? "f2" : "fc"); if (i < 4) g += arrow(x + 103, 38, x + 110, 38, "lk", "d5hk"); });
+    $("d5plan").innerHTML = g;
+  })();
+
+  /* screen 6: rotation under a constant moment, snapshots */
+  (function rot() {
+    const cx = 330, cy = 125, M = 0.88, dtS = 0.05; let g = "";
+    g += `<line x1="${cx - 200}" y1="${cy}" x2="${cx + 190}" y2="${cy}" class="lm dash"/>`;
+    for (let i = 0; i <= 3; i++) {
+      const t = i * dtS, th = 0.5 * (M / IYY) * t * t;
+      g += `<g transform="rotate(${(-deg(th)).toFixed(2)} ${cx} ${cy})" style="opacity:${i === 3 ? 1 : 0.22 + 0.18 * i}">${larkSVG({ s: 0.3, x0: cx + 0.3 * 66, y0: cy })}</g>`;
+      g += `<text x="20" y="${20 + 17 * i}" class="sm ${i === 3 ? "ta" : "tm"}">t = ${f(t, 2)} s: θ = ${f(deg(th), 1)}°, ω = ${f(M / IYY * t, 2)} rad/s</text>`;
+    }
+    g += cgMark(cx, cy, 6);
+    g += `<path d="M${cx + 150},${cy + 20} A150,150 0 0,0 ${cx + 140},${cy - 50}" class="la" marker-end="url(#d5ha)"/><text x="${cx + 160}" y="${cy - 52}" class="sm ta">M</text>`;
+    g += `<text x="20" y="188" class="sm">M = 0.88 N·m nose up (Day 1's tail) about the CG, I = 0.07 kg·m² (assumption)</text>`;
+    g += `<text x="20" y="204" class="sm ta">ω̇ = M / I ≈ 12.6 rad/s², the same every instant</text>`;
+    $("d5rot").innerHTML = g;
+  })();
+
+  /* screen 8: neutral point as a balance + zoom on the chord */
+  (function np() {
+    let g = "";
+    const X1 = x => 30 + x * 0.75;            /* mm -> px, 0..650 mm */
+    g += `<line x1="${X1(0)}" y1="70" x2="${X1(640)}" y2="70" class="lk" style="stroke-width:4"/>`;
+    const wA = S * AW, wT = ST * AT * (1 - DEPS);
+    g += `<rect x="${X1(49) - 22}" y="${70 - 4 - 46}" width="44" height="46" class="f2"/><text x="${X1(49) + 28}" y="30" class="sm ta">wing ${f(wA, 2)} m²/rad at the AC</text>`;
+    g += `<rect x="${X1(616) - 8}" y="${70 - 4 - 6}" width="16" height="6" class="f2"/><text x="${X1(616)}" y="50" text-anchor="end" class="sm ta">tail ${f(wT, 2)} m²/rad</text>`;
+    g += `<path d="M${X1(XNP * 1000)},74 L${X1(XNP * 1000) - 9},90 L${X1(XNP * 1000) + 9},90 Z" class="fa"/><text x="${X1(XNP * 1000) + 14}" y="88" class="sm ta">balance point = NP (${f(XNP * 1000, 0)} mm)</text>`;
+    g += `<text x="${X1(0)}" y="104" class="sm tm">block size = lift added per radian (S·a, m²/rad), placed where that lift acts</text>`;
+    /* zoom on chord */
+    const X2 = x => 60 + x * 2.2, y = 170;
+    g += `<line x1="${X2(0)}" y1="${y}" x2="${X2(195)}" y2="${y}" class="lm"/><text x="${X2(0)}" y="${y + 34}" text-anchor="middle" class="sm tm">leading edge 0</text><text x="${X2(195)}" y="${y + 34}" text-anchor="middle" class="sm tm">195 mm</text>`;
+    [[49, "AC 49"], [66, "CG 66"], [XNP * 1000, "NP 94"]].forEach(([x, t], i) => {
+      g += i === 1 ? cgMark(X2(x), y, 7) : `<circle cx="${X2(x)}" cy="${y}" r="5" class="${i ? "fa" : "fi"}"/>`;
+      g += `<text x="${X2(x) + [4, 0, -4][i]}" y="${y - 14}" text-anchor="${["end", "middle", "start"][i]}" class="sm b">${t}</text>`;
+    });
+    g += `<line x1="${X2(66)}" y1="${y + 16}" x2="${X2(XNP * 1000)}" y2="${y + 16}" class="la" marker-end="url(#d5ha)" marker-start="url(#d5ha)"/><text x="${X2(80)}" y="${y + 34}" text-anchor="middle" class="sm ta">static margin ≈ 28 mm = 14%</text>`;
+    g += `<text x="20" y="128" class="b sm">Zoom on the wing chord (mm behind the leading edge):</text>`;
+    $("d5np").innerHTML = g;
+  })();
+
+  /* screen 10: CG scale + tail layouts (top views) */
+  (function tails() {
+    let g = "";
+    const X = x => 40 + (x - 30) * 5.2;  /* 30..120 mm */
+    g += `<defs><linearGradient id="d5grad" x1="0" x2="1"><stop offset="0" style="stop-color:var(--acc2)"/><stop offset="1" style="stop-color:var(--acc)"/></linearGradient></defs>`;
+    g += `<rect x="${X(30)}" y="36" width="${X(XNP * 1000) - X(30)}" height="14" rx="4" fill="url(#d5grad)"/>`;
+    g += `<rect x="${X(XNP * 1000)}" y="36" width="${X(120) - X(XNP * 1000)}" height="14" rx="4" class="fs" style="stroke-dasharray:4 3"/>`;
+    g += `<text x="${X(30)}" y="26" class="sm">CG forward: stable, sluggish</text><text x="${X(XNP * 1000) - 4}" y="26" text-anchor="end" class="sm">agile, twitchy</text><text x="${X(120)}" y="26" text-anchor="end" class="sm">unstable</text>`;
+    g += cgMark(X(66), 43, 7) + `<text x="${X(66)}" y="68" text-anchor="middle" class="sm b">66 mm</text>`;
+    g += `<path d="M${X(XNP * 1000)},52 l-6,10 h12 z" class="fa"/><text x="${X(XNP * 1000)}" y="76" text-anchor="middle" class="sm ta">NP</text>`;
+    /* top views: nose up the page */
+    const conv = cx => `<line x1="${cx}" y1="100" x2="${cx}" y2="205" class="lk" style="stroke-width:3"/><path d="M${cx - 60},128 L${cx + 60},128 L${cx + 60},146 L${cx - 60},146 Z" class="fc"/><path d="M${cx - 24},192 L${cx + 24},192 L${cx + 24},204 L${cx - 24},204 Z" class="f2"/><path d="M${cx - 24},200 L${cx + 24},200" class="la"/>`;
+    const vtail = cx => `<line x1="${cx}" y1="100" x2="${cx}" y2="200" class="lk" style="stroke-width:3"/><path d="M${cx - 60},128 L${cx + 60},128 L${cx + 60},146 L${cx - 60},146 Z" class="fc"/><path d="M${cx},196 L${cx - 26},184 M${cx},196 L${cx + 26},184" class="la" style="stroke-width:6"/>`;
+    const fw = cx => `<path d="M${cx},110 L${cx + 70},175 L${cx + 70},190 L${cx},165 L${cx - 70},190 L${cx - 70},175 Z" class="fc"/><path d="M${cx + 30},164 L${cx + 66},186 M${cx - 30},164 L${cx - 66},186" class="la" style="stroke-width:4"/>`;
+    g += conv(95) + vtail(270) + fw(445);
+    g += `<text x="95" y="222" text-anchor="middle" class="sm b">conventional (Lark)</text><text x="270" y="222" text-anchor="middle" class="sm b">V-tail (Stallion, Moose)</text><text x="445" y="222" text-anchor="middle" class="sm b">flying wing (elevons)</text>`;
+    g += `<text x="20" y="96" class="sm tm">top views, nose up · blue = moving surfaces</text>`;
+    $("d5tails").innerHTML = g;
+  })();
+
+  /* screen 13: characteristic polynomial */
+  (function charpoly() {
+    const mk = c => { const p = []; for (let r = -40; r <= 5.001; r += 0.25) p.push([r, IYY * r * r + c * r + K0]); return p; };
+    Lab.plot($("d5char"), { xLabel: "r (1/s)", yLabel: "p(r) = I r² + c r + k  (N·m)", yMin: -6, yMax: 12, xMin: -40, xMax: 5,
+      series: [{ pts: mk(C0), label: "Lark c = 0.505" }, { pts: mk(2 * Math.sqrt(K0 * IYY)), dash: true, color: "ink", label: "critical" }, { pts: mk(2.5), color: "mut", label: "c = 2.5" }], legend: true });
+  })();
+
+  /* screen 14: four little Larks, animated */
+  (function caseAnim() {
+    const svgEl = $("d5caseanim"), cc = 2 * Math.sqrt(K0 * IYY);
+    const cs = [["under", K0, C0], ["critical", K0, cc], ["over", K0, 3], ["unstable", -1, C0]];
+    function draw(t) {
+      let g = "";
+      cs.forEach(([lab, k, c], i) => {
+        const cx = 70 + i * 133, cy = 62, th = Math.max(-0.7, Math.min(0.7, exactState(t, rad(5), 0, k, c, IYY)[0]));
+        g += `<line x1="${cx - 55}" y1="${cy}" x2="${cx + 55}" y2="${cy}" class="lm dash"/><g transform="rotate(${(-deg(th)).toFixed(2)} ${cx} ${cy})">${larkSVG({ s: 0.085, x0: cx + 0.085 * 66, y0: cy })}</g>`;
+        g += `<text x="${cx}" y="104" text-anchor="middle" class="sm b">${lab}</text><text x="${cx}" y="118" text-anchor="middle" class="sm tm">θ = ${f(deg(th), 1)}°</text>`;
+      });
+      g += `<text x="530" y="14" text-anchor="end" class="sm tm">t = ${f(t, 2)} s</text>`;
+      svgEl.innerHTML = g;
+    }
+    draw(0); let a = null;
+    $("d5caseplay").addEventListener("click", () => { if (a) cancelAnimationFrame(a); const t0 = performance.now(); const st = now => { const t = (now - t0) / 2000; draw(Math.min(t, 2.5)); if (t < 2.5) a = requestAnimationFrame(st); }; a = requestAnimationFrame(st); });
+  })();
+
+  /* screen 16: the simulation loop */
+  (function loop() {
+    let g = box(20, 70, 120, 52, "state (θ, ω)", "at time t", "f2");
+    g += box(200, 20, 140, 52, "moments", "M − c ω − k θ");
+    g += box(200, 118, 140, 52, "ω̇ = (…)/I", "rotational law");
+    g += box(400, 70, 125, 52, "Euler update", "new θ, ω from old", "f2");
+    g += arrow(140, 86, 198, 52, "lk", "d5hk") + arrow(270, 74, 270, 116, "lk", "d5hk") + arrow(342, 144, 398, 106, "lk", "d5hk");
+    g += `<path d="M462,124 C462,184 80,184 80,126" class="la" marker-end="url(#d5ha)"/><text x="270" y="186" text-anchor="middle" class="sm ta">t += Δt, repeat</text>`;
+    $("d5loop").innerHTML = g;
+  })();
+
+  /* screen 18: the two modes from the full 6-state model (same model as Part B of the Python file) */
+  (function modes() {
+    function deriv(st) {
+      const [x, y, vx, vy, th, w] = st, V = Math.hypot(vx, vy), gam = Math.atan2(vy, vx), a = th - gam, q = qOf(V);
+      const cl = CL0 + AW * a, Lf = q * S * cl, D = q * S * (CD0 + KIND * cl * cl);
+      const ux = vx / V, uy = vy / V;   /* Day 4: lift perpendicular to velocity, drag opposite, thrust along the body */
+      const fx = -Lf * uy - D * ux + THRUST * Math.cos(th), fy = Lf * ux - D * uy + THRUST * Math.sin(th) - MASS * G;
+      const M = -kOf(V, XCG0) * (a - ATRIM) - cOf(V, XCG0) * w;
+      return [vx, vy, fx / MASS, fy / MASS, w, M / IYY];
+    }
+    const dt = 0.004, tE = 20; let st = [0, 0, V0, 0, ATRIM + rad(5), 0];
+    const pit = [[0, 5]], hgt = [[0, 0]];
+    for (let i = 1; i <= tE / dt; i++) {
+      const d = deriv(st); st = st.map((x, j) => x + dt * d[j]);
+      if (i % 5 === 0) { pit.push([i * dt, deg(st[4] - ATRIM)]); hgt.push([i * dt, st[1]]); }
+    }
+    Lab.plot($("d5modes"), { xLabel: "time t (s)", yLabel: "pitch change (°) · height change (m)", xMin: 0, xMax: tE,
+      series: [{ pts: pit, label: "pitch θ (°)" }, { pts: hgt, dash: true, color: "ink", label: "height (m)" }], legend: true });
+  })();
+
+  /* screen 19: airliner and rocket */
+  (function big() {
+    let g = "";
+    /* airliner side view, nose right */
+    g += `<path d="M30,100 Q40,84 80,84 L250,84 Q285,86 292,100 Q285,112 250,114 L70,114 Q40,112 30,100 Z" class="fc"/>`;
+    g += `<path d="M40,84 L22,52 L44,52 L72,84 Z" class="fs"/><path d="M130,104 L190,104 L170,126 L138,126 Z" class="f2"/>`;
+    /* nose is to the RIGHT, so "ahead of the center of lift" = to the right of the lift arrow */
+    g += `<rect x="160" y="138" width="26" height="10" rx="3" class="f2"/><text x="173" y="202" text-anchor="middle" class="sm ta">allowed CG range</text>`;
+    g += `<line x1="160" y1="132" x2="160" y2="152" class="lk"/><line x1="186" y1="132" x2="186" y2="152" class="lk"/>`;
+    g += `<text x="154" y="182" text-anchor="end" class="sm tm">aft limit</text><text x="192" y="182" class="sm tm">fwd limit</text>`;
+    g += arrow(150, 100, 150, 50); g += `<text x="144" y="58" text-anchor="end" class="sm ta">center of lift</text>`;
+    g += `<text x="150" y="20" text-anchor="middle" class="b sm">Airliner: CG slightly ahead of the center of lift</text><text x="292" y="78" text-anchor="end" class="sm tm">nose →</text>`;
+    /* rocket, nose up */
+    const rx = 440;
+    g += `<path d="M${rx},22 Q${rx + 14},40 ${rx + 14},60 L${rx + 14},160 L${rx - 14},160 L${rx - 14},60 Q${rx - 14},40 ${rx},22 Z" class="fc"/>`;
+    g += `<path d="M${rx + 14},130 L${rx + 34},168 L${rx + 14},160 Z M${rx - 14},130 L${rx - 34},168 L${rx - 14},160 Z" class="f2"/>`;
+    g += cgMark(rx, 82, 7) + `<text x="${rx + 22}" y="86" class="sm b">CG</text>`;
+    g += `<circle cx="${rx}" cy="128" r="6" class="fa"/><text x="${rx - 22}" y="126" text-anchor="end" class="sm ta">center of pressure</text><text x="${rx - 22}" y="140" text-anchor="end" class="sm ta">(below the CG)</text>`;
+    g += `<text x="${rx}" y="186" text-anchor="middle" class="b sm">Rocket: fins pull the</text><text x="${rx}" y="202" text-anchor="middle" class="b sm">center of pressure aft</text>`;
+    $("d5big").innerHTML = g;
+  })();
+
+  /* screen 19: camera footprint shift */
+  (function cam() {
+    const H = 50, sh = H * Math.tan(rad(5));
+    const gy = 190, py = 50, sc = 3.2, cx = 200;
+    let g = `<line x1="20" y1="${gy}" x2="520" y2="${gy}" class="lk"/><text x="22" y="${gy + 18}" class="sm tm">creek bank (ground)</text>`;
+    g += `<g transform="translate(${cx},${py})">${larkSVG({ s: 0.14, x0: 0.14 * 66, y0: 0 })}</g>`;
+    g += `<path d="M${cx},${py + 6} L${cx - 40},${gy} L${cx + 40},${gy} Z" class="f2" style="opacity:.6"/>`;
+    const x2 = cx + sh * sc;
+    g += `<path d="M${cx},${py + 6} L${x2 - 40},${gy} L${x2 + 40},${gy} Z" class="lm dash"/>`;
+    g += `<line x1="${cx}" y1="${gy + 8}" x2="${x2}" y2="${gy + 8}" class="la" marker-end="url(#d5ha)"/><text x="${(cx + x2) / 2 + 30}" y="${gy + 24}" class="sm ta">≈ ${f(sh, 1)} m</text>`;
+    g += `<line x1="${cx - 70}" y1="${py}" x2="${cx - 70}" y2="${gy}" class="lm" marker-end="url(#d5hm)" marker-start="url(#d5hm)"/><text x="${cx - 76}" y="${(py + gy) / 2}" text-anchor="end" class="sm">H = 50 m</text>`;
+    g += `<text x="${x2 + 50}" y="120" class="sm">dashed: view after a 5° nose-up wobble</text><text x="${x2 + 50}" y="136" class="sm tm">filled: level view</text>`;
+    $("d5cam").innerHTML = g;
+  })();
+
+  /* screen 23: concept map */
+  (function map() {
+    let g = "";
+    g += box(15, 15, 160, 50, "Torque M = F ℓ", "screen 3");
+    g += box(190, 15, 160, 50, "CG, inertia I = Σmr²", "screens 4–6");
+    g += box(365, 15, 160, 50, "Static stability", "CG ahead of NP (7–10)");
+    g += box(15, 105, 160, 50, "tail sweeping → c", "damper (12)", "f2");
+    g += box(190, 105, 160, 50, "I = inertia", "rotational mass", "f2");
+    g += box(365, 105, 160, 50, "slope −dM/dα → k", "spring (8, 12)", "f2");
+    g += box(120, 190, 300, 46, "I θ̈ + c θ̇ + k θ = M(t)", "the pitch equation (11–12)", "f2");
+    g += box(15, 270, 240, 50, "Calc BC: e^(rt), ω_n, ζ", "4 kinds of motion (13–14)");
+    g += box(285, 270, 240, 50, "Euler on (θ, ω): step 4", "lab, Δt limit, Python (15–17)");
+    g += arrow(95, 66, 95, 103, "lk", "d5hk") + arrow(270, 66, 270, 103, "lk", "d5hk") + arrow(445, 66, 445, 103, "lk", "d5hk");
+    g += arrow(95, 156, 180, 190, "lk", "d5hk") + arrow(270, 156, 270, 188, "lk", "d5hk") + arrow(445, 156, 360, 190, "lk", "d5hk");
+    g += arrow(220, 237, 140, 268, "la", "d5ha") + arrow(320, 237, 400, 268, "la", "d5ha");
+    $("d5map").innerHTML = g;
+  })();
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,1066 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="../../images/logo.png">
+<script src="../firebase-config.js"></script>
+<script src="../cloud.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 3 · Calculus of motion: your first simulation</title>
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="lab.css">
+<style>
+/* Day 3 lesson-specific styles */
+main .scroll{position:relative} /* keeps KaTeX hidden MathML inside scrolling tables from widening the page */
+.ka{stroke:var(--acc)} .ki{stroke:var(--ink)} .km{stroke:var(--mut)} .kl{stroke:var(--line)}
+.fa{fill:var(--acc)} .fi{fill:var(--ink)} .fm{fill:var(--mut)} .fs{fill:var(--acc2)} .fc{fill:var(--card)} .fn{fill:none}
+.ca{color:var(--acc)} .ci{color:var(--ink)} .cm{color:var(--mut)}
+svg.fig text.ta,svg text.ta{fill:var(--acc)} svg.fig text.tm,svg text.tm{fill:var(--mut)}
+svg.fig text.big{font-size:15px;font-weight:600}
+svg.fig text.sm{font-size:12px}
+.fig3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:14px}
+.fig3 figure{margin:0}
+figcaption{font-size:13.5px;color:var(--mut);margin-top:6px}
+.dtbtns{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.dtbtns button{font-size:14px;padding:8px 12px}
+.dtbtns button.on{outline:3px solid var(--acc);outline-offset:1px}
+.stepbox{background:var(--soft);border-radius:8px;padding:10px 12px;font-family:"SF Mono",Menlo,Consolas,monospace;font-size:13.5px;line-height:1.6;overflow-x:auto;min-height:64px}
+.stepbox b{color:var(--acc)}
+.steptable{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:8px}
+.steptable table{font-size:13px}
+.steptable td,.steptable th{padding:5px 8px;font-family:"SF Mono",Menlo,Consolas,monospace}
+.rowbtns{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg label{border:1px solid var(--line);border-radius:8px;padding:7px 11px;cursor:pointer;font-size:14px;display:flex;gap:6px;align-items:center;min-height:40px}
+pre.code{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:12px 14px;font-size:13px;line-height:1.55;overflow-x:auto}
+.loop{counter-reset:lp;list-style:none;padding:0;margin:10px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px}
+.loop li{border:1px solid var(--acc);border-radius:10px;padding:10px 12px 10px 44px;position:relative;background:var(--card)}
+.loop li::before{counter-increment:lp;content:counter(lp);position:absolute;left:10px;top:10px;width:24px;height:24px;border-radius:50%;background:var(--acc);color:var(--onacc);display:grid;place-items:center;font-weight:700;font-size:13px}
+.loop li b{display:block}
+.lastnext{border-left:4px solid var(--acc)}
+.goingfurther{border-left:3px dashed var(--acc);padding:4px 14px;margin:14px 0}
+.goingfurther::before{content:"Going further (optional, not quizzed)";display:block;font-weight:700;color:var(--acc);font-size:14px;margin-bottom:4px}
+.figc{max-width:560px;margin:8px auto;display:block}
+</style>
+</head>
+<body data-day="3">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+  <marker id="d3a" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="fa"/></marker>
+  <marker id="d3i" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="fi"/></marker>
+  <marker id="d3m" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="fm"/></marker>
+  <!-- small vector arrow drawn over a letter in SVG labels (combining-arrow characters render as boxes) -->
+  <symbol id="d3v" viewBox="0 0 10 6" overflow="visible"><path d="M0,3H9.4M6.8,0.6L9.6,3L6.8,5.4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></symbol>
+</defs></svg>
+
+<header class="lesson-head"><div class="hero">
+  <div>
+    <div id="coursepath"></div>
+    <span class="tag">TamAir Research Lab · Day 3 of 14</span>
+    <h1>Calculus of motion: your first simulation</h1>
+    <p>If you know where your Lark is, how fast it's going and what forces act on it right now, you can predict where it will be a moment later. Do that a thousand times in a row and you have a flight simulator. Today you build your first one, from scratch.</p>
+    <div class="plan"><span>10 min · last time + the question</span><span>20 min · slopes and areas</span><span>25 min · Newton's laws</span><span>25 min · Euler's method</span><span>15 min · drag and 2D motion</span><span>10 min · energy check</span><span>15 min · your simulator code</span><span>10 min · quiz</span></div>
+  </div>
+  <figure class="heroviz">
+    <svg class="fig" id="hero" viewBox="0 0 480 300" role="img" aria-label="The exact speed curve of a falling tennis ball and Euler's method approximating it with straight tangent-line steps"></svg>
+    <figcaption style="color:inherit;opacity:.8;padding:4px 4px 0">Speed of a dropped tennis ball. The curve is the exact answer. The straight segments are Euler's method: each one follows the slope at its start for one time step Δt = 0.6 s.</figcaption>
+  </figure>
+</div></header>
+
+<main class="wrap">
+
+<!-- ============ 1 ============ -->
+<section class="step" id="q" data-title="The question">
+<h2>1 · Where will your Lark be one second from now?</h2>
+<p class="focus">Focus: a quick look back at Day 2, then today's one question.</p>
+  <p class="vars"><b>Today:</b> Newton's laws plus calculus, stepped forward in time. <b>About 2 hours</b> (fine to split across two days). <b>By the end you can</b> do an Euler step by hand and run your own first simulator in Python.</p>
+<div class="card lastnext">
+<h3>Last time → today</h3>
+<p><a href="Day02_Vectors_Radio_Sensors.html">Day 2</a>: your sticks become channel numbers, the mixer is a matrix, and each sensor turns physics into a number. The flight controller (FC) adds up small slices: the gyro's rate gives an angle, and integrating an accelerometer bias drifts as \(t^2\). The wind triangle \(\vec V_g = \vec V_a + \vec V_w\) (vector equation) uses <a href="Day00_Vectors.html">Day 0</a>'s components and Pythagoras. <a href="Day01_Stick_to_Force.html">Day 1</a> gave you force as a vector and a preview of Newton's 2nd law.</p>
+<div class="checkq" data-answer="b"><p class="qq">Warm-up 1 (Day 2): an accelerometer has a small constant bias \(a_b = 0.1\) m/s². The FC integrates it once for \(t = 10\) s. The velocity error \(a_b\,t\) is…</p>
+  <div class="opts"><label><input type="radio" name="d3w1" value="a"> 0.01 m/s</label><label><input type="radio" name="d3w1" value="b"> 1 m/s</label><label><input type="radio" name="d3w1" value="c"> 5 m/s</label><label><input type="radio" name="d3w1" value="d"> 10 m/s</label></div>
+  <div class="why">\(0.1\ \text{m/s}^2 \times 10\ \text{s} = 1\) m/s. Integrating a rate once multiplies by time. 5 is the <i>position</i> error \(\tfrac12 a_b t^2\) in meters, from integrating twice. Today you do exactly this on purpose: step acceleration into velocity, and velocity into position.</div></div>
+<div class="checkq" data-answer="c"><p class="qq">Warm-up 2 (Day 2): your Lark flies at 15 m/s airspeed straight into a 5 m/s headwind. Its ground speed is…</p>
+  <div class="opts"><label><input type="radio" name="d3w2" value="a"> 20 m/s</label><label><input type="radio" name="d3w2" value="b"> 15 m/s</label><label><input type="radio" name="d3w2" value="c"> 10 m/s</label><label><input type="radio" name="d3w2" value="d"> 5 m/s</label></div>
+  <div class="why">A headwind points backward, so \(V_{g,x} = 15 + (-5) = 10\) m/s. With a tailwind it would be 20 m/s. The airspeed stays 15 m/s either way, because the wing only feels the air.</div></div>
+<p style="margin:0"><b>How today uses it:</b> today the vectors start to <i>move</i>, and the adding-up-slices idea becomes Euler's method. You'll add force vectors to get an acceleration, then step velocity and position forward in time. That loop is your first simulator.</p>
+</div>
+<svg class="fig figc" viewBox="0 0 400 130" role="img" aria-label="The Lark at 30 metres moving at 12 metres per second; where is it 0.1 seconds later?">
+  <line x1="20" y1="100" x2="385" y2="100" class="km" stroke-dasharray="4 4"/>
+  <circle cx="110" cy="80" r="9" class="fa"/>
+  <text x="110" y="122" text-anchor="middle" class="tm" style="font-size:14px">x = 30 m, now</text>
+  <line x1="122" y1="80" x2="215" y2="80" class="ka" stroke-width="2" marker-end="url(#d3a)"/>
+  <text x="128" y="64" class="ta" style="font-size:14px">V = 12 m/s, speeding up</text>
+  <circle cx="290" cy="80" r="9" class="fc km" stroke-width="2" stroke-dasharray="3 3"/>
+  <text x="290" y="85" text-anchor="middle" class="ta" style="font-size:14px;font-weight:700">?</text>
+  <text x="290" y="122" text-anchor="middle" class="tm" style="font-size:14px">0.1 s later</text>
+</svg>
+<div class="predict">
+<h4>Prediction 1 · before any math</h4>
+<p>Your Lark is at position 30 m, moving forward at 12 m/s, and speeding up. How would you estimate where it is 0.1 s later? What would you need to know?</p>
+<textarea id="d3p1" aria-label="Prediction 1"></textarea>
+<button type="button" class="ghost" data-reveal="d3r1">Check</button>
+<div class="reveal" id="d3r1">A good first guess: new position ≈ 30 + 12 × 0.1 = 31.2 m. That assumes the speed stays 12 m/s for the whole 0.1 s. Since it's speeding up, it actually goes a little farther. To do better you need the <b>acceleration</b>, and for that you need the <b>forces</b> and the <b>mass</b> (Newton's 2nd law). If you wrote anything like "position + speed × time", you have just invented Euler's method. Every flight simulator, including the ones the National Aeronautics and Space Administration (NASA) uses, repeats this guess over and over.</div>
+</div>
+</section>
+
+<!-- ============ 2 ============ -->
+<section class="step" id="flip" data-title="Intuition">
+<h2>2 · A simulation is a flipbook</h2>
+<p class="focus">Focus: the four-step loop every simulator repeats.</p>
+<p class="lead">A flipbook shows a drawing, then a slightly different one, then another. A simulator does the same with numbers. Each "page" is the aircraft's <b>state</b>: where it is and how fast it moves.</p>
+<div class="grid2">
+<svg class="fig" viewBox="0 0 400 200" role="img" aria-label="Five frames of a moving dot along a curved path, each with a velocity arrow">
+  <path d="M30,175 C110,165 180,125 330,65" class="km fn" stroke-dasharray="3 5" stroke-width="1.5"/>
+  <g id="flipdots"></g>
+</svg>
+<figure class="photo" style="margin:0"><img src="img/photos/d03_bouncing_ball_parabolas.jpg" alt="A basketball shown many times against a black background, tracing two arching parabolic bounces." loading="lazy">
+<figcaption>A real flipbook: a strobe photo of a bouncing ball taken at equal time steps Δt. Each image is one <b>state</b>. Where the dots bunch up, the ball is slow. <span class="credit">"Bouncing ball strobe edit" by MichaelMaggs Edit by Richard Bartz, CC BY-SA 3.0, via Wikimedia Commons (resized).</span></figcaption></figure>
+</div>
+<p style="margin-top:12px">To get from one frame to the next, the simulator repeats four steps:</p>
+<ol class="loop">
+<li><b>Read the state</b>Position and velocity right now.</li>
+<li><b>Add up the forces</b>Weight, thrust, drag (and later lift).</li>
+<li><b>Get the acceleration</b>From Newton's 2nd law: force ÷ mass.</li>
+<li><b>Nudge the state</b>Velocity changes by acceleration × Δt, position by velocity × Δt. Back to 1.</li>
+</ol>
+<p>Δt (say "delta t") is the <b>time step</b>: the time between two frames, in seconds. A smaller Δt means a smoother, more accurate movie, at the cost of more work for the computer.</p>
+</section>
+
+<!-- ============ 3 ============ -->
+<section class="step" id="deriv" data-title="Slope = rate">
+<h2>3 · Velocity is the slope of position</h2>
+<p class="focus">Focus: a derivative is a rate. Get a speed from a table of positions, then shrink Δt.</p>
+<p>The position of a Lark flying straight ahead after a hand launch, once per second <span class="assume">illustrative</span>. A log from the GNSS receiver (global navigation satellite system receiver, your GPS module, Day 2) gives exactly this kind of table.</p>
+<div class="scroll"><table style="max-width:560px">
+<thead><tr><th>time t (s)</th><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td></tr></thead>
+<tbody><tr><th>position x (m)</th><td>0.0</td><td>8.8</td><td>19.2</td><td>31.2</td><td>44.8</td></tr></tbody>
+</table></div>
+<p>From t = 1 s to t = 2 s it moved 10.4 m, so its <b>average velocity</b> was</p>
+<div class="eq">\[ v_{\text{avg}} = \frac{\Delta x}{\Delta t} = \frac{19.2\ \text{m} - 8.8\ \text{m}}{2\ \text{s} - 1\ \text{s}} = 10.4\ \text{m/s} \]</div>
+<p class="units">\([\Delta x/\Delta t] = \text{m}/\text{s}\): distance per time. (Scalar equation: the x-component of the velocity.)</p>
+<p>That's the slope of a <b>secant line</b>. To get the velocity <i>exactly at</i> t = 1 s, shrink Δt. The table comes from \(x(t) = 8t + 0.8t^2\) (m, t in s).</p>
+<div class="predict">
+<h4>Prediction 2 · the limit</h4>
+<p>As Δt shrinks toward 0, the slope Δx/Δt at t = 1 s settles on a value. Which?</p>
+<div class="opts"><label><input type="radio" name="d3p2" value="a"> 10.4 m/s</label><label><input type="radio" name="d3p2" value="b"> 9.6 m/s</label><label><input type="radio" name="d3p2" value="c"> 8.8 m/s</label><label><input type="radio" name="d3p2" value="d"> it never settles</label></div>
+<button type="button" class="ghost" data-reveal="d3r2">Check</button>
+<div class="reveal" id="d3r2"><b>9.6 m/s.</b> The limit of the secant slope is the <b>derivative</b>, the slope of the tangent line:
+\[ v(t) = \frac{dx}{dt} = \lim_{\Delta t\to 0}\frac{x(t+\Delta t)-x(t)}{\Delta t}. \]
+The power rule gives \(dx/dt = 8 + 1.6t\), so 9.6 m/s at t = 1 s. Velocity is the rate of change of position. Do the same to velocity and you get <b>acceleration</b>, \(a = dv/dt = 1.6\) m/s², constant here.</div>
+</div>
+<p>Click the Δt buttons from left to right. Each one adds a row.</p>
+<div class="lab">
+<div>
+<div class="dtbtns" id="dtbtns" role="group" aria-label="Choose Δt"></div>
+<div class="readout"><div><b id="secSlope">—</b><span>secant slope Δx/Δt (m/s)</span></div><div><b id="secDx">—</b><span>Δx (m)</span></div></div>
+<div class="scroll"><table id="secTab" style="font-size:14px"><thead><tr><th>Δt (s)</th><th>x(1+Δt) (m)</th><th>Δx/Δt (m/s)</th></tr></thead><tbody></tbody></table></div>
+</div>
+<div><svg class="chart" id="chSec" role="img" aria-label="Position versus time with a secant line"></svg>
+<p class="vars">Solid: x(t). Dashed: the secant line through t = 1 s and t = 1 + Δt.</p></div>
+</div>
+</section>
+
+<!-- ============ 4 ============ -->
+<section class="step" id="area" data-title="Area = accumulation">
+<h2>4 · Distance is the area under the velocity graph</h2>
+<p class="focus">Focus: an integral accumulates. Add thin rectangles (speed × time) to get distance.</p>
+<p>Now go the other way: you know the speed over time and want the distance. At constant speed, distance = speed × time, the area of a rectangle on the v(t) graph. When speed changes, cut time into n thin slices of width Δt, treat the speed as constant in each, and add the rectangles:</p>
+<div class="eq">\[ \text{distance} \approx \sum_{i=0}^{n-1} v(t_i)\,\Delta t \;\xrightarrow{\;n\to\infty\;}\; \int_{0}^{t_f} v(t)\,dt \]</div>
+<p class="units">Each rectangle is (m/s) × s = m. The integral keeps those units: \([\int v\,dt] = \text{m/s}\cdot\text{s} = \text{m}\).</p>
+<div class="lab">
+<div>
+<div class="ctrl" id="ctlR"></div>
+<p style="margin:10px 0 4px;font-weight:600;font-size:14.5px">Rectangle height taken at the slice's</p>
+<div class="seg" id="rMethod">
+<label><input type="radio" name="rmeth" value="L" checked> left end</label>
+<label><input type="radio" name="rmeth" value="R"> right end</label>
+<label><input type="radio" name="rmeth" value="M"> middle</label>
+</div>
+<p style="margin:10px 0 4px;font-weight:600;font-size:14.5px">Velocity profile</p>
+<div class="seg" id="rProf">
+<label><input type="radio" name="rprof" value="lin" checked> steady speed-up</label>
+<label><input type="radio" name="rprof" value="exp"> speed-up that levels off</label>
+</div>
+<div class="readout"><div><b id="rSum">—</b><span>Riemann sum (m)</span></div><div><b id="rEx">—</b><span>exact integral (m)</span></div><div><b id="rErr">—</b><span>error (m)</span></div></div>
+</div>
+<div><svg class="fig" id="rsvg" viewBox="0 0 520 300" role="img" aria-label="Velocity versus time with shaded Riemann rectangles"></svg>
+<p class="vars" id="rNote"></p></div>
+</div>
+<p>Try n = 4 with left ends on the steady speed-up: 41.6 m, short of the true 44.8 m (the table's last value). Double n and the error halves. Hold onto that: <b>the left Riemann sum is exactly what Euler's method does</b>.</p>
+<div class="checkq" data-answer="d"><p class="qq">Quick check: a speed log reads 10 m/s at t = 0 and 12 m/s at t = 1 s. Using left ends with Δt = 1 s, what distance does the Riemann sum give for the first 2 s?</p>
+  <div class="opts"><label><input type="radio" name="d3c1" value="a"> 12 m</label><label><input type="radio" name="d3c1" value="b"> 24 m</label><label><input type="radio" name="d3c1" value="c"> 11 m</label><label><input type="radio" name="d3c1" value="d"> 22 m</label></div>
+  <div class="why">Two rectangles, each 1 s wide: \(10 \times 1 + 12 \times 1 = 22\) m. Each rectangle is speed × time. That running total is exactly what your simulator will do with <code>x += v*dt</code>.</div></div>
+</section>
+
+<!-- ============ 5 ============ -->
+<section class="step" id="ftc" data-title="FTC + notation">
+<h2>5 · Slope and area undo each other</h2>
+<p class="focus">Focus: derivative (rate) and integral (accumulation) are opposites, and there are several ways to write them.</p>
+<svg class="fig figc" viewBox="0 0 380 170" role="img" aria-label="Position, velocity and acceleration boxes. Taking the slope goes right; adding area goes left.">
+  <rect x="6" y="58" width="100" height="48" rx="9" class="fc ka" stroke-width="2"/><text x="56" y="80" text-anchor="middle" style="font-size:14px;font-weight:600">position</text><text x="56" y="98" text-anchor="middle" class="tm" style="font-size:13px">x(t) [m]</text>
+  <rect x="140" y="58" width="100" height="48" rx="9" class="fc ka" stroke-width="2"/><text x="190" y="80" text-anchor="middle" style="font-size:14px;font-weight:600">velocity</text><text x="190" y="98" text-anchor="middle" class="tm" style="font-size:13px">v(t) [m/s]</text>
+  <rect x="274" y="58" width="100" height="48" rx="9" class="fc ka" stroke-width="2"/><text x="324" y="80" text-anchor="middle" style="font-size:14px;font-weight:600">acceleration</text><text x="324" y="98" text-anchor="middle" class="tm" style="font-size:13px">a(t) [m/s²]</text>
+  <path d="M70,52 Q123,14 176,52" class="ka fn" stroke-width="2" marker-end="url(#d3a)"/><path d="M204,52 Q257,14 310,52" class="ka fn" stroke-width="2" marker-end="url(#d3a)"/>
+  <text x="190" y="18" text-anchor="middle" class="ta" style="font-size:14px">slope (derivative d/dt) →</text>
+  <path d="M176,112 Q123,150 70,112" class="ki fn" stroke-width="2" marker-end="url(#d3i)"/><path d="M310,112 Q257,150 204,112" class="ki fn" stroke-width="2" marker-end="url(#d3i)"/>
+  <text x="190" y="162" text-anchor="middle" style="font-size:14px">← area (integral ∫ dt)</text>
+</svg>
+<div class="grid2">
+<div class="card">
+<h3>The Fundamental Theorem of Calculus (FTC)</h3>
+<div class="eq">\[ \int_{a}^{b} v(t)\,dt = x(b) - x(a) \]</div>
+<p class="units">m/s × s = m on both sides. (Scalar equation about the x-direction.)</p>
+<p><b>Check:</b> the area under \(v = 8 + 1.6t\) from 0 to 4 s is \(8(4) + 0.8(4)^2 = 44.8\) m, and the table says x(4) − x(0) = 44.8 m.</p>
+<p style="margin:0"><b>Why a simulator cares:</b> the computer knows the <b>rates</b> (from forces) and must rebuild the <b>positions</b>. The FTC promises that adding up rate × time gives the change.</p>
+</div>
+<div class="card">
+<h3>Same idea, different ways to write it</h3>
+<div class="scroll"><table>
+<thead><tr><th>Form</th><th>Name · where you'll meet it</th></tr></thead>
+<tbody>
+<tr><td>\(\dfrac{dx}{dt}\)</td><td>Leibniz · Calc BC, chain rule</td></tr>
+<tr><td>\(x'(t)\)</td><td>Lagrange · Advanced Placement (AP) exam questions</td></tr>
+<tr><td>\(\dot x\) ("x-dot"), \(\ddot x\) ("x-double-dot")</td><td>Newton's dot · physics, NASA papers; <b>time</b> derivatives only</td></tr>
+<tr><td>\(\Delta x/\Delta t\) · <code>(x[i+1]-x[i])/dt</code></td><td>finite difference · logs and code</td></tr>
+<tr><td>\(\int_0^{t_f} v\,dt\) · \(\sum v_i\Delta t\) · <code>x += v*dt</code></td><td>integral · Riemann sum · code</td></tr>
+</tbody></table></div>
+<p style="margin:8px 0 0"><b>This course uses dots</b> for time rates: \(\dot x = v\), \(\ddot x = \dot v = a\). For vectors, the dot acts on each component: \(\dot{\vec r} = (\dot x, \dot y) = (V_x, V_y)\).</p>
+</div>
+</div>
+</section>
+
+<!-- ============ 6 ============ -->
+<section class="step" id="n13" data-title="Laws 1 and 3">
+<h2>6 · Newton's 1st and 3rd laws: inertia, and pushing air backward</h2>
+<p class="focus">Focus: forces change motion (they don't keep it going), and every force comes in a pair.</p>
+<div class="grid2">
+<div class="card">
+<h3>1st law: inertia</h3>
+<p><b>Everyday example.</b> A hockey puck slides across ice and barely slows down. Nothing has to push it to keep it going.</p>
+<p><b>The law.</b> If the forces on an object add up to zero, its velocity stays constant: same speed, same direction. Zero net force does <i>not</i> mean zero motion.</p>
+<p style="margin:0"><b>Your Lark.</b> In steady level cruise at 15 m/s, lift balances weight and thrust balances drag. The total is zero, so the velocity stays constant. The motor isn't there to "keep it moving". It's there to cancel drag. <b>Inertia</b> is this resistance to changes in velocity; mass measures it.</p>
+</div>
+<div class="card">
+<h3>3rd law: action and reaction</h3>
+<p><b>The law.</b> If A pushes on B, B pushes on A just as hard, the opposite way. The two forces act on <b>different</b> objects, so they never cancel.</p>
+<svg class="fig" viewBox="0 0 420 180" role="img" aria-label="The Lark's pusher propeller pushes air backward; the air pushes the propeller and plane forward">
+  <rect x="190" y="70" width="190" height="24" rx="12" class="fc ki" stroke-width="1.5"/>
+  <line x1="310" y1="58" x2="310" y2="106" class="ki" stroke-width="5"/>
+  <text x="222" y="88" style="font-size:15px">Lark</text>
+  <text x="380" y="62" class="tm" style="font-size:13px" text-anchor="end">nose →</text>
+  <line x1="178" y1="52" x2="178" y2="112" class="ka" stroke-width="4"/>
+  <circle cx="178" cy="82" r="5" class="fa"/>
+  <text x="178" y="40" style="font-size:15px" text-anchor="middle">pusher propeller</text>
+  <line x1="164" y1="82" x2="30" y2="82" class="ki" stroke-width="2.4" marker-end="url(#d3i)"/>
+  <text x="98" y="108" style="font-size:15px" text-anchor="middle">air pushed back</text>
+  <line x1="190" y1="140" x2="350" y2="140" class="ka" stroke-width="3" marker-end="url(#d3a)"/>
+  <text x="112" y="168" class="ta" style="font-size:15px">T  thrust: air pushes the plane forward</text>
+  <use href="#d3v" x="112" y="148" width="9" height="5" class="ca"/>
+</svg>
+<p style="margin:10px 0 0"><b>Your Lark</b> is a pusher: the propeller sits at the back. It throws air backward, and the air pushes the propeller forward. That push is <b>thrust</b>. Day 8 turns it into numbers.</p>
+</div>
+</div>
+<figure class="photo" style="max-width:420px"><img src="img/photos/d08_brushless_motor_with_prop.jpg" alt="A small motor with a long black two-blade propeller attached and three red bullet connectors on its wires." loading="lazy">
+<figcaption>The <b>brushless DC motor</b> (direct current) turns the <b>propeller</b>, which pushes air backward. The 3rd law hands back the forward push. <span class="credit">"A10 13L Hacker Brushless Motor with Propellor" by Dcaldero8983, CC BY-SA 3.0, via Wikimedia Commons (resized).</span></figcaption></figure>
+</section>
+
+<!-- ============ 7 ============ -->
+<section class="step" id="n2" data-title="Law 2 + mass vs weight">
+<h2>7 · Newton's 2nd law is a vector equation</h2>
+<p class="focus">Focus: add the force arrows, divide by mass, and you get the acceleration arrow.</p>
+<p><b>Everyday example.</b> Push an empty and a full shopping cart equally hard. The empty one speeds up faster. Acceleration grows with force and shrinks with mass.</p>
+<svg class="fig figc" viewBox="0 0 400 160" role="img" aria-label="Thrust forward and drag backward on the Lark add tip to tail to a shorter net force; the acceleration points the same way">
+  <rect x="110" y="22" width="110" height="20" rx="10" class="fc ki" stroke-width="1.5"/>
+  <line x1="220" y1="32" x2="330" y2="32" class="ka" stroke-width="3" marker-end="url(#d3a)"/><text x="336" y="37" class="ta" style="font-size:14px">T</text><use href="#d3v" x="336" y="20" width="8" height="5" class="ca"/>
+  <line x1="110" y1="32" x2="40" y2="32" class="km" stroke-width="3" marker-end="url(#d3m)"/><text x="16" y="37" class="tm" style="font-size:14px">D</text><use href="#d3v" x="16" y="20" width="9" height="5" class="cm"/>
+  <text x="20" y="74" style="font-size:13px">tip-to-tail (Day 2):</text>
+  <line x1="20" y1="94" x2="240" y2="94" class="ka" stroke-width="3" marker-end="url(#d3a)"/>
+  <line x1="240" y1="102" x2="170" y2="102" class="km" stroke-width="3" marker-end="url(#d3m)"/>
+  <line x1="20" y1="132" x2="166" y2="132" class="ka" stroke-width="5" marker-end="url(#d3a)"/>
+  <text x="180" y="137" class="ta" style="font-size:14px;font-weight:700">Σ</text><text x="191" y="137" class="ta" style="font-size:14px;font-weight:700">F</text><use href="#d3v" x="191" y="120" width="8" height="5" class="ca"/>
+  <text x="205" y="137" class="ta" style="font-size:14px">net force</text>
+</svg>
+<div class="eq">\[ \sum \vec F = m\,\vec a \qquad\text{(vector equation)} \]</div>
+<p>Mass \(m\) is a positive scalar, so \(\vec a\) points the same way as the net force. With x forward and y up, it splits into two scalar equations:</p>
+<div class="eq">\[ \textstyle\sum F_x = m\,a_x = m\,\dot V_x, \qquad \sum F_y = m\,a_y = m\,\dot V_y \qquad\text{(scalar equations)} \]</div>
+<p class="units">\([m\,a] = \text{kg}\cdot\text{m/s}^2 = \text{N}\), the <b>newton</b>: the force that speeds 1 kg up by 1 m/s every second.</p>
+<div class="grid2">
+<div class="card"><h4>Mass vs weight</h4><p style="margin:0"><b>Mass \(m\)</b> [kg] is how much stuff, and how hard it is to speed up. A scalar, the same on the Moon. <b>Weight</b> \(\vec W = m\vec g\) (vector equation) is a force [N], pointing down; its magnitude is \(W = mg\). \(g\) = <span id="gval"></span> m/s² <span class="ver">constant</span>, standard gravity 9.80665 m/s² rounded. Mass goes into \(m\vec a\); weight is one of the forces in the sum.</p></div>
+<div class="soft"><b>Number checks.</b> Lark mass \(m\) = <span id="mL1"></span> kg <span class="assume">assumption</span>, so \(W = 1.5 \times 9.81 = 14.7\) N, and as components \(\vec W = (0, -14.7)\) N. If the net forward force is 2.4 N <span class="assume">assumption</span>: \(a_x = 2.4/1.5 = 1.6\) m/s², the steady speed-up from screen 3.</div>
+</div>
+</section>
+
+<!-- ============ 8 ============ -->
+<section class="step" id="fbd" data-title="Free-body diagrams">
+<h2>8 · Free-body diagrams: draw every force as an arrow</h2>
+<p class="focus">Focus: before any equation, draw the object alone with every force on it.</p>
+<p>A <b>free-body diagram</b> shows one object by itself, with an arrow for each force <i>on</i> it. Direction = force direction; length ≈ force size.</p>
+<div class="fig3">
+<figure><svg class="fig" viewBox="0 0 260 230" role="img" aria-label="Lark in level flight: lift up, weight down, thrust forward, drag backward, all balanced">
+  <rect x="80" y="104" width="100" height="18" rx="9" class="fc ki" stroke-width="1.5"/>
+  <line x1="110" y1="96" x2="110" y2="130" class="ki" stroke-width="4"/>
+  <circle cx="130" cy="113" r="4" class="fa"/>
+  <line x1="130" y1="104" x2="130" y2="34" class="ka" stroke-width="3" marker-end="url(#d3a)"/><text x="140" y="46" class="ta" style="font-size:14px">L lift</text><use href="#d3v" x="140" y="29" width="8" height="5" class="ca"/>
+  <line x1="130" y1="122" x2="130" y2="192" class="ka" stroke-width="3" marker-end="url(#d3a)"/><text x="140" y="190" class="ta" style="font-size:14px">W weight</text><use href="#d3v" x="140" y="173" width="13" height="5" class="ca"/>
+  <line x1="180" y1="113" x2="238" y2="113" class="ka" stroke-width="3" marker-end="url(#d3a)"/><text x="200" y="103" class="ta" style="font-size:14px">T</text><use href="#d3v" x="200" y="86" width="8" height="5" class="ca"/>
+  <line x1="80" y1="113" x2="22" y2="113" class="ka" stroke-width="3" marker-end="url(#d3a)"/><text x="44" y="103" class="ta" style="font-size:14px">D</text><use href="#d3v" x="44" y="86" width="9" height="5" class="ca"/>
+  <text x="130" y="222" text-anchor="middle" style="font-size:13px">flying to the right →</text>
+</svg><figcaption>Lark in steady level cruise. L = W and T = D, so \(\sum\vec F = \vec 0\): constant velocity (1st law).</figcaption></figure>
+<figure><svg class="fig" viewBox="0 0 260 230" role="img" aria-label="Falling tennis ball: weight down, drag up, velocity down">
+  <circle cx="120" cy="110" r="18" class="fs ka" stroke-width="2"/>
+  <line x1="120" y1="128" x2="120" y2="200" class="ka" stroke-width="3" marker-end="url(#d3a)"/><text x="130" y="196" class="ta" style="font-size:14px">W</text><use href="#d3v" x="130" y="179" width="13" height="5" class="ca"/>
+  <line x1="120" y1="92" x2="120" y2="48" class="ka" stroke-width="3" marker-end="url(#d3a)"/><text x="130" y="62" class="ta" style="font-size:14px">D drag</text><use href="#d3v" x="130" y="45" width="9" height="5" class="ca"/>
+  <line x1="190" y1="70" x2="190" y2="150" class="km" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#d3m)"/><text x="198" y="112" class="tm" style="font-size:14px">V</text><use href="#d3v" x="198" y="95" width="9" height="5" class="cm"/>
+  <text x="130" y="222" text-anchor="middle" style="font-size:13px">dashed: velocity, not a force</text>
+</svg><figcaption>Dropped tennis ball, part way down. Drag points opposite the velocity. Here W &gt; D, so the ball still speeds up.</figcaption></figure>
+<figure><svg class="fig" viewBox="0 0 260 230" role="img" aria-label="Rocket at liftoff: long thrust arrow up, shorter weight arrow down">
+  <path d="M120,80 L130,58 L140,80 L140,150 L120,150 Z" class="fs ka" stroke-width="2"/>
+  <line x1="130" y1="56" x2="130" y2="12" class="ka" stroke-width="3" marker-end="url(#d3a)"/><text x="142" y="32" class="ta" style="font-size:14px">T thrust</text><use href="#d3v" x="142" y="15" width="8" height="5" class="ca"/>
+  <line x1="130" y1="152" x2="130" y2="188" class="ka" stroke-width="3" marker-end="url(#d3a)"/><text x="142" y="184" class="ta" style="font-size:14px">W</text><use href="#d3v" x="142" y="167" width="13" height="5" class="ca"/>
+  <text x="200" y="120" class="tm" style="font-size:13px" text-anchor="middle">T ≈ 1.26 W</text>
+  <text x="130" y="222" text-anchor="middle" style="font-size:13px">T &gt; W: net force up</text>
+</svg><figcaption>Rocket at liftoff (Saturn V, screen 19). Thrust is longer than weight, so it accelerates upward.</figcaption></figure>
+</div>
+<p style="margin-top:14px"><b>Recipe for every problem today:</b> draw the diagram → write each force as components → add them → divide by \(m\) to get \(a_x\) and \(a_y\).</p>
+<div class="predict">
+<h4>Prediction 3 · cruise</h4>
+<p>Your Lark cruises perfectly level at a constant 15 m/s. What is the net force on it?</p>
+<div class="opts"><label><input type="radio" name="d3p3" value="a"> forward, equal to the thrust</label><label><input type="radio" name="d3p3" value="b"> zero</label><label><input type="radio" name="d3p3" value="c"> upward, equal to the lift</label></div>
+<button type="button" class="ghost" data-reveal="d3r3">Check</button>
+<div class="reveal" id="d3r3"><b>Zero.</b> Constant velocity means \(\vec a = \vec 0\), so \(\sum\vec F = \vec 0\). The four forces are big, but they cancel in pairs. The most common mistake about airplanes is "it's moving forward, so the net force must be forward". Net force tells you about <i>changes</i> in velocity, not velocity itself.</div>
+</div>
+<div class="checkq" data-answer="a"><p class="qq">Quick check: a dropped ball is falling, and its drag is still smaller than its weight. Which way does the net force point?</p>
+  <div class="opts"><label><input type="radio" name="d3c2" value="a"> down</label><label><input type="radio" name="d3c2" value="b"> up</label><label><input type="radio" name="d3c2" value="c"> it is zero</label><label><input type="radio" name="d3c2" value="d"> sideways</label></div>
+  <div class="why">Weight (down) is longer than drag (up), so the arrows add to a shorter arrow pointing down. The ball keeps speeding up until drag grows to match weight.</div></div>
+</section>
+
+<!-- ============ 9 ============ -->
+<section class="step" id="const" data-title="Constant force">
+<h2>9 · Constant force: integrate twice to get the path</h2>
+<p class="focus">Focus: derive \(x(t) = x_0 + v_0 t + \tfrac12 a t^2\) yourself, one step at a time.</p>
+<svg class="fig figc" viewBox="0 0 390 140" role="img" aria-label="Three small graphs: constant acceleration, velocity a straight line, position a parabola, linked by integral arrows">
+  <g transform="translate(6,10)"><line x1="10" y1="100" x2="110" y2="100" class="km"/><line x1="10" y1="100" x2="10" y2="10" class="km"/><line x1="10" y1="60" x2="105" y2="60" class="ka" stroke-width="3"/><text x="60" y="52" text-anchor="middle" class="ta" style="font-size:14px">a constant</text><text x="60" y="122" text-anchor="middle" class="tm" style="font-size:13px">a(t)</text></g>
+  <g transform="translate(136,10)"><line x1="10" y1="100" x2="110" y2="100" class="km"/><line x1="10" y1="100" x2="10" y2="10" class="km"/><line x1="10" y1="75" x2="105" y2="20" class="ka" stroke-width="3"/><text x="60" y="122" text-anchor="middle" class="tm" style="font-size:13px">v = v₀ + at</text></g>
+  <g transform="translate(266,10)"><line x1="10" y1="100" x2="110" y2="100" class="km"/><line x1="10" y1="100" x2="10" y2="10" class="km"/><path d="M10,95 Q60,85 105,15" class="ka fn" stroke-width="3"/><text x="60" y="122" text-anchor="middle" class="tm" style="font-size:13px">x: a parabola</text></g>
+  <text x="131" y="64" text-anchor="middle" style="font-size:15px">∫→</text><text x="261" y="64" text-anchor="middle" style="font-size:15px">∫→</text>
+</svg>
+<p>One direction (x), constant net force \(F\), so \(a = F/m\) is constant. Start: \(x_0\), \(v_0\) at \(t = 0\). (In 1D, \(v\) means the signed component \(V_x\).)</p>
+<ol class="steps">
+<li><b>Newton's 2nd law, x-component</b> (scalar): \(\dot v = a\).</li>
+<li><b>Integrate once:</b> \(v(t) = at + C\), and \(v(0) = v_0\) gives \(C = v_0\): \(\; v(t) = v_0 + a\,t\). <span class="units" style="display:inline">m/s = m/s + (m/s²)(s).</span></li>
+<li><b>Integrate again:</b> \(\dot x = v_0 + at\) gives \(x(t) = x_0 + v_0\,t + \tfrac12\,a\,t^2\). <span class="units" style="display:inline">m = m + (m/s)(s) + (m/s²)(s²).</span></li>
+<li><b>Check by differentiating back</b> (FTC): \(\dot x = v_0 + at\), \(\ddot x = a\). ✓</li>
+<li><b>Check with numbers:</b> \(x_0 = 0\), \(v_0 = 8\) m/s, \(a = 1.6\) m/s², t = 3 s: \(24 + 0.8(9) = 31.2\) m, matching the table.</li>
+</ol>
+<p>The two constants of integration are the starting state \((x_0, v_0)\). That's why a simulator always needs an <b>initial condition</b>.</p>
+<aside class="link">This neat formula only exists because \(a\) is constant. Real drag grows with speed, so \(a\) changes as \(v\) changes, and usually there's no formula. That's why we need a method that works for any force: Euler's method, next.</aside>
+</section>
+
+<!-- ============ 10 ============ -->
+<section class="step" id="euler" data-title="Euler derived">
+<h2>10 · A differential equation is a rule for change. Euler's method follows the rule.</h2>
+<p class="focus">Focus: Euler's update, seen two ways (tangent line and left Riemann sum). Same formula.</p>
+<p>A <b>differential equation</b> tells you how fast something changes, given where it is now: \(\dot y = f(t, y)\). Example: drag slows you faster when you're faster. It hands you a <b>rule</b>, not the answer.</p>
+<div class="grid2">
+<div class="card">
+<h3>Way 1 · Follow the tangent line</h3>
+<svg class="fig" viewBox="0 0 330 180" role="img" aria-label="A rising curve, its tangent line at t_n, and the Euler estimate y_{n+1} below the true curve">
+  <line x1="30" y1="160" x2="320" y2="160" class="km"/><line x1="30" y1="160" x2="30" y2="10" class="km"/>
+  <path d="M30,140 Q160,130 280,20" class="ki fn" stroke-width="2"/>
+  <line x1="94.4" y1="128.8" x2="231.6" y2="91.1" class="ka" stroke-width="2.4"/>
+  <circle cx="94.4" cy="128.8" r="5" class="fa"/><circle cx="231.6" cy="91.1" r="5" class="fa"/>
+  <circle cx="231.6" cy="60" r="4" class="fi"/>
+  <line x1="231.6" y1="66" x2="231.6" y2="86" class="km" stroke-dasharray="2 3"/>
+  <text x="86" y="120" text-anchor="end" style="font-size:13px">yₙ</text>
+  <text x="240" y="100" class="ta" style="font-size:13px">Euler yₙ₊₁</text>
+  <text x="240" y="62" style="font-size:13px">true y</text>
+  <text x="246" y="81" class="tm" style="font-size:12px">error</text>
+  <text x="150" y="134" class="ta" style="font-size:13px">slope f(tₙ, yₙ)</text>
+  <line x1="94.4" y1="150" x2="231.6" y2="150" class="km" stroke-dasharray="3 3"/><text x="163" y="147" text-anchor="middle" class="tm" style="font-size:13px">Δt</text>
+</svg>
+<div class="eq">\[ y_{n+1} = y_n + f(t_n, y_n)\,\Delta t \]</div>
+<p style="margin:0">Linearization from Calc BC: near a point, a curve looks like its tangent. Walk a short way along it, find the new slope, walk again.</p>
+</div>
+<div class="card">
+<h3>Way 2 · One left rectangle</h3>
+<svg class="fig" viewBox="0 0 300 180" role="img" aria-label="The rate f over one step, with a left-end rectangle approximating the area">
+  <line x1="30" y1="160" x2="290" y2="160" class="km"/><line x1="30" y1="160" x2="30" y2="10" class="km"/>
+  <rect x="82" y="106" width="150" height="54" class="fs ka" stroke-width="1.5"/>
+  <path d="M30,115 Q160,95 280,40" class="ki fn" stroke-width="2"/>
+  <text x="157" y="140" text-anchor="middle" class="ta" style="font-size:13px">area ≈ f(tₙ)·Δt</text>
+  <text x="82" y="176" text-anchor="middle" class="tm" style="font-size:13px">tₙ</text><text x="232" y="176" text-anchor="middle" class="tm" style="font-size:13px">tₙ₊₁</text>
+  <text x="250" y="36" style="font-size:13px">rate f</text>
+</svg>
+<p>The FTC says \(y(t_{n+1}) = y(t_n) + \int_{t_n}^{t_{n+1}} f\,dt\). Use one rectangle with the <b>left</b> height (screen 4):</p>
+<div class="eq">\[ y_{n+1} = y_n + f(t_n, y_n)\,\Delta t \]</div>
+<p style="margin:0">Same formula. Euler's method <i>is</i> a left Riemann sum of the rates.</p>
+</div>
+</div>
+<p class="units">\([f\,\Delta t] = (\text{units of } y)/\text{s} \times \text{s} = \text{units of } y\). The nudge has the same units as the thing nudged.</p>
+<p>For motion the state is \((x, v)\) and the rules are \(\dot x = v\), \(\dot v = a = \sum F/m\). One step uses the <b>old</b> values on the right:</p>
+<div class="eq">\[ x_{n+1} = x_n + v_n\,\Delta t, \qquad v_{n+1} = v_n + a_n\,\Delta t, \qquad t_{n+1} = t_n + \Delta t \]</div>
+<p class="units">m = m + (m/s)(s) · m/s = m/s + (m/s²)(s) · s = s + s.</p>
+<p style="margin:0">These three lines are your first simulator. Everything else today is choosing what goes into \(a_n\).</p>
+</section>
+
+<!-- ============ 11 ============ -->
+<section class="step" id="stepper" data-title="Euler stepper">
+<h2>11 · Press Step: watch Euler's method work</h2>
+<p class="focus">Focus: each press does one update, with the arithmetic shown. Compare the dots with the exact curve.</p>
+<div class="predict">
+<h4>Prediction 4 · above or below?</h4>
+<p>The Lark speeds up (\(x_0 = 0\), \(v_0 = 8\) m/s, \(a = 1.6\) m/s²). With Δt = 1 s, will Euler's position at t = 4 s be above, below or equal to the exact 44.8 m?</p>
+<div class="opts"><label><input type="radio" name="d3p4" value="a"> above</label><label><input type="radio" name="d3p4" value="b"> below</label><label><input type="radio" name="d3p4" value="c"> exactly equal</label></div>
+<button type="button" class="ghost" data-reveal="d3r4">Check</button>
+<div class="reveal" id="d3r4"><b>Below</b>: 41.6 m with Δt = 1 s, the same as the left Riemann sum with n = 4. Each step moves the position using the velocity at the <i>start</i> of the step, which is the slowest velocity in that step, so Euler under-counts the distance. The velocity comes out exactly right, because its rate \(a\) is constant. Step through and see both.</div>
+</div>
+<div class="lab">
+<div>
+<p style="margin:0 0 4px;font-weight:600;font-size:14.5px">Problem</p>
+<div class="seg" id="stProb">
+<label><input type="radio" name="stprob" value="A" checked> Lark speeding up (x, v)</label>
+<label><input type="radio" name="stprob" value="B"> coasting with simple drag (v)</label>
+</div>
+<div class="ctrl" style="margin-top:10px"><div class="row"><label for="stDt">Time step Δt</label><output id="stDtOut"></output><input type="range" id="stDt" min="0" max="7" step="1" value="2"></div></div>
+<div class="rowbtns"><button type="button" id="stStep">Step</button><button type="button" class="ghost" id="stRun">Run to the end</button><button type="button" class="ghost" id="stReset">Reset</button></div>
+<div class="stepbox" id="stBox" aria-live="polite"></div>
+<div class="readout"><div><b id="stT">—</b><span>time t (s)</span></div><div><b id="stE">—</b><span>Euler</span></div><div><b id="stX">—</b><span>exact</span></div><div><b id="stErr">—</b><span>error (exact − Euler)</span></div></div>
+</div>
+<div>
+<svg class="chart" id="chStep" role="img" aria-label="Euler steps versus the exact solution"></svg>
+<p class="vars">Dashed: exact solution. Solid with dot: Euler so far. Thin line: the tangent used by the next step.</p>
+<div class="steptable"><table id="stTab"><thead></thead><tbody></tbody></table></div>
+</div>
+</div>
+<p class="vars" style="margin-top:10px">Problem B is the rule \(\dot v = -\beta v\) ("the faster you go, the faster you slow down") with \(\beta = 0.5\ \text{s}^{-1}\) and \(v_0 = 15\) m/s <span class="assume">toy numbers</span>. Its exact answer is \(v = 15e^{-0.5t}\) m/s (see the optional card on screen 13).</p>
+</section>
+
+<!-- ============ 12 ============ -->
+<section class="step" id="conv" data-title="Convergence">
+<h2>12 · Halve Δt, halve the error</h2>
+<p class="focus">Focus: Euler's error shrinks in proportion to Δt. That's what "first-order method" means.</p>
+<p>For the speeding-up Lark, Euler's position error at time \(t\) is exactly</p>
+<div class="eq">\[ \text{error} = x_{\text{exact}} - x_{\text{Euler}} = \tfrac12\,a\,t\,\Delta t \qquad\text{(scalar equation)} \]</div>
+<p class="units">\([\tfrac12 a t \Delta t] = \text{m/s}^2\cdot\text{s}\cdot\text{s} = \text{m}\). An error in position, in meters.</p>
+<p>At t = 4 s with Δt = 1 s: \(\tfrac12(1.6)(4)(1) = 3.2\) m, and 44.8 − 3.2 = 41.6 m, what the stepper showed.</p>
+<div class="lab">
+<div><svg class="chart" id="chConv" role="img" aria-label="Error at t equals 4 seconds versus time step"></svg>
+<p class="vars">Each dot is one full simulation to t = 4 s. A straight line through the origin means error ∝ Δt.</p></div>
+<div><div class="scroll"><table id="convTab" style="font-size:14px"><thead><tr><th>Δt (s)</th><th>A: error in x (m)</th><th>ratio</th><th>B: error in v (m/s)</th><th>ratio</th></tr></thead><tbody></tbody></table></div>
+<p class="vars">"ratio" = this row's error ÷ the next row's (Δt halved). About 2 every time.</p></div>
+</div>
+<div class="predict">
+<h4>Prediction 5 · how small?</h4>
+<p>You want the position at t = 4 s to within 1 cm (0.01 m). Using \(\tfrac12 a t\,\Delta t\), roughly how small must Δt be?</p>
+<div class="opts"><label><input type="radio" name="d3p5" value="a"> 0.1 s</label><label><input type="radio" name="d3p5" value="b"> about 0.003 s</label><label><input type="radio" name="d3p5" value="c"> 0.00001 s</label></div>
+<button type="button" class="ghost" data-reveal="d3r5">Check</button>
+<div class="reveal" id="d3r5"><b>About 0.003 s.</b> \(\tfrac12(1.6)(4)\,\Delta t = 0.01\) gives \(\Delta t = 0.01/3.2 \approx 0.0031\) s, about 1,300 steps for 4 seconds. Easy for a computer. The catch: 10× more accuracy costs 10× more steps.</div>
+</div>
+<div class="goingfurther">
+<p style="margin:0 0 6px"><b>Where the formula comes from.</b> Euler adds \(v_i\Delta t\) with \(v_i = v_0 + a\,i\,\Delta t\). Using \(\sum_{i=0}^{n-1} i = n(n-1)/2\) and \(n\Delta t = t\): \(x_n = x_0 + v_0t + \tfrac12at^2 - \tfrac12at\,\Delta t\).</p>
+<p style="margin:0"><b>Other ways to step forward.</b> Euler is the simplest <b>integrator</b>. The fourth-order Runge–Kutta method (RK4) averages four slopes per step; its error shrinks like \(\Delta t^4\) (halve Δt, error ÷ 16), at four force calculations per step. You'll meet it on Day 14. Until then, plain Euler with Δt ≈ 0.01 s is accurate enough and you can check every line by hand.</p>
+</div>
+</section>
+
+<!-- ============ 13 ============ -->
+<section class="step" id="quad" data-title="Drag + terminal speed">
+<h2>13 · Real air: drag and terminal velocity</h2>
+<p class="focus">Focus: drag grows with speed squared, so a falling object stops speeding up when drag equals weight.</p>
+<p>Hand out of a car window (Day 1): double the speed, four times the push. The <b>drag equation</b>, as NASA's Glenn Research Center writes it:</p>
+<div class="eq">\[ D = \tfrac12\,\rho\,V^2\,C_D\,A = q\,C_D\,A \qquad\text{(scalar: the magnitude of } \vec D\text{)} \]</div>
+<p class="vars"><b>ρ</b> = air density, <span id="rhoval"></span> kg/m³ <span class="ver">constant</span> (sea level, International Standard Atmosphere, ISA) · <b>V</b> = speed through the air · <b>\(C_D\)</b> = drag coefficient (no units): how "draggy" the shape is · <b>A</b> = frontal area (m²) · \(q = \tfrac12\rho V^2\) = dynamic pressure (Day 1).</p>
+<p class="units">\(\frac{\text{kg}}{\text{m}^3}\cdot\frac{\text{m}^2}{\text{s}^2}\cdot\text{m}^2 = \frac{\text{kg}\cdot\text{m}}{\text{s}^2} = \text{N}\). A force, as it must be.</p>
+<p><b>Terminal velocity.</b> Drop something. At first there's no drag and it accelerates at \(g\). Drag grows until it equals the weight; then the net force is zero and the speed stops changing. Set them equal:</p>
+<div class="eq">\[ mg = \tfrac12\rho C_D A\,V_t^2 \;\Rightarrow\; V_t = \sqrt{\frac{2mg}{\rho\,C_D\,A}} \]</div>
+<p class="units">\(\sqrt{\text{N}/(\text{kg/m}^3\cdot\text{m}^2)} = \sqrt{(\text{kg}\cdot\text{m/s}^2)/(\text{kg/m})} = \text{m/s}\).</p>
+<div class="lab">
+<div>
+<div class="card"><h4>The test object: a tennis ball</h4>
+<p style="font-size:15px;margin:0">A ball makes no lift, so only weight and drag act: the cleanest test for a first simulator. Mass 0.058 kg and diameter 6.7 cm, inside the International Tennis Federation (ITF) limits of 56.0–59.4 g and 6.54–6.86 cm <span class="ver">ITF rules</span>. So \(A = \pi(0.0335)^2 = 0.00353\) m². \(C_D\) ≈ 0.55 <span class="assume">assumption</span>, typical for a fuzzy sphere, not measured.</p></div>
+<div class="ctrl" id="ctlQ" style="margin-top:12px"></div>
+<div class="readout"><div><b id="qVt">—</b><span>terminal speed \(V_t\) (m/s)</span></div><div><b id="qT95">—</b><span>time to reach 95% of it (s)</span></div></div>
+</div>
+<div><svg class="chart" id="chQuad" role="img" aria-label="Fall speed versus time with and without drag"></svg>
+<p class="vars">Solid: speed with drag (Euler, Δt = 0.01 s). Dashed: no drag, \(v = gt\). Level line: \(V_t\). Down is positive on this chart.</p></div>
+</div>
+<p>With \(C_D = 0.55\): \(V_t = \sqrt{2(0.058)(9.81)/(1.225 \times 0.55 \times 0.00353)} \approx 21.9\) m/s (about 49 mph).</p>
+<div class="goingfurther">
+<p style="margin:0 0 6px"><b>Separation of variables (a BC technique).</b> Tiny, slow things feel drag ∝ speed, giving \(\dot v = -\beta v\) (Problem B in the stepper). Separate: \(dv/v = -\beta\,dt\). Integrate: \(\ln|v| = -\beta t + C\). So \(v = v_0e^{-\beta t}\). Units: \(\beta t\) has none, as an exponent must. Half the speed is gone after \(t = \ln 2/\beta\) = 1.39 s for \(\beta = 0.5\ \text{s}^{-1}\).</p>
+<p style="margin:0">The quadratic-drag fall also has an exact answer, \(v = V_t\tanh(gt/V_t)\), using the hyperbolic tangent. That's beyond BC, so the simulator does the work instead.</p>
+</div>
+</section>
+
+<!-- ============ 14 ============ -->
+<section class="step" id="twod" data-title="2D equations">
+<h2>14 · Two dimensions: one vector equation, two scalar equations</h2>
+<p class="focus">Focus: drag points backward along the velocity, and that ties the x and y equations together.</p>
+<div class="grid2">
+<svg class="fig" viewBox="0 0 330 230" role="img" aria-label="A thrown ball with velocity up and to the right, its components, drag pointing back along the velocity, and weight pointing down">
+  <line x1="130" y1="140" x2="250" y2="140" class="km" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#d3m)"/><text x="196" y="160" class="tm" style="font-size:13px">V<tspan dy="4" style="font-size:10px">x</tspan></text>
+  <line x1="250" y1="140" x2="250" y2="70" class="km" stroke-width="1.6" stroke-dasharray="5 4" marker-end="url(#d3m)"/><text x="258" y="110" class="tm" style="font-size:13px">V<tspan dy="4" style="font-size:10px">y</tspan></text>
+  <line x1="130" y1="140" x2="248" y2="72" class="ki" stroke-width="2" marker-end="url(#d3i)"/><text x="170" y="96" style="font-size:14px">V velocity</text><use href="#d3v" x="170" y="80" width="9" height="5" class="ci"/>
+  <line x1="130" y1="140" x2="62" y2="179" class="ka" stroke-width="3.5" marker-end="url(#d3a)"/><text x="10" y="206" class="ta" style="font-size:14px">D drag</text><use href="#d3v" x="10" y="190" width="9" height="5" class="ca"/>
+  <line x1="130" y1="140" x2="130" y2="215" class="ka" stroke-width="3.5" marker-end="url(#d3a)"/><text x="146" y="212" class="ta" style="font-size:14px">W weight</text><use href="#d3v" x="146" y="196" width="13" height="5" class="ca"/>
+  <circle cx="130" cy="140" r="11" class="fs ka" stroke-width="2"/>
+  <text x="10" y="24" class="tm" style="font-size:13px">y up, x forward</text>
+</svg>
+<div>
+<ul style="margin-top:0">
+<li><b>Weight</b> \(\vec W = m\vec g = (0, -mg)\).</li>
+<li><b>Drag</b> has magnitude \(\kappa V^2\), with \(\kappa = \tfrac12\rho C_D A\) [kg/m]. Its direction is opposite the velocity, and \(\vec V/V\) is the unit vector along the velocity (Day 2). So \(\vec D = -\kappa V\,\vec V\).</li>
+<li><b>Speed</b> \(V = |\vec V| = \sqrt{V_x^2 + V_y^2}\) (Pythagoras, warm-up 1).</li>
+</ul>
+</div>
+</div>
+<div class="eq">\[ m\,\dot{\vec V} = m\vec g - \kappa\,V\,\vec V \qquad\text{(vector equation)} \]</div>
+<div class="eq">\[ \dot V_x = -\frac{\kappa}{m}\,V\,V_x, \qquad \dot V_y = -g - \frac{\kappa}{m}\,V\,V_y \qquad\text{(scalar equations)} \]</div>
+<p class="units">\(\frac{\text{kg/m}}{\text{kg}}\cdot\frac{\text{m}}{\text{s}}\cdot\frac{\text{m}}{\text{s}} = \frac{\text{m}}{\text{s}^2}\), and \(g\) is m/s². Every term is an acceleration.</p>
+<div class="grid2">
+<div class="card"><h4>Why \(V\,V_x\), not \(V_x^2\)?</h4><p style="margin:0">Drag size depends on the <b>total</b> speed \(V\). A ball moving fast sideways feels strong drag even on its slow vertical motion. So \(V\) appears in both equations: they are <b>coupled</b>, and there's no neat formula. That's why you simulate it.</p></div>
+<div class="card"><h4>The state and the rules</h4><p style="margin:0">State: \((x, y, V_x, V_y)\). Rules: \(\dot x = V_x\), \(\dot y = V_y\), plus the two equations above. Euler updates all four with "new = old + rate × Δt". With \(\kappa = 0\) the path is the Honors Physics parabola.</p></div>
+</div>
+</section>
+
+<!-- ============ 15 ============ -->
+<section class="step" id="labp" data-title="Lab: projectile">
+<h2>15 · Lab: throw a ball, with and without air</h2>
+<p class="focus">Focus: change one slider at a time and watch how drag bends the no-drag parabola.</p>
+<div class="predict">
+<h4>Prediction 6 · the best angle</h4>
+<p>With no air, 45° gives the longest throw. With drag, is the best angle higher, lower or still 45°?</p>
+<div class="opts"><label><input type="radio" name="d3p6" value="a"> higher than 45°</label><label><input type="radio" name="d3p6" value="b"> lower than 45°</label><label><input type="radio" name="d3p6" value="c"> still 45°</label></div>
+<button type="button" class="ghost" data-reveal="d3r6">Check</button>
+<div class="reveal" id="d3r6"><b>Lower.</b> Set 25 m/s with the tennis-ball \(C_D\) and sweep the angle: the longest range comes at about 40°. A high throw spends a long time in the air, and drag eats its horizontal speed the whole time. The path also comes down steeper than it went up, because the ball is slower on the way down. The parabola formula can't tell you this; your simulator gets it for free.</div>
+</div>
+<div class="lab">
+<div>
+<div class="ctrl" id="ctlP"></div>
+<div class="readout"><div><b id="pR">—</b><span>range with drag (m)</span></div><div><b id="pR0">—</b><span>range, no drag (m)</span></div><div><b id="pH">—</b><span>max height with drag (m)</span></div><div><b id="pTf">—</b><span>flight time with drag (s)</span></div><div><b id="pVl">—</b><span>landing speed (m/s)</span></div></div>
+</div>
+<div><svg class="chart" id="chP" style="height:280px" role="img" aria-label="Trajectory height versus distance, with drag and without"></svg>
+<p class="vars">Solid: Euler with quadratic drag. Dashed: exact no-drag parabola, \(y = x\tan\theta - \frac{g x^2}{2V_0^2\cos^2\theta}\). The axes are not to the same scale.</p></div>
+</div>
+</section>
+
+<!-- ============ 16 ============ -->
+<section class="step" id="energy" data-title="Energy check">
+<h2>16 · Energy and power: a check on your simulator</h2>
+<p class="focus">Focus: with no drag, the true energy is constant, so any change on the plot is numerical error.</p>
+<div class="grid2">
+<div class="card"><h4>Three energy ideas</h4>
+<p><b>Work</b> = force along the motion × distance: \(\mathcal W = F\,d\) (we write \(\mathcal W\) because \(W\) is weight). <b>Kinetic energy</b> \(E_k = \tfrac12 mV^2\). <b>Potential energy</b> \(E_p = m g y\). With only gravity acting, \(E = E_k + E_p\) stays constant. Drag can only take energy away.</p>
+<p class="units" style="margin:0">N·m = kg·m²/s² = <b>joule</b> (J), for all three.</p></div>
+<div class="card"><h4>Power: how fast energy flows</h4>
+<div class="eq">\[ P = F\,V \quad\text{(force along the motion} \times \text{speed; scalar)} \]</div>
+<p class="units">N·(m/s) = J/s = <b>watt</b> (W).</p>
+<p style="margin:0"><b>Number check:</b> a 2.4 N net push at 15 m/s delivers 2.4 × 15 = 36 W of kinetic-energy gain. Day 4 uses \(P = DV\) for the power to fly level.</p></div>
+</div>
+<p>Same ball, 20 m/s at 45°, <b>no drag</b>: the exact motion keeps \(E\) at \(\tfrac12(0.058)(20^2) = 11.6\) J. Your simulator doesn't know that rule, only the Euler update. So energy is an independent check.</p>
+<div class="predict">
+<h4>Prediction 7 · Euler's energy</h4>
+<p>With no drag, what does Euler's total energy do during the flight?</p>
+<div class="opts"><label><input type="radio" name="d3p7" value="a"> stays exactly constant</label><label><input type="radio" name="d3p7" value="b"> slowly increases</label><label><input type="radio" name="d3p7" value="c"> slowly decreases</label></div>
+<button type="button" class="ghost" data-reveal="d3r7">Check</button>
+<div class="reveal" id="d3r7"><b>It slowly increases.</b> Each step adds exactly \(\tfrac12 m g^2 \Delta t^2\), always positive. Over the flight that's \(\tfrac12 m g^2\,\Delta t\,t_f\): with Δt = 0.01 s, \(0.5(0.058)(9.81^2)(0.01)(2.89) \approx 0.081\) J. Halve Δt and the gain halves. Energy coming from nowhere is the signature of a numerical error, never real physics.</div>
+</div>
+<div class="lab">
+<div>
+<div class="ctrl" id="ctlE"></div>
+<div class="readout"><div><b id="eGain">—</b><span>energy gained by Euler (J)</span></div><div><b id="eTh">—</b><span>formula \(\tfrac12 m g^2\Delta t\,t_f\) (J)</span></div><div><b id="ePct">—</b><span>gain as % of 11.6 J</span></div></div>
+</div>
+<div><svg class="chart" id="chE" role="img" aria-label="Total energy versus time for Euler and exact"></svg>
+<p class="vars">Solid: Euler's total energy. Dashed: exact (constant).</p></div>
+</div>
+<div class="goingfurther">
+<p style="margin:0"><b>Where \(\tfrac12 mv^2\) comes from (chain rule).</b> Multiply \(m\dot v = F\) by \(v\): \(m v\dot v = Fv\). By the chain rule \(\frac{d}{dt}(\tfrac12 mv^2) = mv\dot v\), so \(\frac{d}{dt}(\tfrac12 mv^2) = Fv\), which is the power. Integrate over time with \(v\,dt = dx\): the change in \(\tfrac12 mv^2\) equals \(\int F\,dx\), the work. With vectors, power is the dot product \(P = \vec F\cdot\vec V\) (the optional dot-product card on <a href="Day00_Vectors.html">Day 0</a>).</p>
+</div>
+</section>
+
+<!-- ============ 17 ============ -->
+<section class="step" id="worked" data-title="Worked example + Calc BC">
+<h2>17 · Worked example: the Lark from hand launch to cruise</h2>
+<p class="focus">Focus: one full calculation with units, checked two independent ways, then Calc BC on a speed log.</p>
+<div class="grid2">
+<figure class="photo" style="margin:0"><img src="img/photos/d13_tamair_hand_launch.jpg" alt="Two young men in a dry grassy field; one throws a white and red model airplane upward while the other holds a radio transmitter." loading="lazy">
+<figcaption>A <b>hand launch</b> of a TamAir fixed-wing drone, with the pilot holding the <b>radio transmitter (TX)</b>. The throw sets the initial condition \(v_0\). <span class="credit">Photo: Justin Merlin / TamAir (own photo).</span></figcaption></figure>
+<div>
+<p style="margin-top:0"><b>Question.</b> After a hand launch at 8 m/s, the Lark speeds up in level flight to its 15 m/s cruise speed <span class="assume">assumption</span> (middle of Flightory's 50–60 km/h). Constant net forward force 2.4 N, mass 1.5 kg <span class="assume">assumptions</span>. How long, and how far?</p>
+<ol class="steps">
+<li><b>Acceleration:</b> \(a = F/m = 2.4\ \text{N} / 1.5\ \text{kg} = 1.6\ \text{m/s}^2\).</li>
+<li><b>Time:</b> \(t = (v - v_0)/a = (15 - 8)\ \text{m/s} \,/\, 1.6\ \text{m/s}^2 = 4.375\ \text{s}\).</li>
+<li><b>Distance:</b> \(x = v_0 t + \tfrac12 a t^2 = 35.0 + 15.31 = 50.31\ \text{m}\).</li>
+<li><b>Energy check:</b> work \(= F d = 2.4 \times 50.31 = 120.75\) J. Change in \(E_k\): \(\tfrac12(1.5)(15^2 - 8^2) = 120.75\) J. They agree.</li>
+</ol>
+</div>
+</div>
+<div class="soft"><b>Is this reasonable?</b> About 4 s and 50 m to reach cruise sounds like a hand launch "settling in". The weak spot is the constant 2.4 N: real drag grows with speed, so the real time is longer. Day 4 gives drag its real shape; your Euler loop handles it with no new math.</div>
+<aside class="link"><b>Calc BC in action: a speed log.</b> Logged once a second: 8, 9.6, 11.2, 12.8, 14.4 m/s. Distance in 4 s is \(\int_0^4 v\,dt\). Left Riemann sum \(= (8 + 9.6 + 11.2 + 12.8)(1) = 41.6\) m; right sum \(= 48.0\) m; trapezoid \(= 44.8\) m, exact here because the speed is linear. <b>Euler by hand</b> for the dropped ball, \(\dot v = g - (\kappa/m)v^2\) with \(\kappa/m = 0.0205\ \text{m}^{-1}\), Δt = 0.5 s: \(v_1 = 4.905\), \(v_2 = 4.905 + 0.5(9.81 - 0.0205 \times 4.905^2) = 9.56\) m/s vs exact 9.20 m/s. Euler overshoots because the slope keeps shrinking during each step (the picture at the top of the page).</aside>
+</section>
+
+<!-- ============ 18 ============ -->
+<section class="step" id="simpy" data-title="Sim build: Python">
+<h2>18 · Simulator build, step 2: your Euler loop in Python</h2>
+<p class="focus">Focus: write the Euler update lines yourself, press Run, and get every check to PASS.</p>
+<p><b>So far:</b> Day 1 (step 0) chained pure functions; Day 2 (step 1) put the Day 0 vector toolkit to work on the wind. <b>Reused today:</b> Day 2's <code>add</code>, <code>scale</code>, <code>mag</code> and <code>from_polar</code> are pasted at the top of the file, marked "From Day 2 (provided)"; Part 2 uses <code>from_polar</code> for the launch velocity and <code>mag</code> for the speed. <b>New today:</b> time, a state that changes, and a loop that changes it.</p>
+<p><b>What to do:</b> press <b>▶ Run my code</b> once. It stops at the first <code>TODO</code> and names the gap. Fill that gap, press Run again, and repeat until the output ends with <b>ALL CHECKS PASS</b>.</p>
+<div class="grid2">
+<div class="card"><h4>Pseudocode</h4>
+<pre class="code" style="margin:0">state = (x0, y0, Vx0, Vy0);  t = 0
+while y &gt;= 0:
+    V      = sqrt(Vx² + Vy²)     # Day 2 magnitude
+    ax     = −(κ/m)·V·Vx
+    ay     = −g − (κ/m)·V·Vy
+    x, y   = x + Vx·Δt,  y + Vy·Δt
+    Vx, Vy = Vx + ax·Δt, Vy + ay·Δt
+    t      = t + Δt</pre></div>
+<div class="card"><h4>Your four gaps</h4>
+<ol style="margin:0;padding-left:20px">
+<li><b>simulate_1d():</b> <code>x_new</code> and <code>v_new</code> for the speeding-up Lark. Check: 44.48 m at t = 4 s (Δt = 0.1 s), and halving Δt halves the error.</li>
+<li><b>accel():</b> the speed \(V\) from \(V_x, V_y\), using Day 2's <code>mag((vx, vy))</code>.</li>
+<li><b>accel():</b> <code>ax</code> and <code>ay</code> from screen 14.</li>
+<li><b>simulate_2d():</b> four Euler lines. Checks: no-drag range = \(V_0^2\sin 2\theta/g\) within 1%; drag shortens it; a 500 m drop ends at 21.9 m/s.</li>
+</ol></div>
+</div>
+<div class="pylab" data-file="day03_first_simulator.py"></div>
+<p class="vars">File: <code>exercises/day03_first_simulator.py</code> (or <code>python3 day03_first_simulator.py</code> in Terminal). Claude wrote the skeleton, constants, plots and checks; the gaps are yours. An empty gap prints <code>TODO: …</code> instead of crashing. <b>One trap:</b> compute every new value from the <b>old</b> ones. If you update <code>vx</code> first and then use it for <code>x</code>, that's a different method and the checks won't match.</p>
+<div class="goingfurther">
+<p style="margin:0 0 6px">The same loop in JavaScript runs this page's projectile and energy labs (pulled live from the page). The ground check finds where, inside the last step, \(y\) crossed 0, so the range doesn't depend on where a step happened to end.</p>
+<pre class="code" id="fnSrc" style="margin:0"></pre>
+</div>
+</section>
+
+<!-- ============ 19 ============ -->
+<section class="step" id="big" data-title="Bigger machines + mission">
+<h2>19 · Same physics, bigger machines, and your mission</h2>
+<p class="focus">Focus: \(\sum\vec F = m\vec a\) stepped forward in time runs rockets, airliners and, soon, your survey planning.</p>
+<div class="grid2">
+<figure class="photo" style="margin:0"><img src="img/photos/d03_saturn_v_apollo11_liftoff.jpg" alt="A tall white Saturn V rocket rising beside its red launch tower, with clouds of exhaust at the base." loading="lazy">
+<figcaption>Apollo 11's <b>Saturn V</b> at liftoff: <b>thrust</b> only slightly beats <b>weight</b>, so it climbs off the pad slowly. <span class="credit">"Apollo 11 Launch - GPN-2000-000630" by NASA, Public domain, via Wikimedia Commons (resized).</span></figcaption></figure>
+<div class="card">
+<h3>Same physics, bigger machines</h3>
+<p><b>Saturn V.</b> NASA: 34.5 million N of thrust, 2.8 million kg fully fueled <span class="ver">NASA</span>. y-component of \(\sum\vec F = m\vec a\):</p>
+<div class="eq">\[ a_y = \frac{T - mg}{m} = \frac{34.5\times10^6 - 2.8\times10^6(9.81)}{2.8\times10^6} \approx 2.5\ \text{m/s}^2 \]</div>
+<p class="units">(N − kg·m/s²)/kg = m/s². About a quarter of \(g\). As fuel burns, \(m\) drops and \(a_y\) grows: one more reason to step forward in time.</p>
+<p style="margin:0"><b>NASA's trajectory tools</b>, such as Langley's POST2 (Program to Optimize Simulated Trajectories II), described by NASA as a "generalized point mass" program <span class="ver">NASA</span>, push a state of position and velocity forward by forces, like your loop, with far more accurate methods.</p>
+</div>
+</div>
+<div class="grid2" style="margin-top:14px">
+<div class="card"><h4>For your uncrewed aerial vehicle (UAV)</h4><p style="margin:0">Your Lark obeys the same law. Its thrust-to-weight ratio is <span class="unk">unknown</span> until you identify your motor and propeller (Day 8).</p></div>
+<div class="card"><h4>Real aviation &amp; rockets: when the mass changes</h4><p style="margin:0">A rocket burns propellant, so \(m\) in \(\sum\vec F = m\vec a\) shrinks every second and, at the same thrust, \(a\) grows. In your Euler loop that is one extra line, \(m_{n+1} = m_n - \dot m\,\Delta t\) (Day 8). Model rockets obey the same law: the National Association of Rocketry (NAR) safety code caps liftoff mass at 1,500 g and requires certified motors <span class="ver">NAR</span>; fly with adult supervision under NAR or Tripoli Rocketry Association rules. An airliner's takeoff run is the same sum: thrust minus drag and rolling friction, over mass. A battery doesn't get lighter, so your Lark's \(m\) stays constant all flight.</p></div>
+<div class="card"><h4>Your mission: distance = area under ground speed</h4><p style="margin:0">A 400 m creek survey line at a steady 15 m/s ground speed takes 400/15 ≈ 27 s <span class="assume">illustrative</span>. With wind (Day 2), ground speed varies, and distance is \(\int V_g\,dt\): from a GPS log, a Riemann sum. Later days add lift, control, battery energy \(E = \int P\,dt\) and the camera to this same loop. Knowing where the drone will be is what lets you plan survey lines that cover a whole creek, with no gaps in the trash map. Rockets serve that goal too: an Atlas V launched NASA's Landsat 9 (2021), which watches land and water from orbit <span class="ver">NASA</span>.</p></div>
+</div>
+<p class="vars" style="margin-top:10px">Honest label: today's model is a point mass with no lift, so it can't fly a survey yet, and it can't explain the three 2025 flights. It is the foundation those questions will be built on.</p>
+</section>
+
+<!-- ============ 20 key terms ============ -->
+<section class="step" id="keyterms" data-title="Key terms">
+<h2>20 · Key terms and symbols</h2>
+<p class="focus">Focus: the official names of today's ideas, and every symbol on one table.</p>
+<div class="keyterms" data-terms="velocity,acceleration,derivative,integral,riemann-sum,force,newtons-laws,mass-weight,free-body,thrust,propeller,drag,drag-coefficient,ode,state,time-step,euler-method,convergence,energy,power"></div>
+<h3>Every quantity today</h3>
+<p>All units are SI, the International System of Units.</p>
+<div class="scroll"><table class="qty">
+<thead><tr><th>Symbol</th><th>Quantity</th><th>Scalar or vector</th><th>SI unit</th><th>Value used</th><th>Where it comes from</th></tr></thead>
+<tbody>
+<tr><td>\(t,\ \Delta t\)</td><td>time, time step</td><td>scalar</td><td>s</td><td>Δt = 0.001–1 s</td><td>your choice in the simulator</td></tr>
+<tr><td>\(x,\ y\)</td><td>position components (x forward, y up)</td><td>scalars (signed)</td><td>m</td><td>start at 0</td><td>chosen origin</td></tr>
+<tr><td>\(\vec V,\ V\)</td><td>velocity vector; speed \(=|\vec V|\)</td><td>vector; magnitude</td><td>m/s</td><td>—</td><td>\(\vec V = \dot{\vec r}\)</td></tr>
+<tr><td>\(V_x,\ V_y,\ v\)</td><td>velocity components (\(v\) = 1D \(V_x\))</td><td>scalars (signed)</td><td>m/s</td><td>\(v_0\) = 8 m/s (Lark)</td><td><span class="assume">assumption</span> firm hand launch</td></tr>
+<tr><td>\(\vec a;\ a_x, a_y\)</td><td>acceleration; components</td><td>vector; scalars</td><td>m/s²</td><td>a = 1.6 m/s²</td><td>derived: 2.4 N / 1.5 kg</td></tr>
+<tr><td>\(\vec F,\ \sum\vec F\)</td><td>a force; net force</td><td>vector</td><td>N = kg·m/s²</td><td>2.4 N net (Lark)</td><td><span class="assume">assumption</span> idealized constant</td></tr>
+<tr><td>\(m\)</td><td>mass</td><td>scalar</td><td>kg</td><td>Lark <span id="mL2"></span>; ball 0.058</td><td><span class="assume">assumption</span> Lark · <span class="ver">ITF rules</span> ball</td></tr>
+<tr><td>\(\vec g,\ g\)</td><td>gravitational acceleration</td><td>vector (down); magnitude</td><td>m/s²</td><td><span id="gval2"></span></td><td><span class="ver">constant</span> standard gravity</td></tr>
+<tr><td>\(\vec W,\ W\)</td><td>weight \(= m\vec g\)</td><td>vector; magnitude</td><td>N</td><td>Lark 14.7 N</td><td>derived: \(mg\)</td></tr>
+<tr><td>\(\vec T,\ T\)</td><td>thrust</td><td>vector; magnitude</td><td>N</td><td>Saturn V 34.5 MN (10⁶ N)</td><td><span class="ver">NASA</span>; Lark <span class="unk">unknown</span></td></tr>
+<tr><td>\(\vec D,\ D\)</td><td>drag (opposite \(\vec V\))</td><td>vector; magnitude</td><td>N</td><td>\(\kappa V^2\)</td><td>drag equation (NASA Glenn)</td></tr>
+<tr><td>\(\rho\)</td><td>air density</td><td>scalar</td><td>kg/m³</td><td><span id="rhoval2"></span></td><td><span class="ver">constant</span> ISA sea level</td></tr>
+<tr><td>\(C_D\)</td><td>drag coefficient</td><td>scalar</td><td>(none)</td><td>0.55 (ball)</td><td><span class="assume">assumption</span></td></tr>
+<tr><td>\(A\)</td><td>frontal area</td><td>scalar</td><td>m²</td><td>0.00353 (ball)</td><td>derived: \(\pi d^2/4\), d = 6.7 cm</td></tr>
+<tr><td>\(\kappa\)</td><td>drag constant \(\tfrac12\rho C_D A\)</td><td>scalar</td><td>kg/m</td><td>0.00119 (ball)</td><td>derived</td></tr>
+<tr><td>\(V_t\)</td><td>terminal speed</td><td>scalar</td><td>m/s</td><td>21.9 (ball)</td><td>derived: \(\sqrt{mg/\kappa}\)</td></tr>
+<tr><td>\(\mathcal W\)</td><td>work</td><td>scalar</td><td>J = N·m</td><td>120.75 J (worked example)</td><td>derived</td></tr>
+<tr><td>\(E_k,\ E_p,\ E\)</td><td>kinetic, potential, total energy</td><td>scalars</td><td>J</td><td>ball 11.6 J at launch</td><td>derived</td></tr>
+<tr><td>\(P\)</td><td>power</td><td>scalar</td><td>W = J/s</td><td>36 W</td><td>derived: 2.4 N × 15 m/s</td></tr>
+</tbody></table></div>
+</section>
+
+<!-- ============ 21 quiz ============ -->
+<section class="step" id="quiz" data-title="Check your understanding">
+<h2>21 · Check your understanding</h2>
+<p class="focus">Focus: ten quick questions on today's main ideas. Each answer explains itself; wrong answers are how you learn.</p>
+<div class="checkq" data-answer="c"><p class="qq">1. On a graph of position x(t), what is the velocity at one instant?</p>
+  <div class="opts"><label><input type="radio" name="d3q1" value="a"> the area under the x(t) curve</label><label><input type="radio" name="d3q1" value="b"> the height of the x(t) curve</label><label><input type="radio" name="d3q1" value="c"> the slope of the tangent line to x(t)</label><label><input type="radio" name="d3q1" value="d"> the slope of the line from the origin</label></div>
+  <div class="why">Velocity is the rate of change of position: the derivative, which is the tangent slope. The height is the position itself, and the area belongs to the velocity graph (it gives distance).</div></div>
+<div class="checkq" data-answer="a"><p class="qq">2. You have a graph of speed v(t). The distance flown is…</p>
+  <div class="opts"><label><input type="radio" name="d3q2" value="a"> the area under v(t), added up as a Riemann sum or integral</label><label><input type="radio" name="d3q2" value="b"> the slope of v(t)</label><label><input type="radio" name="d3q2" value="c"> the highest value of v(t)</label><label><input type="radio" name="d3q2" value="d"> v(t) at the last time</label></div>
+  <div class="why">Each thin rectangle is speed × time = meters. Adding them accumulates distance; that's the integral. The slope of v(t) would be the acceleration.</div></div>
+<div class="checkq" data-answer="d"><p class="qq">3. One newton (N) is the same as…</p>
+  <div class="opts"><label><input type="radio" name="d3q3" value="a"> 1 kg</label><label><input type="radio" name="d3q3" value="b"> 1 kg·m/s</label><label><input type="radio" name="d3q3" value="c"> 1 m/s²</label><label><input type="radio" name="d3q3" value="d"> 1 kg·m/s²</label></div>
+  <div class="why">From \(\sum\vec F = m\vec a\): kg × m/s² = N. A kilogram is a mass, not a force, which is why weight \(W = mg\) comes out in newtons.</div></div>
+<div class="checkq" data-answer="b"><p class="qq">4. Which of these is a vector?</p>
+  <div class="opts"><label><input type="radio" name="d3q4" value="a"> the Lark's mass, 1.5 kg</label><label><input type="radio" name="d3q4" value="b"> the Lark's weight, 14.7 N pointing down</label><label><input type="radio" name="d3q4" value="c"> the time step, 0.01 s</label><label><input type="radio" name="d3q4" value="d"> the ball's kinetic energy, 11.6 J</label></div>
+  <div class="why">Weight is a force with a direction (down), so it's a vector, \(\vec W = m\vec g\). Mass, time and energy are just amounts with no direction: scalars.</div></div>
+<figure class="photo" style="max-width:420px;margin:12px 0"><img src="img/photos/d08_brushless_motor_with_prop.jpg" alt="A small motor with a long black two-blade propeller attached and three red bullet connectors on its wires." loading="lazy">
+<figcaption>Used in question 5. <span class="credit">"A10 13L Hacker Brushless Motor with Propellor" by Dcaldero8983, CC BY-SA 3.0, via Wikimedia Commons (resized).</span></figcaption></figure>
+<div class="checkq" data-answer="a"><p class="qq">5. In the photo, which part throws air backward so that the air pushes your Lark forward (Newton's 3rd law)?</p>
+  <div class="opts"><label><input type="radio" name="d3q5" value="a"> the propeller</label><label><input type="radio" name="d3q5" value="b"> the red connectors</label><label><input type="radio" name="d3q5" value="c"> the motor's wires</label><label><input type="radio" name="d3q5" value="d"> the elevator</label></div>
+  <div class="why">The propeller (spun by the brushless DC motor) pushes air back; the air pushes the propeller forward. That reaction is thrust. The elevator is on the tail and isn't in this photo.</div></div>
+<div class="checkq" data-answer="c"><p class="qq">6. Your Lark has mass 1.5 kg. Using \(W = mg\) with \(g = 9.81\) m/s², its weight is about…</p>
+  <div class="opts"><label><input type="radio" name="d3q6" value="a"> 1.5 N</label><label><input type="radio" name="d3q6" value="b"> 6.5 N</label><label><input type="radio" name="d3q6" value="c"> 14.7 N</label><label><input type="radio" name="d3q6" value="d"> 147 N</label></div>
+  <div class="why">\(1.5 \times 9.81 = 14.7\) N. "1.5" mixes up mass (kg) with weight (N); 6.5 divides instead of multiplying.</div></div>
+<div class="checkq" data-answer="b"><p class="qq">7. One Euler step: \(x_n = 10\) m, \(v_n = 5\) m/s, Δt = 0.2 s. Using \(x_{n+1} = x_n + v_n\Delta t\), what is \(x_{n+1}\)?</p>
+  <div class="opts"><label><input type="radio" name="d3q7" value="a"> 10.2 m</label><label><input type="radio" name="d3q7" value="b"> 11 m</label><label><input type="radio" name="d3q7" value="c"> 15 m</label><label><input type="radio" name="d3q7" value="d"> 12 m</label></div>
+  <div class="why">\(10 + 5 \times 0.2 = 10 + 1 = 11\) m. "New = old + rate × Δt": the rate of position is the velocity. Forgetting the Δt gives 15 m.</div></div>
+<div class="checkq" data-answer="d"><p class="qq">8. You halve the time step Δt in your Euler simulation. What happens to the error, roughly?</p>
+  <div class="opts"><label><input type="radio" name="d3q8" value="a"> it doubles</label><label><input type="radio" name="d3q8" value="b"> nothing changes</label><label><input type="radio" name="d3q8" value="c"> it becomes zero</label><label><input type="radio" name="d3q8" value="d"> it roughly halves</label></div>
+  <div class="why">Euler is first-order: the error is proportional to Δt (for the Lark it was exactly \(\tfrac12 a t\,\Delta t\)). Half the step, half the error, at twice the number of steps.</div></div>
+<div class="checkq" data-answer="a"><p class="qq">9. A dropped tennis ball stops speeding up at its terminal velocity. Why?</p>
+  <div class="opts"><label><input type="radio" name="d3q9" value="a"> drag has grown until it equals the weight, so the net force is zero</label><label><input type="radio" name="d3q9" value="b"> gravity turns off at high speed</label><label><input type="radio" name="d3q9" value="c"> the ball's mass gets smaller</label><label><input type="radio" name="d3q9" value="d"> drag becomes larger than the weight</label></div>
+  <div class="why">Drag grows like \(V^2\). When it matches the weight, \(\sum\vec F = \vec 0\), so \(\vec a = \vec 0\) and the speed stays constant (1st law). If drag were larger than weight, the ball would slow down until they matched again.</div></div>
+<div class="checkq" data-answer="c"><p class="qq">10. Next time you'll add lift to your simulator. Which part of today's Euler loop has to change?</p>
+  <div class="opts"><label><input type="radio" name="d3q10" value="a"> the update lines: new = old + rate × Δt</label><label><input type="radio" name="d3q10" value="b"> the state must stop including velocity</label><label><input type="radio" name="d3q10" value="c"> only the force sum, which gives a new acceleration</label><label><input type="radio" name="d3q10" value="d"> the whole loop must be rewritten</label></div>
+  <div class="why">The loop stays the same. You add the lift vector to \(\sum\vec F\), divide by \(m\) to get \(\vec a\), and the same Euler lines move the plane. That's why today's simulator is the base of everything after it.</div></div>
+<p><span class="quizscore"></span></p>
+<button type="button" class="ghost" data-quiz-reset>Try the quiz again</button>
+</section>
+
+<!-- ============ 22 exercise ============ -->
+<section class="step" id="exercise" data-title="Exercise">
+<h2>22 · Exercise</h2>
+<p class="focus">Focus: answer in your own words. Short answers are fine. Then copy them all and paste them to Claude.</p>
+<div class="q"><label for="q1">1 · Explain. In your own words, what does one Euler step do? Why does a smaller Δt make it more accurate, and what does it cost? <span class="hint">(Mention the tangent line or the left Riemann sum.)</span></label><textarea id="q1"></textarea></div>
+<div class="q"><label for="q2">2 · Units. Show that \(\tfrac12\rho V^2 C_D A\) comes out in newtons. <span class="hint">(Write the units of each factor: kg/m³, m/s, none, m².)</span></label><textarea id="q2"></textarea></div>
+<div class="q"><label for="q3">3 · Calculation. The Lark (1.5 kg) has a constant net forward force of 3.0 N and starts at 8 m/s. (a) What is \(a\)? (b) Exact distance in 3 s, from \(x = v_0t + \tfrac12at^2\)? (c) Euler with Δt = 1 s, by hand, step by step. Is Euler above or below?</label><textarea id="q3"></textarea></div>
+<div class="q"><label for="q4">4 · Calculus. A speed log reads 10, 11, 12, 13 m/s at t = 0, 1, 2, 3 s. (a) Estimate the distance from t = 0 to 3 s with a left Riemann sum. (b) What is the acceleration, and how did you get it from the table? <span class="hint">(Rectangles are speed × 1 s. Acceleration is the rate of change of speed.)</span></label><textarea id="q4"></textarea></div>
+<div class="q"><label for="q5">5 · Vectors vs scalars. In \(\vec D = -\kappa V\vec V\), which symbols are vectors and which are scalars? What does the minus sign tell you about the direction of drag?</label><textarea id="q5"></textarea></div>
+<div class="q"><label for="q6">6 · Code. Paste your four gap-4 lines. What ranges did your program print with and without drag? Did all checks PASS? If one failed, what did you change?</label><textarea id="q6"></textarea></div>
+<div class="q"><label for="q7">7 · Free-body diagram. Describe (or sketch on paper and describe) the free-body diagram of your Lark right after a hand launch, while it is still speeding up in level flight. Which force is bigger, thrust or drag? Why?</label><textarea id="q7"></textarea></div>
+<div class="q"><label for="q8">8 · Your flights and mission. Today's simulator is a point mass with only weight and drag. Name two things it's missing before it could even begin to say something about Flight 1 (the Lark that didn't gain altitude). Why must we not draw conclusions about Flight 1 from today's model?</label><textarea id="q8"></textarea></div>
+<div class="q"><label for="q9">9 · Reflection. What did you expect before today? What surprised you? What is still unclear? What would you ask next?</label><textarea id="q9"></textarea></div>
+<button type="button" data-copy="answers">Copy all my answers</button>
+</section>
+
+<!-- ============ 23 wrap ============ -->
+<section class="step" id="wrap" data-title="Wrap-up">
+<h2>23 · Wrap-up</h2>
+<p class="focus">Focus: today in one picture, what we assumed, and what's next.</p>
+<svg class="fig figc" viewBox="0 0 380 300" role="img" aria-label="Today's simulator loop: state, forces, Newton's second law, acceleration, Euler update, back to state">
+  <rect x="80" y="8" width="220" height="44" rx="10" class="fc ka" stroke-width="2"/><text x="190" y="28" text-anchor="middle" style="font-size:14px;font-weight:600">state now</text><text x="190" y="45" text-anchor="middle" class="tm" style="font-size:13px">x, y, V<tspan dy="4" style="font-size:10px">x</tspan><tspan dy="-4">, </tspan>V<tspan dy="4" style="font-size:10px">y</tspan></text>
+  <rect x="80" y="80" width="220" height="44" rx="10" class="fc ka" stroke-width="2"/><text x="190" y="100" text-anchor="middle" style="font-size:14px;font-weight:600">free-body diagram</text><text x="190" y="117" text-anchor="middle" class="tm" style="font-size:13px">add the forces: W, D (later L, T)</text>
+  <rect x="80" y="152" width="220" height="44" rx="10" class="fc ka" stroke-width="2"/><text x="190" y="172" text-anchor="middle" style="font-size:14px;font-weight:600">Newton's 2nd law</text><text x="190" y="189" text-anchor="middle" class="tm" style="font-size:13px">a = ΣF / m (a rate)</text>
+  <rect x="80" y="224" width="220" height="50" rx="10" class="fs ka" stroke-width="2"/><text x="190" y="244" text-anchor="middle" style="font-size:14px;font-weight:600">Euler step (accumulate)</text><text x="190" y="263" text-anchor="middle" class="tm" style="font-size:13px">new = old + rate × Δt</text>
+  <line x1="190" y1="52" x2="190" y2="78" class="ka" stroke-width="2" marker-end="url(#d3a)"/><line x1="190" y1="124" x2="190" y2="150" class="ka" stroke-width="2" marker-end="url(#d3a)"/><line x1="190" y1="196" x2="190" y2="222" class="ka" stroke-width="2" marker-end="url(#d3a)"/>
+  <path d="M300,249 C362,249 362,30 304,30" class="ki fn" stroke-width="2" marker-end="url(#d3i)"/><text x="366" y="146" text-anchor="middle" style="font-size:13px" transform="rotate(90 366 146)">t + Δt, repeat</text>
+  <text x="40" y="140" text-anchor="middle" class="tm" style="font-size:13px" transform="rotate(-90 40 140)">derivative = rate · integral = accumulation</text>
+</svg>
+<div class="grid2">
+<div class="card"><h3>You should now be able to…</h3>
+<ul>
+<li>explain a derivative as a rate (velocity = slope of position) and an integral as accumulation (distance = area under velocity);</li>
+<li>state Newton's three laws and tell mass (kg) from weight (N);</li>
+<li>draw a free-body diagram and split \(\sum\vec F = m\vec a\) into x and y equations;</li>
+<li>do one Euler step by hand, with units, and say why halving Δt roughly halves the error;</li>
+<li>explain terminal velocity (drag = weight);</li>
+<li>write your own Euler loop in Python and use energy to check it.</li>
+</ul></div>
+<div class="card"><h3>What we assumed / what's still unknown</h3>
+<ul>
+<li>Lark mass 1.5 kg <span class="assume">assumption</span>: weigh yours.</li>
+<li>Constant 2.4 N net force and an 8 m/s hand launch <span class="assume">assumptions</span>. Real drag grows with speed.</li>
+<li>Tennis-ball \(C_D = 0.55\) <span class="assume">assumption</span>.</li>
+<li>No lift, no rotation, no wind: a point mass in still air.</li>
+<li>The Lark's thrust, drag and power are <span class="unk">unknown</span> until Days 4 and 8.</li>
+<li>The causes of the three 2025 flights are not established.</li>
+</ul></div>
+</div>
+<div class="grid2" style="margin-top:14px">
+<figure class="photo" style="margin:0"><img src="img/photos/d03_glider_dg1000_in_flight.jpg" alt="A white two-seat glider with very long slender wings flying against a pale sky." loading="lazy">
+<figcaption>A DG-1000 <b>sailplane (glider)</b>, flying with no engine: weight, drag and <b>lift</b> only. That's Day 4. <span class="credit">"DG1000 glider crop" by Paul Hailday, Public domain, via Wikimedia Commons (resized).</span></figcaption></figure>
+<div class="card lastnext"><h3>Next lesson · Day 4: lift, drag and stall</h3>
+<p style="margin:0"><b>Next time you'll use today's Euler loop and \(\sum\vec F = m\vec a\) to answer: how fast must your Lark fly for its wing to hold it up, and what happens when the wing stalls?</b> You'll add lift \(L = qSC_L\) and a real drag shape to the force sum. The loop itself stays the same, and the ball becomes a glider.</p></div>
+</div>
+<div class="card" style="margin-top:14px"><h3>Explore further</h3><ul>
+<li><a href="https://www.3blue1brown.com/topics/calculus" target="_blank" rel="noopener">3Blue1Brown, Essence of Calculus</a>: animated derivatives, integrals and the Fundamental Theorem, the ideas behind screens 3–5.</li>
+<li><a href="https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/newtons-laws-of-motion/" target="_blank" rel="noopener">NASA Glenn, "Newton's Laws of Motion"</a>: the three laws applied to aircraft, in the Beginner's Guide to Aeronautics.</li>
+<li><a href="https://www.grc.nasa.gov/WWW/K-12/VirtualAero/BottleRocket/airplane/termv.html" target="_blank" rel="noopener">NASA Glenn, "Terminal Velocity"</a>: the drag-equals-weight balance from screen 13, with the same equation.</li>
+<li><a href="https://nar.org/ModelRocketSafetyCode" target="_blank" rel="noopener">NAR Model Rocket Safety Code</a>: the rules (mass limits, certified motors, launch distances) for building and flying your own rockets.</li>
+<li><a href="https://science.nasa.gov/mission/landsat-9/" target="_blank" rel="noopener">NASA, Landsat 9</a>: an Earth-observation satellite, launched on a rocket, that maps land, water and coastlines.</li>
+<li><a href="https://marinedebris.noaa.gov/" target="_blank" rel="noopener">National Oceanic and Atmospheric Administration (NOAA) Marine Debris Program</a>: the federal program working on the trash your survey flights aim to find.</li>
+</ul></div>
+  <p class="card" style="margin-top:14px"><b>Before you go:</b> on the Exercise screen, press <b>Copy all my answers</b>, paste the text to Claude for feedback, then open <a href="Day04_Lift_Drag_Stall.html">Day 4 · Lift, drag and stall</a>. If you stop partway, that is fine: your answers are saved, and the Dashboard's Continue button brings you back.</p>
+</section>
+
+</main>
+<footer id="lessonfoot" class="wrap"><p>Sources: NASA, "What Was the Saturn V?" (thrust 34.5 million N, 2.8 million kg), <a href="https://www.nasa.gov/learning-resources/for-kids-and-students/what-was-the-saturn-v-grades-5-8/" target="_blank" rel="noopener">nasa.gov/learning-resources/for-kids-and-students/what-was-the-saturn-v-grades-5-8</a> · NASA Langley POST2, <a href="https://www.nasa.gov/post2" target="_blank" rel="noopener">nasa.gov/post2</a> · NASA Glenn Research Center, terminal velocity and the drag equation, <a href="https://www.grc.nasa.gov/WWW/K-12/VirtualAero/BottleRocket/airplane/termv.html" target="_blank" rel="noopener">grc.nasa.gov/WWW/K-12/VirtualAero/BottleRocket/airplane/termv.html</a> · ITF Rules of Tennis 2026, Appendix I (ball mass and size), <a href="https://www.itftennis.com/en/about-us/governance/rules-and-regulations/" target="_blank" rel="noopener">itftennis.com rules page</a> · NAR Model Rocket Safety Code, <a href="https://nar.org/ModelRocketSafetyCode" target="_blank" rel="noopener">nar.org/ModelRocketSafetyCode</a> · Landsat 9 on Atlas V, <a href="https://science.nasa.gov/mission/landsat-9/" target="_blank" rel="noopener">science.nasa.gov/mission/landsat-9</a> · Lark values from lark-data.js (Flightory). Photos: Wikimedia Commons and Justin's own, credited in each caption. Position table, 2.4 N net force, hand-launch speed and β are illustrative assumptions. Lesson written by Claude (AI) for Justin; numbers tagged by source.</p></footer>
+<script src="lark-data.js"></script>
+<script src="course.js"></script>
+<script src="acronyms.js"></script>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/contrib/auto-render.min.js"></script>
+<script src="lab.js"></script>
+<script>
+{
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const fmt = Lab.fmt, S = Lab.svg;
+  const g = LARK.v("g"), rho = LARK.v("rho0"), mLark = LARK.v("m");
+  /* Tennis ball: mass and diameter inside ITF Appendix I limits; C_D is an assumption. */
+  const BALL = { m: 0.058, d: 0.067, CD: 0.55 };
+  const ballArea = Math.PI * (BALL.d / 2) ** 2;              // m^2
+  const kappaOf = CD => 0.5 * rho * CD * ballArea;          // kg/m
+
+  // fill shared numbers into the text
+  [["mL1", fmt(mLark, 1)], ["mL2", fmt(mLark, 1)], ["gval", fmt(g, 2)], ["gval2", fmt(g, 2) + " m/s²"], ["rhoval", fmt(rho, 3)], ["rhoval2", fmt(rho, 3)]].forEach(([id, v]) => { const e = $(id); if (e) e.textContent = v; });
+
+  /* ---------- simulator core (shown on the Python screen via toString) ---------- */
+  function simulate2d(V0, angleDeg, CD, dt, m = BALL.m) {
+    const th = angleDeg * Math.PI / 180;          // degrees in, radians inside
+    const k = 0.5 * rho * CD * ballArea / m;      // kappa / m, units 1/m
+    let t = 0, x = 0, y = 0, Vx = V0 * Math.cos(th), Vy = V0 * Math.sin(th);
+    const out = [{ t, x, y, Vx, Vy }];
+    while (t < 30) {
+      const V = Math.hypot(Vx, Vy);                // speed = |V|
+      const ax = -k * V * Vx;                      // drag only
+      const ay = -g - k * V * Vy;                  // weight + drag
+      const xNew = x + Vx * dt, yNew = y + Vy * dt;        // Euler: all new values
+      const VxNew = Vx + ax * dt, VyNew = Vy + ay * dt;    // from the old ones
+      if (yNew < 0) {                              // hit the ground inside this step
+        const f = y / (y - yNew);
+        out.push({ t: t + f * dt, x: x + f * (xNew - x), y: 0, Vx: Vx + f * (VxNew - Vx), Vy: Vy + f * (VyNew - Vy) });
+        break;
+      }
+      x = xNew; y = yNew; Vx = VxNew; Vy = VyNew; t += dt;
+      out.push({ t, x, y, Vx, Vy });
+    }
+    return out;
+  }
+  const src = $("fnSrc"); if (src) src.textContent = simulate2d.toString();
+
+  /* ---------- small SVG helper for custom figures ---------- */
+  function frame(el, W, H, xr, yr, m) {
+    el.innerHTML = "";
+    const X = x => m.l + (W - m.l - m.r) * (x - xr[0]) / (xr[1] - xr[0]);
+    const Y = y => m.t + (H - m.t - m.b) * (1 - (y - yr[0]) / (yr[1] - yr[0]));
+    return { X, Y };
+  }
+  const pathOf = (pts, X, Y) => pts.map((p, i) => (i ? "L" : "M") + X(p[0]).toFixed(1) + "," + Y(p[1]).toFixed(1)).join("");
+
+  /* ---------- hero: exact curve vs Euler tangent steps (falling ball speed) ---------- */
+  (function hero() {
+    const el = $("hero"); if (!el) return;
+    const W = 480, H = 300, m = { l: 50, r: 16, t: 28, b: 40 };
+    const k = kappaOf(BALL.CD) / BALL.m, Vt = Math.sqrt(g / k), tf = 4.2, dt = 0.6;
+    const { X, Y } = frame(el, W, H, [0, tf], [0, 26], m);
+    for (let v = 0; v <= 25; v += 5) { S("line", { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), class: "kl" }, el); S("text", { x: m.l - 6, y: Y(v) + 4, "text-anchor": "end", class: "tm", style: "font-size:14px" }, el).textContent = v; }
+    for (let t = 0; t <= 4; t++) S("text", { x: X(t), y: H - m.b + 16, "text-anchor": "middle", class: "tm", style: "font-size:14px" }, el).textContent = t;
+    S("text", { x: W - m.r, y: H - 8, "text-anchor": "end", class: "tm", style: "font-size:14px" }, el).textContent = "time t (s)";
+    S("text", { x: m.l - 40, y: 16, class: "tm", style: "font-size:14px" }, el).textContent = "speed v (m/s)";
+    S("line", { x1: m.l, x2: W - m.r, y1: Y(Vt), y2: Y(Vt), class: "km", "stroke-dasharray": "4 4" }, el);
+    S("text", { x: W - m.r - 2, y: Y(Vt) - 6, "text-anchor": "end", class: "tm", style: "font-size:14px" }, el).textContent = "terminal speed";
+    const ex = []; for (let t = 0; t <= tf + 1e-9; t += 0.02) ex.push([t, Vt * Math.tanh(g * t / Vt)]);
+    S("path", { d: pathOf(ex, X, Y), class: "ki fn", "stroke-width": 2 }, el);
+    const eu = [[0, 0]]; let v = 0; for (let t = 0; t < tf - 1e-9; t += dt) { v = v + dt * (g - k * v * v); eu.push([Math.min(t + dt, tf), v]); }
+    S("path", { d: pathOf(eu, X, Y), class: "ka fn", "stroke-width": 2.6 }, el);
+    eu.forEach(p => S("circle", { cx: X(p[0]), cy: Y(p[1]), r: 4, class: "fa" }, el));
+    const p0 = eu[0], p1 = eu[1];
+    S("line", { x1: X(p0[0]), x2: X(p1[0]), y1: Y(0), y2: Y(0), class: "ka", "stroke-width": 1.5 }, el);
+    S("line", { x1: X(p1[0]), x2: X(p1[0]), y1: Y(0), y2: Y(p1[1]), class: "ka", "stroke-width": 1.5, "stroke-dasharray": "3 3" }, el);
+    S("text", { x: X(dt / 2), y: Y(0) - 6, "text-anchor": "middle", class: "ta", style: "font-size:14px" }, el).textContent = "Δt";
+    S("text", { x: X(p1[0]) + 6, y: Y(p1[1] / 2), class: "ta", style: "font-size:14px" }, el).textContent = "slope × Δt";
+    S("text", { x: X(0.15), y: Y(15), class: "ta", "font-weight": "600", style: "font-size:15px" }, el).textContent = "Euler steps";
+    S("text", { x: X(2.7), y: Y(15.5), style: "font-size:15px" }, el).textContent = "exact (below)";
+  })();
+
+  /* ---------- intuition flipbook dots ---------- */
+  (function flip() {
+    const gEl = $("flipdots"); if (!gEl) return;
+    const P = t => { const u = 1 - t; return [u * u * u * 30 + 3 * u * u * t * 110 + 3 * u * t * t * 180 + t * t * t * 330, u * u * u * 175 + 3 * u * u * t * 165 + 3 * u * t * t * 125 + t * t * t * 65]; };
+    [0, 0.25, 0.5, 0.75, 1].forEach((t, i) => {
+      const [x, y] = P(t), [x2, y2] = P(Math.min(1, t + 0.02)), [x1, y1] = P(Math.max(0, t - 0.02));
+      const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy), len = 24 + i * 6;
+      S("line", { x1: x, y1: y, x2: x + dx / L * len, y2: y + dy / L * len, class: "ka", "stroke-width": 2.4, "marker-end": "url(#d3a)" }, gEl);
+      S("circle", { cx: x, cy: y, r: 6, class: "fa" }, gEl);
+      S("text", { x: x - 6, y: y + 24, style: "font-size:15px" }, gEl).textContent = "n = " + i;
+    });
+    S("text", { x: 20, y: 24, style: "font-size:15px" }, gEl).textContent = "frame n at time t = n·Δt";
+  })();
+
+  /* ---------- screen 3: secant slope ---------- */
+  (function secant() {
+    const xf = t => 8 * t + 0.8 * t * t;
+    const dts = [2, 1, 0.5, 0.1, 0.01, 0.001];
+    const box = $("dtbtns"), tb = $("secTab").querySelector("tbody");
+    let cur = 1; const seen = new Set([2, 1]);
+    const draw = () => {
+      const s = (xf(1 + cur) - xf(1)) / cur;
+      seen.add(cur);
+      tb.innerHTML = dts.filter(d => seen.has(d)).map(d => `<tr><td>${d}</td><td>${fmt(xf(1 + d), 4)}</td><td>${fmt((xf(1 + d) - xf(1)) / d, 4)}</td></tr>`).join("");
+      $("secSlope").textContent = fmt(s, 4); $("secDx").textContent = fmt(xf(1 + cur) - xf(1), 4);
+      const curve = []; for (let t = 0; t <= 4.0001; t += 0.05) curve.push([t, xf(t)]);
+      const line = [[0, xf(1) - s], [4, xf(1) + 3 * s]];
+      Lab.plot($("chSec"), { xLabel: "time t (s)", yLabel: "position x (m)", xMin: 0, xMax: 4, yMin: 0, yMax: 50,
+        series: [{ pts: curve, label: "x(t)" }, { pts: line, color: "ink", dash: true, width: 1.6, label: "secant" }],
+        points: [{ x: 1, y: xf(1) }, { x: 1 + cur, y: xf(1 + cur) }], legend: true });
+      box.querySelectorAll("button").forEach(b => b.classList.toggle("on", Number(b.dataset.dt) === cur));
+    };
+    dts.forEach(d => { const b = document.createElement("button"); b.type = "button"; b.className = "ghost"; b.dataset.dt = d; b.textContent = "Δt = " + d + " s"; b.addEventListener("click", () => { cur = d; draw(); }); box.appendChild(b); });
+    draw();
+  })();
+
+  /* ---------- screen 4: Riemann-sum shader ---------- */
+  (function riemann() {
+    const el = $("rsvg");
+    const prof = {
+      lin: { f: t => 8 + 1.6 * t, F: t => 8 * t + 0.8 * t * t, name: "v(t) = 8 + 1.6t" },
+      exp: { f: t => 15 - 7 * Math.exp(-t / 1.5), F: t => 15 * t + 10.5 * Math.exp(-t / 1.5), name: "v(t) = 15 − 7e^(−t/1.5)" }
+    };
+    let n = 4;
+    const get = name => document.querySelector(`input[name=${name}]:checked`).value;
+    function draw() {
+      const p = prof[get("rprof")], meth = get("rmeth"), tf = 4, dt = tf / n;
+      const W = 520, H = 300, m = { l: 48, r: 14, t: 22, b: 40 };
+      const { X, Y } = frame(el, W, H, [0, tf], [0, 17], m);
+      for (let v = 0; v <= 16; v += 4) { S("line", { x1: m.l, x2: W - m.r, y1: Y(v), y2: Y(v), class: "kl" }, el); S("text", { x: m.l - 6, y: Y(v) + 4, "text-anchor": "end", class: "tm", style: "font-size:15px" }, el).textContent = v; }
+      for (let t = 0; t <= 4; t++) S("text", { x: X(t), y: H - m.b + 18, "text-anchor": "middle", class: "tm", style: "font-size:15px" }, el).textContent = t;
+      S("text", { x: W - m.r, y: H - 4, "text-anchor": "end", class: "tm", style: "font-size:15px" }, el).textContent = "time t (s)";
+      S("text", { x: 6, y: 14, class: "tm", style: "font-size:15px" }, el).textContent = "speed v (m/s)";
+      let sum = 0;
+      for (let i = 0; i < n; i++) {
+        const a = i * dt, tt = meth === "L" ? a : meth === "R" ? a + dt : a + dt / 2, h = p.f(tt);
+        sum += h * dt;
+        S("rect", { x: X(a), y: Y(h), width: Math.max(0.5, X(a + dt) - X(a)), height: Y(0) - Y(h), class: "fs ka", "stroke-width": n > 24 ? 0.6 : 1.2 }, el);
+      }
+      const c = []; for (let t = 0; t <= tf + 1e-9; t += 0.02) c.push([t, p.f(t)]);
+      S("path", { d: pathOf(c, X, Y), class: "ki fn", "stroke-width": 2.2 }, el);
+      S("line", { x1: m.l, x2: W - m.r, y1: Y(0), y2: Y(0), class: "km" }, el);
+      const exact = p.F(tf) - p.F(0);
+      $("rSum").textContent = fmt(sum, 3); $("rEx").textContent = fmt(exact, 3); $("rErr").textContent = fmt(exact - sum, 3);
+      $("rNote").textContent = `${p.name}. ${n} rectangles, each Δt = ${fmt(dt, 3)} s wide. The shaded area is the Riemann sum.`;
+    }
+    Lab.sliders($("ctlR"), [{ id: "rn", label: "Number of rectangles n", min: 1, max: 40, step: 1, value: 4 }], v => { n = v.rn; draw(); });
+    document.querySelectorAll("input[name=rmeth], input[name=rprof]").forEach(r => r.addEventListener("change", draw));
+    draw();
+  })();
+
+  /* ---------- screens 11-12: Euler stepper + convergence ---------- */
+  const PROB = {
+    A: { tf: 4, y0: 46, init: () => ({ x: 0, v: 8 }), a: 1.6, exact: t => ({ x: 8 * t + 0.8 * t * t, v: 8 + 1.6 * t }) },
+    B: { tf: 4, y0: 16, init: () => ({ v: 15 }), beta: 0.5, exact: t => ({ v: 15 * Math.exp(-0.5 * t) }) }
+  };
+  const DTS = [1, 0.8, 0.5, 0.4, 0.25, 0.2, 0.1, 0.05];
+  (function stepper() {
+    let prob = "A", dt = DTS[2], hist = [];
+    const P = () => PROB[prob];
+    const key = () => prob === "A" ? "x" : "v";
+    function reset() {
+      const s = P().init(); hist = [{ n: 0, t: 0, ...s }];
+      $("stBox").innerHTML = prob === "A"
+        ? `Start: t<sub>0</sub> = 0 s, x<sub>0</sub> = 0 m, v<sub>0</sub> = 8 m/s, a = 1.6 m/s². Press <b>Step</b>.`
+        : `Start: t<sub>0</sub> = 0 s, v<sub>0</sub> = 15 m/s. Rule: v̇ = −βv with β = 0.5 1/s. Press <b>Step</b>.`;
+      $("stTab").querySelector("thead").innerHTML = prob === "A" ? "<tr><th>n</th><th>t</th><th>x Euler</th><th>x exact</th><th>v Euler</th></tr>" : "<tr><th>n</th><th>t</th><th>v Euler</th><th>v exact</th><th>error</th></tr>";
+      render();
+    }
+    function step() {
+      const s = hist[hist.length - 1]; if (s.t >= P().tf - 1e-9) return false;
+      let nx, txt;
+      if (prob === "A") {
+        const a = P().a;
+        nx = { n: s.n + 1, t: s.t + dt, x: s.x + s.v * dt, v: s.v + a * dt };
+        txt = `Step ${nx.n}: t<sub>${nx.n}</sub> = ${fmt(s.t, 2)} + ${dt} = <b>${fmt(nx.t, 2)} s</b><br>x<sub>${nx.n}</sub> = x<sub>${s.n}</sub> + v<sub>${s.n}</sub>·Δt = ${fmt(s.x, 3)} + ${fmt(s.v, 3)} × ${dt} = <b>${fmt(nx.x, 3)} m</b><br>v<sub>${nx.n}</sub> = v<sub>${s.n}</sub> + a·Δt = ${fmt(s.v, 3)} + 1.6 × ${dt} = <b>${fmt(nx.v, 3)} m/s</b>`;
+      } else {
+        const b = P().beta, rate = -b * s.v;
+        nx = { n: s.n + 1, t: s.t + dt, v: s.v + rate * dt };
+        txt = `Step ${nx.n}: t<sub>${nx.n}</sub> = <b>${fmt(nx.t, 2)} s</b><br>slope f(v<sub>${s.n}</sub>) = −β·v<sub>${s.n}</sub> = −0.5 × ${fmt(s.v, 3)} = ${fmt(rate, 3)} m/s²<br>v<sub>${nx.n}</sub> = v<sub>${s.n}</sub> + f·Δt = ${fmt(s.v, 3)} + (${fmt(rate, 3)}) × ${dt} = <b>${fmt(nx.v, 3)} m/s</b>`;
+      }
+      hist.push(nx); $("stBox").innerHTML = txt; return true;
+    }
+    function render() {
+      const pr = P(), k = key(), last = hist[hist.length - 1];
+      const ex = []; for (let t = 0; t <= pr.tf + 1e-9; t += 0.04) ex.push([t, pr.exact(t)[k]]);
+      const eu = hist.map(h => [h.t, h[k]]);
+      const series = [{ pts: ex, color: "ink", dash: true, label: "exact" }, { pts: eu, label: "Euler" }];
+      if (last.t < pr.tf - 1e-9) {
+        const slope = prob === "A" ? last.v : -pr.beta * last.v;
+        series.push({ pts: [[last.t, last[k]], [last.t + dt, last[k] + slope * dt]], color: "mut", width: 1.5, label: "next tangent" });
+      }
+      Lab.plot($("chStep"), { xLabel: "time t (s)", yLabel: prob === "A" ? "position x (m)" : "velocity v (m/s)", xMin: 0, xMax: pr.tf, yMin: 0, yMax: pr.y0, series, points: [{ x: last.t, y: last[k] }], legend: true });
+      const exv = pr.exact(last.t)[k], u = prob === "A" ? " m" : " m/s";
+      $("stT").textContent = fmt(last.t, 2); $("stE").textContent = fmt(last[k], 3) + u; $("stX").textContent = fmt(exv, 3) + u; $("stErr").textContent = fmt(exv - last[k], 3) + u;
+      $("stTab").querySelector("tbody").innerHTML = hist.map(h => {
+        const e = pr.exact(h.t);
+        return prob === "A" ? `<tr><td>${h.n}</td><td>${fmt(h.t, 2)}</td><td>${fmt(h.x, 3)}</td><td>${fmt(e.x, 3)}</td><td>${fmt(h.v, 3)}</td></tr>`
+          : `<tr><td>${h.n}</td><td>${fmt(h.t, 2)}</td><td>${fmt(h.v, 3)}</td><td>${fmt(e.v, 3)}</td><td>${fmt(e.v - h.v, 3)}</td></tr>`;
+      }).join("");
+      const st = $("stTab").closest(".steptable"); st.scrollTop = st.scrollHeight;
+      $("stStep").disabled = last.t >= pr.tf - 1e-9;
+    }
+    const dtIn = $("stDt");
+    const syncDt = () => { dt = DTS[Number(dtIn.value)]; $("stDtOut").textContent = dt + " s (" + Math.round(4 / dt) + " steps to 4 s)"; };
+    dtIn.addEventListener("input", () => { syncDt(); reset(); });
+    $("stStep").addEventListener("click", () => { step(); render(); });
+    $("stRun").addEventListener("click", () => { while (step()); render(); });
+    $("stReset").addEventListener("click", reset);
+    document.querySelectorAll("input[name=stprob]").forEach(r => r.addEventListener("change", () => { prob = r.value; reset(); }));
+    syncDt(); reset();
+  })();
+
+  (function convergence() {
+    const runA = dt => { let x = 0, v = 8; const n = Math.round(4 / dt); for (let i = 0; i < n; i++) { const xn = x + v * dt; v = v + 1.6 * dt; x = xn; } return 44.8 - x; };
+    const runB = dt => { let v = 15; const n = Math.round(4 / dt); for (let i = 0; i < n; i++) v = v - 0.5 * v * dt; return 15 * Math.exp(-2) - v; };
+    const list = [0.8, 0.4, 0.2, 0.1, 0.05, 0.025];
+    const eA = list.map(runA), eB = list.map(runB);
+    $("convTab").querySelector("tbody").innerHTML = list.map((d, i) => `<tr><td>${d}</td><td>${fmt(eA[i], 4)}</td><td>${i < list.length - 1 ? fmt(eA[i] / eA[i + 1], 3) : ""}</td><td>${fmt(eB[i], 4)}</td><td>${i < list.length - 1 ? fmt(eB[i] / eB[i + 1], 3) : ""}</td></tr>`).join("");
+    Lab.plot($("chConv"), { xLabel: "time step Δt (s)", yLabel: "error in x at t = 4 s (m)", xMin: 0, xMax: 0.85, yMin: 0,
+      series: [{ pts: [[0, 0]].concat(list.map((d, i) => [d, eA[i]]).reverse()), label: "Euler error, problem A" }, { pts: [[0, 0], [0.85, 0.5 * 1.6 * 4 * 0.85]], color: "ink", dash: true, width: 1.4, label: "½·a·t·Δt" }],
+      points: list.map((d, i) => ({ x: d, y: eA[i] })), legend: true });
+  })();
+
+  /* ---------- screen 13: quadratic drag fall ---------- */
+  (function quad() {
+    Lab.sliders($("ctlQ"), [{ id: "qcd", label: "Drag coefficient \\(C_D\\)", min: 0.2, max: 1.2, step: 0.05, value: BALL.CD, tag: "assume", note: "0.55 is our tennis-ball guess. Try 1.2 for a much draggier shape." }], v => {
+      const k = kappaOf(v.qcd) / BALL.m, Vt = Math.sqrt(g / k), dt = 0.01;
+      const pts = [[0, 0]]; let vv = 0, t95 = NaN;
+      for (let i = 1; i <= 1000; i++) { vv = vv + dt * (g - k * vv * vv); pts.push([i * dt, vv]); if (isNaN(t95) && vv >= 0.95 * Vt) t95 = i * dt; }
+      $("qVt").textContent = fmt(Vt, 1); $("qT95").textContent = fmt(t95, 1);
+      Lab.plot($("chQuad"), { xLabel: "time t (s)", yLabel: "downward speed (m/s)", xMin: 0, xMax: 10, yMin: 0, yMax: 40,
+        series: [{ pts, label: "with drag" }, { pts: [[0, 0], [10, 10 * g]], color: "ink", dash: true, label: "no drag" }],
+        hlines: [{ y: Vt, label: "V_t = " + fmt(Vt, 1) + " m/s" }], legend: true });
+    });
+  })();
+
+  /* ---------- screen 15: projectile lab ---------- */
+  (function proj() {
+    Lab.sliders($("ctlP"), [
+      { id: "pv", label: "Launch speed \\(V_0\\)", min: 5, max: 40, step: 1, value: 20, unit: "m/s", note: "a hard throw is about 25–30 m/s" },
+      { id: "pa", label: "Launch angle θ", min: 5, max: 85, step: 1, value: 45, unit: "°", note: "degrees for display; radians inside the code" },
+      { id: "pc", label: "Drag coefficient \\(C_D\\)", min: 0, max: 1.2, step: 0.05, value: BALL.CD, tag: "assume", note: "0 = no air" },
+      { id: "pd", label: "Time step Δt", min: 0.002, max: 0.1, step: 0.002, value: 0.01, unit: "s", digits: 3 }
+    ], v => {
+      const run = simulate2d(v.pv, v.pa, v.pc, v.pd), last = run[run.length - 1];
+      const th = v.pa * Math.PI / 180, R0 = v.pv * v.pv * Math.sin(2 * th) / g, tf0 = 2 * v.pv * Math.sin(th) / g;
+      const par = []; for (let i = 0; i <= 120; i++) { const t = tf0 * i / 120; par.push([v.pv * Math.cos(th) * t, v.pv * Math.sin(th) * t - 0.5 * g * t * t]); }
+      $("pR").textContent = fmt(last.x, 1); $("pR0").textContent = fmt(R0, 1);
+      $("pH").textContent = fmt(Math.max(...run.map(s => s.y)), 1); $("pTf").textContent = fmt(last.t, 2); $("pVl").textContent = fmt(Math.hypot(last.Vx, last.Vy), 1);
+      Lab.plot($("chP"), { xLabel: "distance x (m)", yLabel: "height y (m)", xMin: 0, yMin: 0,
+        series: [{ pts: run.map(s => [s.x, s.y]), label: "with drag (Euler)" }, { pts: par, color: "ink", dash: true, label: "no drag (exact)" }], legend: true });
+    }, [{ label: "Tennis ball", values: { pv: 20, pa: 45, pc: 0.55, pd: 0.01 } }, { label: "No air", values: { pc: 0 } }, { label: "Hard throw, 35°", values: { pv: 30, pa: 35, pc: 0.55 } }]);
+  })();
+
+  /* ---------- screen 16: energy check ---------- */
+  (function energy() {
+    const m = BALL.m;
+    Lab.sliders($("ctlE"), [{ id: "edt", label: "Time step Δt", min: 0.005, max: 0.2, step: 0.005, value: 0.05, unit: "s", digits: 3 }], v => {
+      const run = simulate2d(20, 45, 0, v.edt);
+      const E = s => 0.5 * m * (s.Vx * s.Vx + s.Vy * s.Vy) + m * g * s.y;
+      const E0 = E(run[0]), Ee = E(run[run.length - 1]), tf = run[run.length - 1].t;
+      $("eGain").textContent = fmt(Ee - E0, 4); $("eTh").textContent = fmt(0.5 * m * g * g * v.edt * tf, 4); $("ePct").textContent = fmt(100 * (Ee - E0) / E0, 2) + " %";
+      Lab.plot($("chE"), { xLabel: "time t (s)", yLabel: "total energy E (J)", xMin: 0, xMax: 3.2, yMin: 11.4, yMax: 13.0,
+        series: [{ pts: run.map(s => [s.t, E(s)]), label: "Euler" }, { pts: [[0, E0], [3.2, E0]], color: "ink", dash: true, label: "exact" }], legend: true });
+    });
+  })();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,1300 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="../../images/logo.png">
+<script src="../firebase-config.js"></script>
+<script src="../cloud.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 6 · Feedback control and PID</title>
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="lab.css">
+<style>
+/* Day 6 lesson-specific styles */
+.lastnext{border-left:4px solid var(--acc)}
+figure.photo.sm{max-width:420px}
+svg.fig .bx{fill:var(--card);stroke:var(--ink);stroke-width:1.4}
+svg.fig .bxa{fill:var(--acc2);stroke:var(--acc);stroke-width:1.8}
+svg.fig .ln{stroke:var(--ink);stroke-width:1.6;fill:none}
+svg.fig .la{stroke:var(--acc);stroke-width:2.2;fill:none}
+svg.fig .lm{stroke:var(--mut);stroke-width:1.3;fill:none}
+svg.fig .dash{stroke-dasharray:5 4}
+svg.fig .sum{fill:var(--card);stroke:var(--ink);stroke-width:1.4}
+svg.fig text.s{font-size:11px;fill:var(--mut)}
+svg.fig text.b{font-weight:600}
+svg.fig text.a{fill:var(--acc);font-weight:600}
+svg.fig .fillacc{fill:var(--acc)}
+svg.fig .fillsoft{fill:var(--acc2)}
+svg.fig .fillink{fill:var(--ink)}
+.hero .heroviz svg.fig{border:0;background:transparent}
+.mk-ink{fill:var(--ink)} .mk-acc{fill:var(--acc)} .mk-mut{fill:var(--mut)}
+table.pc td,table.pc th{font-size:14.5px}
+table.pc td:first-child{font-weight:600;white-space:nowrap}
+.charts3{display:grid;gap:10px}
+.charts3 svg.chart{height:190px}
+.verdict{font-weight:700;color:var(--acc)}
+.modebtns{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}
+.modebtns button[aria-pressed=true]{background:var(--acc);color:var(--onacc)}
+.modebtns button[aria-pressed=false]{background:transparent;color:var(--acc);border:1px solid var(--acc)}
+.chk{display:flex;align-items:center;gap:8px;font-size:14.5px;min-height:44px}
+.chk input{width:20px;height:20px;accent-color:var(--acc)}
+.small{font-size:14px;color:var(--mut)}
+.hyp li{margin:6px 0}
+pre.code{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:12px 14px;font:13px/1.5 "SF Mono",Menlo,Consolas,monospace;overflow-x:auto}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:8px;margin:10px 0}
+.kv div{background:var(--soft);border-radius:8px;padding:8px 10px;font-size:14.5px}
+.kv b{display:block;font-family:"SF Mono",Menlo,monospace;color:var(--acc);font-size:16px}
+</style>
+</head>
+<body data-day="6">
+<header class="lesson-head"><div class="hero">
+  <div>
+    <div id="coursepath"></div>
+    <span class="tag">TamAir Research Lab · Day 6 of 14</span>
+    <h1>Feedback control and PID</h1>
+    <p>On Flight 2, in ANGLE mode, your Lark pitched up and down early in its climb. On Flight 3, in MANUAL, it climbed smoothly. One of many differences between those flights is whether a feedback loop was steering the elevator. Today you take that loop apart, piece by piece, and put it into your simulator. It will not tell you what caused Flight 2.</p>
+    <div class="plan"><span>10 min · the loop</span><span>30 min · P, I, D</span><span>20 min · real limits</span><span>25 min · the math</span><span>20 min · labs</span><span>15 min · Python</span></div>
+  </div>
+  <figure class="heroviz" aria-label="A feedback loop around the Lark">
+    <svg class="fig" viewBox="0 0 560 250" role="img" aria-label="Block diagram: target minus measured gives the error, which goes to the controller, servo and elevator, then the plane, then the sensors, which feed back.">
+      <text x="10" y="30" class="b">target θₜ</text>
+      <line x1="22" y1="40" x2="70" y2="80" class="ln" marker-end="url(#d6ar)"/>
+      <circle cx="84" cy="90" r="14" class="sum"/><text x="78" y="95" class="b">Σ</text>
+      <text x="58" y="76" class="s">+</text><text x="90" y="124" class="s">−</text>
+      <line x1="98" y1="90" x2="138" y2="90" class="la" marker-end="url(#d6arA)"/>
+      <text x="104" y="82" class="a">e</text>
+      <rect x="140" y="66" width="112" height="48" rx="8" class="bxa"/><text x="160" y="88" class="b">controller</text><text x="158" y="104" class="s">P, I, FF (INAV)</text>
+      <line x1="252" y1="90" x2="290" y2="90" class="ln" marker-end="url(#d6ar)"/><text x="262" y="82" class="s">u</text>
+      <rect x="292" y="66" width="98" height="48" rx="8" class="bx"/><text x="306" y="88" class="b">servo +</text><text x="306" y="104" class="b">elevator</text>
+      <line x1="390" y1="90" x2="428" y2="90" class="ln" marker-end="url(#d6ar)"/><text x="398" y="82" class="s">δₑ</text>
+      <rect x="430" y="60" width="118" height="60" rx="8" class="bx"/><text x="446" y="84" class="b">Lark (Day 5)</text><text x="442" y="102" class="s">I θ̈ + c θ̇ + k θ = M</text>
+      <line x1="489" y1="120" x2="489" y2="200" class="ln"/><line x1="489" y1="200" x2="390" y2="200" class="ln" marker-end="url(#d6ar)"/>
+      <rect x="250" y="176" width="138" height="48" rx="8" class="bx"/><text x="264" y="198" class="b">sensors (IMU)</text><text x="264" y="214" class="s">gyro + accelerometer</text>
+      <line x1="250" y1="200" x2="84" y2="200" class="ln"/><line x1="84" y1="200" x2="84" y2="106" class="ln" marker-end="url(#d6ar)"/>
+      <text x="96" y="192" class="s">measured θ, ω</text>
+      <text x="400" y="240" class="s">the loop closes here</text>
+    </svg>
+  </figure>
+</div></header>
+<main class="wrap">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <marker id="d6ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mk-ink"/></marker>
+    <marker id="d6arA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mk-acc"/></marker>
+    <marker id="d6arM" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="mk-mut"/></marker>
+  </defs>
+</svg>
+
+<!-- ================= 1 · THE QUESTION ================= -->
+<section class="step" id="question" data-title="The question">
+  <h2>1 · Can a helper make things worse?</h2>
+  <p class="focus">Focus: recall Day 5's pitch equation, then meet today's question.</p>
+  <div class="soft" style="margin:12px 0"><p style="margin:0"><b>Today:</b> feedback control: how a flight controller like INAV measures the nose angle and moves the elevator to hold it, and how that same loop can make a plane wobble. <b>Time:</b> about 2 hours (the time chips at the top break it down); you can stop at any screen and come back, your answers are saved.</p><p style="margin:6px 0 0"><b>By the end you will be able to</b> say what P, I and D each do, write the integral as a Riemann sum and the derivative as a finite difference, show that a controller adds a spring and a damper to Day 5's pitch equation, explain why delay plus high gain oscillates, and put a controller in your simulator.</p></div>
+  <div class="card lastnext">
+    <h3>Last time → today</h3>
+    <p><a href="Day05_Rotation_Stability.html">Day 5</a>: the Lark's nose behaves like a car on its suspension. The pitch equation \(I\ddot\theta + c\dot\theta + k\theta = M\) has a spring \(k\) (static stability pulls the nose back) and a damper \(c\) (the tail sweeping through the air slows the swing). Two numbers sum it up: \(\omega_n = \sqrt{k/I}\) (how fast) and \(\zeta\) (how bouncy).</p>
+    <div class="checkq" data-answer="b"><p class="qq">Warm-up 1 (Day 5): a spring with \(k = 4\) N·m/rad turns an inertia \(I = 0.04\) kg·m². What is \(\omega_n = \sqrt{k/I}\)?</p>
+      <div class="opts"><label><input type="radio" name="d6w1" value="a"> 100 rad/s</label><label><input type="radio" name="d6w1" value="b"> 10 rad/s</label><label><input type="radio" name="d6w1" value="c"> 0.1 rad/s</label><label><input type="radio" name="d6w1" value="d"> 1 rad/s</label></div>
+      <div class="why">\(4/0.04 = 100\), and \(\sqrt{100} = 10\) rad/s. If you picked 100, the square root was missing. A stiffer spring (bigger \(k\)) or a lighter nose (smaller \(I\)) both make it swing faster.</div></div>
+    <div class="checkq" data-answer="d"><p class="qq">Warm-up 2 (Day 5): a car with worn-out shock absorbers keeps bouncing after a pothole. In the equation, which number is too small?</p>
+      <div class="opts"><label><input type="radio" name="d6w2" value="a"> the mass \(m\)</label><label><input type="radio" name="d6w2" value="b"> the spring \(k\)</label><label><input type="radio" name="d6w2" value="c"> the outside force \(F\)</label><label><input type="radio" name="d6w2" value="d"> the damping \(c\)</label></div>
+      <div class="why">The damper (shock absorber) removes the energy of the bounce. Small \(c\) means small \(\zeta\): many bounces before it settles. Good shocks settle it in about one bounce.</div></div>
+    <p><b>How today uses it:</b> until now \(M\) came from your stick. Today a computer chooses \(M\) from what the sensors measure. You will see that this is like bolting an <b>extra spring and an extra damper</b> onto Day 5's picture.</p>
+  </div>
+  <div class="grid2">
+    <div class="card">
+      <h3>The puzzle from your flights</h3>
+      <svg class="fig" viewBox="0 0 360 150" role="img" aria-label="Two sketched climb paths: Flight 2 in ANGLE mode with a wavy start that becomes smooth higher up, and Flight 3 in MANUAL with a smooth climb. Sketches, not data.">
+        <line x1="10" y1="135" x2="350" y2="135" class="lm"/>
+        <text x="12" y="20" class="b">Flight 2 · ANGLE</text>
+        <path d="M20,130 C40,118 50,128 65,112 C80,96 88,112 102,96 C118,80 124,92 140,78 C170,60 200,50 240,38 L340,14" class="la"/>
+        <text x="190" y="78" class="s">pitched up and down early,</text><text x="190" y="92" class="s">steady once higher</text>
+        <text x="12" y="146" class="s">sketch, not data · Flight 3 (MANUAL): smooth climb, no oscillation seen</text>
+      </svg>
+      <p><b>Flight 2</b> (May 31, 2025, ANGLE, calm air about 3 mph). <b>Flight 3</b> (June 7, 2025, MANUAL). ANGLE runs a feedback loop on pitch. MANUAL does not. Many other things also differed between the flights.</p>
+      <p class="soft"><b>Today's question: how does a feedback loop work, and can a loop that is meant to steady a plane ever make it wobble?</b></p>
+      <p class="small">This is a general question about loops, not a verdict on Flight 2. There is no flight data log (Blackbox), so the cause is not known. Day 7 sets up the tests.</p>
+    </div>
+    <div class="card">
+      <h3>Where this fits</h3>
+      <ul>
+        <li><a href="Day01_Stick_to_Force.html">Day 1</a>: stick → servo → elevator → tail force → moment. Tail force grows as \(V^2\), because \(q = \tfrac12\rho V^2\).</li>
+        <li><a href="Day03_Calculus_of_Motion.html">Day 3</a>: Euler's method, small time steps \(\Delta t\); Riemann sums.</li>
+        <li><a href="Day05_Rotation_Stability.html">Day 5</a>: the pitch equation and its \(\omega_n\), \(\zeta\).</li>
+      </ul>
+      <div class="predict">
+        <h4>Prediction 1 · More correction</h4>
+        <p>A controller corrects the nose in proportion to how far it is from the target. You double how hard it corrects. What happens?</p>
+        <div class="opts">
+          <label><input type="radio" name="d6p1" value="a"> It always settles faster and better</label>
+          <label><input type="radio" name="d6p1" value="b"> Faster at first, but it may overshoot or wobble</label>
+          <label><input type="radio" name="d6p1" value="c"> Nothing changes</label>
+        </div>
+        <button type="button" class="ghost" data-reveal="d6r1">Check</button>
+        <div class="reveal" id="d6r1"><b>Faster at first, but it may overshoot or wobble.</b> A stronger correction acts like a stiffer spring: the nose snaps toward the target faster, arrives with more speed and swings past. If the correction also arrives late (delay), stronger can even mean unstable. You will see both today.</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 2 · OPEN VS CLOSED ================= -->
+<section class="step" id="openclosed" data-title="Open vs closed loop">
+  <h2>2 · Open loop vs closed loop</h2>
+  <p class="focus">Focus: a closed loop measures the result and corrects. An open loop does not look.</p>
+  <div class="grid2">
+    <div class="card">
+      <h3>Everyday examples</h3>
+      <p><b>Shower.</b> You turn the knob, feel the water, turn again. Skin = sensor, brain = controller, hand = actuator: a <b>closed loop</b>. Set the knob from memory and walk away: an <b>open loop</b>.</p>
+      <p><b>Cruise control.</b> The car measures its speed, compares it with the set speed, and adds throttle on a hill. Closed loop.</p>
+      <p><b>The shower's delay.</b> Hot water takes a second to arrive. Turn the knob too hard and you overshoot from cold to scalding and back. Keep that picture: it is today's oscillation problem.</p>
+    </div>
+    <div class="card">
+      <h3>On the Lark</h3>
+      <p><b>MANUAL</b> is open loop for pitch: stick → mixer and limits → servo actuator (servo) → elevator. Nothing checks where the nose went. Only the plane's own stability (Day 5) pulls it back.</p>
+      <p><b>ANGLE</b> is closed loop: the stick sets a target angle, the inertial measurement unit (IMU) measures the actual angle, and the flight controller (FC) moves the elevator to shrink the difference, about 2,000 times per second.</p>
+      <figure class="photo sm"><img src="img/photos/d01_flight_controller_matek_f405_wse.jpg" alt="A small blue circuit board with chips and many solder pads, connected by colored wires to a little USB and buzzer board." loading="lazy">
+      <figcaption>A <b>flight controller (FC)</b> made for fixed-wing planes, a cousin of your SpeedyBee F405 WING APP. The loop runs on its processor; the IMU chip on the board is the sensor. <span class="credit">"MATEKSys F405-WSE FC" by SokilFPV, CC BY-SA 4.0, via Wikimedia Commons (resized).</span></figcaption></figure>
+    </div>
+  </div>
+  <div class="scroll"><svg class="fig" style="min-width:600px" viewBox="0 0 760 230" role="img" aria-label="Two block diagrams. Top: open loop, stick to servo to plane to motion, no return path. Bottom: closed loop with a sensor feeding back to a comparison.">
+    <text x="12" y="24" class="b">Open loop (MANUAL)</text>
+    <rect x="20" y="38" width="100" height="40" rx="8" class="bx"/><text x="44" y="63" class="b">stick</text>
+    <line x1="120" y1="58" x2="178" y2="58" class="ln" marker-end="url(#d6ar)"/>
+    <rect x="180" y="38" width="130" height="40" rx="8" class="bx"/><text x="194" y="63" class="b">servo, elevator</text>
+    <line x1="310" y1="58" x2="368" y2="58" class="ln" marker-end="url(#d6ar)"/>
+    <rect x="370" y="38" width="100" height="40" rx="8" class="bx"/><text x="396" y="63" class="b">plane</text>
+    <line x1="470" y1="58" x2="528" y2="58" class="ln" marker-end="url(#d6ar)"/>
+    <text x="534" y="63">nose moves (nobody checks)</text>
+    <text x="12" y="118" class="b">Closed loop (ANGLE)</text>
+    <text x="16" y="152" class="s">target</text>
+    <line x1="56" y1="148" x2="96" y2="148" class="ln" marker-end="url(#d6ar)"/>
+    <circle cx="110" cy="148" r="13" class="sum"/><text x="104" y="153" class="b">Σ</text>
+    <line x1="123" y1="148" x2="178" y2="148" class="la" marker-end="url(#d6arA)"/><text x="136" y="140" class="a">error</text>
+    <rect x="180" y="128" width="130" height="40" rx="8" class="bxa"/><text x="206" y="153" class="b">controller</text>
+    <line x1="310" y1="148" x2="368" y2="148" class="ln" marker-end="url(#d6ar)"/>
+    <rect x="370" y="128" width="100" height="40" rx="8" class="bx"/><text x="380" y="153" class="b">servo + plane</text>
+    <line x1="470" y1="148" x2="528" y2="148" class="ln" marker-end="url(#d6ar)"/><text x="534" y="153">nose moves</text>
+    <line x1="500" y1="148" x2="500" y2="205" class="ln"/><line x1="500" y1="205" x2="372" y2="205" class="ln" marker-end="url(#d6ar)"/>
+    <rect x="250" y="188" width="120" height="34" rx="8" class="bx"/><text x="268" y="210" class="b">sensor</text>
+    <line x1="250" y1="205" x2="110" y2="205" class="ln"/><line x1="110" y1="205" x2="110" y2="163" class="ln" marker-end="url(#d6ar)"/>
+    <text x="118" y="198" class="s">measured</text>
+  </svg></div>
+  <h3>Your flight modes: what loop each one runs</h3>
+  <p>Your FC runs INAV, open-source flight-control firmware. Its flight modes differ in what the stick means and which loops are closed (INAV Modes wiki and Settings docs <span class="ver">doc</span>).</p>
+  <div class="scroll"><table class="pc">
+    <tr><th>Mode</th><th>Stick means</th><th>Loop</th><th>Pros</th><th>Cons</th></tr>
+    <tr><td>MANUAL</td><td>Elevator position</td><td>None ("direct servo control… no stabilization")</td><td>No controller to tune, nothing to fight you, no loop delay</td><td>Every gust is yours to fix; takes practice</td></tr>
+    <tr><td>ACRO (acrobatic)</td><td>Rotation rate (full stick = 200 °/s by default)</td><td>Rate loop on the gyro</td><td>Crisp, holds the rate you ask for, rejects bumps</td><td>Does not level itself; gains must suit the plane</td></tr>
+    <tr><td>ANGLE</td><td>Attitude angle (full stick = 45° by default)</td><td>Angle loop around a rate loop</td><td>Self-levels; easiest for a beginner</td><td>Two loops to tune; needs a good attitude estimate</td></tr>
+    <tr><td>HORIZON</td><td>Angle near center stick, rate at large stick</td><td>Blend of ANGLE and ACRO</td><td>Self-levels but still allows big maneuvers</td><td>Behavior changes across the stick range</td></tr>
+    <tr><td>Navigation modes</td><td>Little or nothing: the autopilot flies</td><td>Position and altitude loops on top of the attitude loops</td><td>Return to home (RTH), waypoints, loiter</td><td>Need a global navigation satellite system (GNSS) receiver such as GPS (Global Positioning System), and good tuning underneath</td></tr>
+  </table></div>
+  <p class="small">What you used: ANGLE on Flights 1 and 2, MANUAL on Flight 3 (the On-Screen Display (OSD) showed MANU). Your INAV version and gains are <span class="unk">unknown</span>.</p>
+</section>
+
+<!-- ================= 3 · THE LOOP AND THE ERROR ================= -->
+<section class="step" id="error" data-title="The error signal">
+  <h2>3 · Everything starts with the error</h2>
+  <p class="focus">Focus: the error \(e(t)\) = target minus measured. Its sign tells the controller which way to push.</p>
+  <div class="grid2">
+    <div class="card">
+      <h3>Definition</h3>
+      <p>The controller only ever sees one thing: how far off it is. That is the <b>error signal</b>, a function of time:</p>
+      <div class="eq">\[ e(t) = \theta_t(t) - \theta_m(t) \]</div>
+      <p class="vars"><b>\(\theta_t\)</b> target pitch angle [rad] · <b>\(\theta_m\)</b> measured pitch angle [rad] · <b>\(e\)</b> error [rad]. This is a <b>scalar equation</b>: pitch angles are signed numbers about one axis (positive = nose up), not vectors.</p>
+      <div class="units">[rad] − [rad] = [rad]. The error always has the same unit as the thing you measure.</div>
+      <p>The sign tells the controller which way to push (see the picture).</p>
+    </div>
+    <div class="card">
+      <h3>Number check</h3>
+      <p>Target 10°, measured 4°. Then \(e = 10^\circ - 4^\circ = +6^\circ\). In radians: \(6 \times \pi/180 = 0.105\) rad. Positive, so the controller asks for nose up.</p>
+      <p>A second later the nose is at 12°: \(e = 10^\circ - 12^\circ = -2^\circ\). Negative: nose down a little.</p>
+      <svg class="fig" viewBox="0 0 360 200" role="img" aria-label="Side view: a dashed target line at 10 degrees and the nose at 4 degrees. The gap between them is the error e, plus 6 degrees, drawn as an accent arc. Angles drawn 2.5 times larger.">
+        <text x="10" y="22" class="b">e &gt; 0: nose below target → push nose up</text>
+        <text x="10" y="40" class="s">e &lt; 0: nose above target → push nose down</text>
+        <text x="10" y="56" class="s">e = 0: on target → no correction</text>
+        <line x1="30" y1="170" x2="330" y2="170" class="lm dash"/><text x="236" y="188" class="s">horizon θ = 0</text>
+        <line x1="30" y1="170" x2="284" y2="51.7" class="lm dash"/><text x="64" y="112" class="s">target θₜ = 10°</text>
+        <line x1="30" y1="170" x2="306" y2="121.4" class="ln" stroke-width="5"/><text x="186" y="163" class="b">nose θₘ = 4°</text>
+        <circle cx="30" cy="170" r="5" class="fillink"/>
+        <path d="M276.2,126.6 A250,250 0 0 0 258,66" class="la" marker-end="url(#d6arA)"/>
+        <text x="272" y="96" class="a">e = +6°</text>
+        <text x="10" y="198" class="s">angles drawn 2.5× larger</text>
+      </svg>
+      <p>The next three screens turn this one number into an elevator command, using three simple ideas: P, I and D.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 4 · P ================= -->
+<section class="step" id="pterm" data-title="P: a spring">
+  <h2>4 · P: push in proportion to the error</h2>
+  <p class="focus">Focus: a P controller acts like an extra spring. A spring alone leaves a steady error.</p>
+  <div class="grid2">
+    <div class="card">
+      <h3>The idea</h3>
+      <p><b>Proportional</b> control: the bigger the error, the bigger the push.</p>
+      <div class="eq">\[ \delta_e = K_P\, e \]</div>
+      <p class="vars"><b>\(\delta_e\)</b> elevator deflection [rad], positive = trailing edge up = nose-up moment (this course's convention; many textbooks use the opposite sign) · <b>\(K_P\)</b> proportional gain [rad of elevator per rad of error, so no unit]. Scalar equation.</p>
+      <div class="units">[\(K_P\)]·[rad] = [rad]: \(K_P\) is dimensionless here.</div>
+      <p><b>Number check:</b> \(K_P = 0.8\), error 6° → elevator \(0.8 \times 6^\circ = 4.8^\circ\) trailing edge up.</p>
+      <h3>Why P acts like a spring</h3>
+      <p>From Day 1, the elevator makes a moment \(M = b\,\delta_e\), where \(b\) is the moment per radian of elevator [N·m/rad]. So the P controller makes</p>
+      <div class="eq">\[ M_P = b K_P (\theta_t - \theta) \]</div>
+      <p>That is exactly a torsion spring: a moment proportional to how far you are from a rest position, pulling you back. Its rest position is the target \(\theta_t\).</p>
+    </div>
+    <div class="card">
+      <h3>Two springs pulling on one nose</h3>
+      <svg class="fig" id="springFig" viewBox="0 0 380 250" role="img" aria-label="A pivot with a bar (the nose). A spring below pulls it toward the horizon (the plane's own stability), a spring above pulls it toward the target line. The bar rests in between. Angles drawn twice as large for clarity."></svg>
+      <p>Balance the two moments at rest (\(\ddot\theta = \dot\theta = 0\)): \(k\theta = bK_P(\theta_t - \theta)\). Solve for \(\theta\):</p>
+      <div class="eq">\[ \theta_{\text{ss}} = \frac{bK_P}{k + bK_P}\,\theta_t \]</div>
+      <p class="small">"ss" = steady state. Scalar equation. The fraction is always below 1, so the nose <b>never quite reaches</b> the target. That gap is the <b>steady-state error</b>.</p>
+    </div>
+  </div>
+  <div class="predict">
+    <h4>Prediction 2 · P alone</h4>
+    <p>Lark at 15 m/s: the plane's own stiffness is \(k \approx 4.83\) N·m/rad (Day 5's worked example) and the elevator gives \(b \approx 6.84\) N·m per radian (Day 1 chain, screen 14). With \(K_P = 0.8\) and a 10° target, where does the nose settle?</p>
+    <div class="opts">
+      <label><input type="radio" name="d6p2" value="a"> Exactly 10°</label>
+      <label><input type="radio" name="d6p2" value="b"> About 5.3°</label>
+      <label><input type="radio" name="d6p2" value="c"> About 2.5°</label>
+    </div>
+    <button type="button" class="ghost" data-reveal="d6r2">Check</button>
+    <div class="reveal" id="d6r2"><b>About 5.3°.</b> \(bK_P = 6.84 \times 0.8 = 5.47\) N·m/rad. Then \(\theta_{\text{ss}} = \dfrac{5.47}{4.83 + 5.47} \times 10^\circ = 0.531 \times 10^\circ = 5.3^\circ\). The steady error is 4.7°. Doubling \(K_P\) to 1.6 gives \(10.9/(4.83+10.9)\times 10^\circ = 6.9^\circ\): closer, never exact. The plane's own spring always takes its share. To get rid of the leftover error you need something that keeps growing while any error remains. That is the I term (next screen).</div>
+  </div>
+</section>
+
+<!-- ================= 5 · I ================= -->
+<section class="step" id="iterm" data-title="I: running sum">
+  <h2>5 · I: add up the error over time</h2>
+  <p class="focus">Focus: the I term is the integral of the error, which in code is a running Riemann sum.</p>
+  <div class="grid2">
+    <div class="card">
+      <h3>The idea</h3>
+      <p>If a small error just sits there, P gives a small, fixed push forever. The <b>integral</b> term keeps a running total of the error. As long as any error remains, the total keeps growing, and so does the push, until the error is gone.</p>
+      <div class="eq">\[ u_I(t) = K_I \int_0^t e(s)\,ds \]</div>
+      <p class="vars"><b>\(u_I\)</b> integral part of the command [rad of elevator] · <b>\(K_I\)</b> integral gain [1/s] · <b>\(s\)</b> the dummy time variable inside the integral [s]. Scalar equation.</p>
+      <div class="units">[\(K_I\)]·[rad·s] = [1/s]·[rad·s] = [rad]. The integral of an error in rad over time in s has unit rad·s.</div>
+      <h3>In code it is a Riemann sum (Calc BC)</h3>
+      <p>The computer can't integrate a smooth curve. Every \(\Delta t\) it adds one thin rectangle, height \(e\), width \(\Delta t\): a <b>left Riemann sum</b> that grows one rectangle per loop.</p>
+<pre class="code">i_sum = i_sum + e * dt        # one rectangle per loop
+u_I   = K_I * i_sum</pre>
+      <p><b>Number check:</b> a constant error of 2° for 1 s, with \(\Delta t = 0.5\) ms: 2,000 rectangles of \(2^\circ \times 0.0005\) s = 2.0 °·s. Same as the exact integral \(\int_0^1 2\,ds = 2\).</p>
+    </div>
+    <div class="card">
+      <h3>See P, I and D on one error curve</h3>
+      <p>Drag the time cursor. P looks at the <b>height</b> of the error now, I at the <b>area</b> so far, D at the <b>slope</b> now.</p>
+      <svg class="fig" id="trioFig" viewBox="0 0 400 230" role="img" aria-label="An error curve that decays with overshoot. The shaded area up to the cursor is the integral, the vertical bar is the error now, the tangent line is the derivative."></svg>
+      <div class="ctrl" id="trioCtl"></div>
+      <div class="readout" id="trioOut"></div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>The price of I: overshoot and windup</h3>
+    <p><b>Overshoot.</b> The sum only shrinks when the error changes sign. So the nose has to pass the target before the I term starts to come down. Too much \(K_I\) means a big overshoot and a slow wobble.</p>
+    <p><b>Windup.</b> If the plane can't respond (held in your hand before launch, or the elevator already at its stop), the error stays and the sum keeps growing, maybe to a huge value. When the plane is free again, that stored push is released all at once. The windup lab on screen 9 shows it.</p>
+  </div>
+</section>
+
+<!-- ================= 6 · D ================= -->
+<section class="step" id="dterm" data-title="D: slope and noise">
+  <h2>6 · D: react to how fast the error changes</h2>
+  <p class="focus">Focus: the D term is a finite difference. It adds damping, but it multiplies sensor noise.</p>
+  <div class="grid2">
+    <div class="card">
+      <h3>The idea</h3>
+      <p>If the nose is rushing toward the target, the error is shrinking fast. A good pilot eases off before arriving. The <b>derivative</b> term does that: it pushes against the rate of change.</p>
+      <div class="eq">\[ u_D = K_D\,\frac{de}{dt} \approx K_D\,\frac{e_n - e_{n-1}}{\Delta t} \]</div>
+      <p class="vars"><b>\(K_D\)</b> derivative gain [s] · <b>\(e_n\)</b> error at loop number \(n\) [rad] · <b>\(\Delta t\)</b> loop period [s]. Scalar equation. The right side is the <b>backward finite difference</b>: the slope of the secant line over one step, your BC definition of the derivative before the limit.</p>
+      <div class="units">[s]·[rad]/[s] = [rad].</div>
+      <p><b>Why it is damping.</b> With a fixed target, \(de/dt = -\dot\theta = -\omega\). So \(u_D = -K_D\,\omega\) and the moment is \(-bK_D\,\omega\): a moment against the rotation rate, proportional to it. That is exactly Day 5's damping term \(c\dot\theta\). D adds \(bK_D\) to \(c\).</p>
+    </div>
+    <div class="card">
+      <h3>The price of D: noise</h3>
+      <p>Every sensor reading has a little random noise. Dividing a small random difference by a tiny \(\Delta t\) makes it huge. Try it:</p>
+      <svg class="chart" id="noiseChart" style="height:150px" aria-label="Measured angle with noise"></svg>
+      <svg class="chart" id="noiseChart2" style="height:170px" aria-label="True rate and the rate computed by finite difference from the noisy angle"></svg>
+      <div class="legend"><span>top: measured θ (2 Hz wobble + noise)</span><span>bottom: dashed true dθ/dt, solid finite difference</span></div>
+      <div class="ctrl" id="noiseCtl"></div>
+      <div class="readout" id="noiseOut"></div>
+      <p class="small"><b>Number check:</b> noise of 0.1° on each reading, \(\Delta t\) = 0.5 ms. A difference of two noisy readings is about \(0.1^\circ \times \sqrt2 = 0.14^\circ\). Divided by 0.0005 s that is about 280 °/s of fake "rate". That is why INAV's default fixed-wing D gain is 0 and why real D terms are filtered.</p>
+    </div>
+  </div>
+</section>
+
+
+<!-- ================= 6b · SAME IDEA, DIFFERENT WAYS ================= -->
+<section class="step" id="forms" data-title="Four ways to write PID">
+  <h2>7 · Same idea, different ways to write it</h2>
+  <p class="focus">Focus: the proportional–integral–derivative (PID) controller you just built appears in books, docs and code in four forms. They all say the same thing.</p>
+  <div class="scroll">  <svg class="fig" style="min-width:460px;max-width:640px" viewBox="0 0 520 170" role="img" aria-label="PID block diagram: the error e splits into three branches, K_P times e, K_I times the integral of e, and K_D times de/dt. The three add up to the command u.">
+    <text x="8" y="90" class="a">e(t)</text>
+    <line x1="40" y1="85" x2="80" y2="85" class="la"/>
+    <line x1="80" y1="30" x2="80" y2="140" class="la"/>
+    <line x1="80" y1="30" x2="128" y2="30" class="la" marker-end="url(#d6arA)"/><line x1="80" y1="85" x2="128" y2="85" class="la" marker-end="url(#d6arA)"/><line x1="80" y1="140" x2="128" y2="140" class="la" marker-end="url(#d6arA)"/>
+    <rect x="130" y="12" width="170" height="36" rx="8" class="bx"/><text x="142" y="35" class="b">P: K_P · e</text><text x="312" y="35" class="s">height now</text>
+    <rect x="130" y="67" width="170" height="36" rx="8" class="bx"/><text x="142" y="90" class="b">I: K_I · ∫ e dt</text><text x="312" y="90" class="s">area so far</text>
+    <rect x="130" y="122" width="170" height="36" rx="8" class="bx"/><text x="142" y="145" class="b">D: K_D · de/dt</text><text x="312" y="145" class="s">slope now</text>
+    <line x1="300" y1="30" x2="430" y2="76" class="ln" marker-end="url(#d6ar)"/><line x1="380" y1="85" x2="428" y2="85" class="ln" marker-end="url(#d6ar)"/><line x1="300" y1="140" x2="430" y2="94" class="ln" marker-end="url(#d6ar)"/>
+    <circle cx="444" cy="85" r="14" class="sum"/><text x="438" y="90" class="b">Σ</text>
+    <line x1="458" y1="85" x2="500" y2="85" class="ln" marker-end="url(#d6ar)"/><text x="476" y="76" class="b">u</text>
+  </svg></div>
+  <div class="scroll"><table class="pc" style="min-width:680px">
+    <tr><th>Form</th><th>How it looks</th><th>Where you will meet it</th></tr>
+    <tr><td>Continuous time (calculus)</td><td>\(u(t) = K_P\,e(t) + K_I\displaystyle\int_0^t e(s)\,ds + K_D\,\frac{de}{dt}\)</td><td>Calc BC style; physics and engineering textbooks; Wikipedia. <b>This course uses it for derivations</b> (screen 10).</td></tr>
+    <tr><td>Discrete time (what a computer does)</td><td>\(u_n = K_P\,e_n + K_I\displaystyle\sum_{j=0}^{n} e_j\,\Delta t + K_D\,\frac{e_n - e_{n-1}}{\Delta t}\)</td><td>Numerical methods; flight-controller documentation; Day 3's Euler method. The integral became a Riemann sum, the derivative a finite difference.</td></tr>
+    <tr><td>INAV-style PIFF (proportional–integral–feedforward, on the rate)</td><td>\(u = k_P(r_t - \omega_m) + k_I\sum (r_t - \omega_m)\Delta t + k_{\text{FF}}\,r_t\)</td><td>INAV's docs and source code; the Configurator settings <code>fw_p_pitch</code>, <code>fw_i_pitch</code>, <code>fw_ff_pitch</code>. D is off by default and a feedforward (FF) term is added (screen 11).</td></tr>
+    <tr><td>Python</td><td><code>i_sum += e*dt</code><br><code>d = (e - e_prev)/dt</code><br><code>u = Kp*e + Ki*i_sum + Kd*d</code></td><td>Your simulator (screen 17) and the in-page Python lab.</td></tr>
+    <tr><td>Preview only: transfer function</td><td>\(C(s) = K_P + \dfrac{K_I}{s} + K_D\,s\)</td><td><b>You'll see this in college control courses</b> (Laplace transforms). There \(s\) stands for "take \(d/dt\)" and \(1/s\) for "integrate". Not used in this course.</td></tr>
+  </table></div>
+  <div class="grid2" style="margin-top:14px">
+    <div class="card"><h3>How to translate</h3>
+      <ul><li>\(\int\,dt\) ↔ \(\sum \ldots \Delta t\) ↔ <code>total += x*dt</code></li>
+      <li>\(\dfrac{d}{dt}\) ↔ \(\dfrac{\Delta}{\Delta t}\) ↔ <code>(x - x_prev)/dt</code></li>
+      <li>\(e(t)\) ↔ \(e_n\) (the value at loop number \(n\), time \(t = n\Delta t\)) ↔ <code>e</code></li></ul>
+    </div>
+    <div class="card"><h3>Number check: one loop step</h3>
+      <p>\(K_P = 0.8\), \(K_I = 2\) /s, \(K_D = 0.05\) s, \(\Delta t = 0.0005\) s. The sum so far is 0.100 rad·s, the error went from 0.0520 to 0.0518 rad.</p>
+      <p>P: \(0.8 \times 0.0518 = 0.0414\). I: \(2 \times (0.100 + 0.0518 \times 0.0005) = 0.2001\). D: \(0.05 \times (-0.0002/0.0005) = -0.020\). Total \(u = 0.2215\) rad = 12.7° of elevator.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 8 · DELAY ================= -->
+<section class="step" id="delay" data-title="Delay">
+  <h2>8 · Delay: a correction that arrives late</h2>
+  <p class="focus">Focus: every loop has a small delay. A push that arrives late can add energy to a wobble instead of removing it.</p>
+  <div class="grid2">
+    <div class="card">
+      <h3>Where the delay comes from</h3>
+      <p>INAV computes a new command every <b>500 µs</b> (<code>looptime</code> = 500 <span class="ver">doc</span>), so \(\Delta t = 0.0005\) s, a 2 kHz loop. But the command waits in a chain of small stages before the elevator moves:</p>
+      <div class="scroll"><table>
+        <tr><th>Stage</th><th>INAV default <span class="ver">doc</span></th><th>Rough wait</th></tr>
+        <tr><td>Gyro low-pass filter</td><td><code>gyro_main_lpf_hz</code> 60 Hz</td><td>\(1/(2\pi\cdot 60) \approx 2.7\) ms</td></tr>
+        <tr><td>Servo output filter</td><td><code>servo_lpf_hz</code> 20 Hz</td><td>\(1/(2\pi\cdot 20) \approx 8\) ms</td></tr>
+        <tr><td>Servo pulse rate</td><td><code>servo_pwm_rate</code> 50 Hz</td><td>a pulse every 20 ms, so about 10 ms on average</td></tr>
+        <tr><td>Servo motor turning</td><td>depends on the servo</td><td><span class="unk">unknown</span></td></tr>
+      </table></div>
+      <p class="small">A low-pass filter smooths a signal by averaging recent values; \(1/(2\pi f_c)\) is roughly how long it takes to catch up. The known waits add to about 20 ms, so the lab uses 20 ms <span class="assume">assumption</span>. Your Lark's real settings are <span class="unk">unknown</span>.</p>
+    </div>
+    <div class="card">
+      <h3>Why late can be bad</h3>
+      <p>Picture pushing a child on a swing. Push <i>against</i> the motion and the swing slows. Push at the wrong moment and you pump it higher. Below, the nose is wobbling. Solid: its rotation rate. Dashed: a damper's push, which sees the rate \(\tau\) seconds late. Opposite signs remove energy; same signs pump it in.</p>
+      <div class="ctrl" id="delayCtl"></div>
+      <svg class="chart" id="delayChart" aria-label="Rotation rate and the delayed damping push"></svg>
+      <div class="legend"><span>solid: rotation rate ω(t)</span><span>dashed: push −K·ω(t − τ), scaled</span></div>
+      <div class="readout" id="delayOut"></div>
+    </div>
+  </div>
+  <div class="predict">
+    <h4>Prediction 3 · How late is too late?</h4>
+    <p>The nose wobbles at 2 Hz (period 0.5 s). At what delay does the damper's push stop removing energy and start adding it? Predict, then check with the sliders.</p>
+    <div class="opts">
+      <label><input type="radio" name="d6p3" value="a"> 25 ms</label>
+      <label><input type="radio" name="d6p3" value="b"> 125 ms</label>
+      <label><input type="radio" name="d6p3" value="c"> 250 ms</label>
+      <label><input type="radio" name="d6p3" value="d"> Never, a damper always helps</label>
+    </div>
+    <button type="button" class="ghost" data-reveal="d6r3">Check</button>
+    <div class="reveal" id="d6r3"><b>125 ms, a quarter of the period.</b> At a quarter-period delay the push is exactly out of step with the motion: no energy added or removed. Later than that, it adds energy. Screen 15 proves this with one integral: the work per cycle is \(W = -\pi K A^2 \Omega \cos(\Omega\tau)\), which changes sign when \(\Omega\tau = \pi/2\). Here \(\Omega = 2\pi \cdot 2 = 12.6\) rad/s, so \(\tau = \pi/(2\cdot 12.6) = 0.125\) s. <b>The link to gain:</b> a higher gain makes the loop respond to faster wobbles. A faster wobble has a shorter period, so the same fixed delay becomes a bigger fraction of it. That is why delay plus high gain oscillates.</div>
+  </div>
+</section>
+
+<!-- ================= 9 · SATURATION & WINDUP ================= -->
+<section class="step" id="saturation" data-title="Saturation and windup">
+  <h2>9 · The elevator has a stop: saturation and windup</h2>
+  <p class="focus">Focus: when the servo hits its limit, more command does nothing, and the I sum can wind up while it waits.</p>
+  <div class="grid2">
+    <div class="card">
+      <h3>Saturation</h3>
+      <p>The controller can ask for any number; the servo arm can only turn so far. INAV clips its total output to ±500 (its internal units, ±500 = full throw) <span class="ver">source code</span>. The model turns ±500 into ±20° of elevator <span class="assume">assumption</span>; your real throw is <span class="unk">unknown</span>.</p>
+      <svg class="chart" id="satChart" aria-label="Requested command and the clipped command that the servo can actually deliver"></svg>
+      <p class="small">Dashed: what the controller asks for. Solid: what the elevator delivers. While clipped, the loop is effectively open.</p>
+      <figure class="photo sm"><img src="img/photos/d01_rc_servo_with_horn.jpg" alt="A black hobby servo with a two-armed servo horn on its output shaft and a three-wire cable with a connector." loading="lazy">
+      <figcaption>A <b>servo actuator (servo)</b> with its servo horn. Its arm has a mechanical end of travel: that is where saturation happens. <span class="credit">"SERV-05-ST (14337807344)" by oomlout, CC BY-SA 2.0, via Wikimedia Commons (resized).</span></figcaption></figure>
+    </div>
+    <div class="card">
+      <h3>Integrator windup</h3>
+      <p>While the plane cannot respond (held in your hand, or the elevator at its stop), the error stays large and the I sum keeps growing. When the plane is free again, that stored push comes out all at once: overshoot. <b>Anti-windup</b> stops the growth, for example by capping the sum.</p>
+      <p>INAV does this in several ways <span class="ver">doc</span>: <code>pid_iterm_limit_percent</code> = 33 caps the I term at 33% of the output, about 165 of 500 units (the docs say it "solves the problem of servo saturation before take-off/throwing the airplane into the air"); an "I-term lock" holds I down briefly after you release the sticks; and auto launch disables the I gain during the launch.</p>
+    </div>
+  </div>
+  <h3>Lab: windup before a launch</h3>
+  <p>ANGLE mode asks for 10° from the start, but the plane is held level until release. The simulation uses the INAV loop you will meet on screens 11–12; for now just watch the I term. It flies at 15 m/s from release <span class="assume">assumption</span>: a real hand launch starts slower.</p>
+  <div class="lab">
+    <div>
+      <div class="ctrl" id="wuCtl"></div>
+      <label class="chk"><input type="checkbox" id="wuLim" checked> I limit on (INAV default: 165 units)</label>
+      <div class="readout" id="wuOut"></div>
+    </div>
+    <div class="charts3">
+      <svg class="chart" id="wTheta" aria-label="Pitch angle after release"></svg>
+      <svg class="chart" id="wI" aria-label="I term value with the limit lines"></svg>
+    </div>
+  </div>
+  <div class="predict">
+    <h4>Prediction 4 · Held for 2.5 s, I limit OFF</h4>
+    <p>With the I limit OFF and the plane held for 2.5 s, what does the nose do right after release?</p>
+    <div class="opts">
+      <label><input type="radio" name="d6p6" value="a"> Rises gently to 10°</label>
+      <label><input type="radio" name="d6p6" value="b"> Shoots well past 10°, then comes back</label>
+      <label><input type="radio" name="d6p6" value="c"> Stays near 0°</label>
+    </div>
+    <button type="button" class="ghost" data-reveal="d6r6">Check</button>
+    <div class="reveal" id="d6r6"><b>Shoots well past 10°.</b> While held, the error never shrinks, so the I term grows at a steady rate: about 150 units per second with this lab's I gain of 20 (\(20/4 \times 30.5\) °/s ≈ 152), or about 53 per second at the default 7. After 2.5 s that is about 380 units, about 15° of elevator, stored up and released at once. With the limit on, it stops at 165 units (6.6°), so the overshoot is smaller. Untick the box and compare. This is why INAV's docs connect the I limit to "throwing the airplane into the air".</div>
+  </div>
+</section>
+
+<!-- ================= 10 · CLOSED LOOP = DAY 5 AGAIN ================= -->
+<section class="step" id="secondorder" data-title="Closed loop = Day 5 again">
+  <h2>10 · The closed loop is Day 5's suspension, with extra parts</h2>
+  <p class="focus">Focus: P acts like an extra spring, D like an extra shock absorber. So the gains change Day 5's \(\omega_n\) and \(\zeta\).</p>
+  <div class="grid2">
+    <div>
+      <svg class="fig" id="msdFig" viewBox="0 0 360 260" role="img" aria-label="Day 5's mass on a spring k and a damper c, with a second spring b K_P and a second damper b K_D added by the controller, drawn in the accent color.">
+        <rect x="60" y="40" width="240" height="56" rx="8" class="bx"/>
+        <text x="96" y="64" class="b">the nose (inertia I_yy)</text><text x="96" y="84" class="s">moves up and down by θ</text>
+        <line x1="20" y1="226" x2="340" y2="226" class="ln"/>
+        <g id="msdParts"></g>
+        <text x="58" y="250" class="s">plane's own (Day 5)</text>
+        <text x="206" y="250" class="a">added by the controller</text>
+      </svg>
+    </div>
+    <div class="card">
+      <h3>Read the picture</h3>
+      <ul>
+        <li><b>Spring \(k\)</b> and <b>damper \(c\)</b>: the Lark's own, from Day 5.</li>
+        <li><b>Spring \(bK_P\)</b>: P pushes back in proportion to the error (screen 4).</li>
+        <li><b>Damper \(bK_D\)</b>: D pushes against the rotation rate (screen 6).</li>
+      </ul>
+      <p>Springs side by side add up, and so do dampers. So the controlled plane is still a Day 5 system, just with a <b>stiffer spring</b> \(k' = k + bK_P\) and a <b>stronger damper</b> \(c' = c + bK_D\).</p>
+      <p class="small">To keep \(I\) (the integral term) and \(I\) (inertia) apart, today inertia is \(I_{yy}\): the pitch axis is called \(y\).</p>
+    </div>
+  </div>
+  <h3>The same story in three short steps</h3>
+  <ol class="steps">
+    <li><b>Day 5's equation</b> (scalar equation about the pitch axis), with the moment now coming from the controller, \(M = b\,\delta_e\), and \(\delta_e = K_P(\theta_t - \theta) - K_D\dot\theta\):
+      <div class="eq">\[ I_{yy}\ddot\theta + c\dot\theta + k\theta = bK_P(\theta_t - \theta) - bK_D\dot\theta \]</div></li>
+    <li><b>Collect the \(\theta\) terms on the left</b> (plain algebra):
+      <div class="eq">\[ I_{yy}\ddot\theta + \underbrace{(c + bK_D)}_{c'}\,\dot\theta + \underbrace{(k + bK_P)}_{k'}\,\theta = bK_P\,\theta_t \]</div>
+      Same shape as Day 5. The target on the right acts like a steady outside push.</li>
+    <li><b>Use Day 5's formulas with the new numbers:</b>
+      <div class="eq">\[ \omega_n = \sqrt{\frac{k'}{I_{yy}}}, \qquad \zeta = \frac{c'}{2\sqrt{k'\,I_{yy}}} \]</div>
+      <div class="units">Same units as Day 5: \(\sqrt{(\mathrm{N{\cdot}m})/(\mathrm{kg{\cdot}m}^2)} = \sqrt{1/\text{s}^2} = 1/\text{s}\) for \(\omega_n\) (rad has no unit); \(\zeta\) has no unit.</div></li>
+  </ol>
+  <div class="grid2">
+    <aside class="link"><p><b>What the gains do</b> (read it straight off the formulas):</p>
+      <ul><li>Raise \(K_P\): stiffer spring, so \(\omega_n\) goes up (faster) and the steady error shrinks. But \(k'\) also sits under the square root in \(\zeta\)'s denominator, so \(\zeta\) goes <b>down</b>: more overshoot.</li>
+      <li>Raise \(K_D\): stronger damper, so \(\zeta\) goes up (calmer), \(\omega_n\) unchanged.</li></ul>
+      <p class="small"><b>Going further (optional):</b> adding I makes the equation third order, which removes the steady error. We simulate it instead of solving it by hand.</p></aside>
+    <div class="checkq" data-answer="c"><p class="qq">Quick check: you raise only \(K_D\). What changes?</p>
+      <div class="opts"><label><input type="radio" name="d6c2" value="a"> The nose wobbles faster (\(\omega_n\) up)</label><label><input type="radio" name="d6c2" value="b"> The steady error disappears</label><label><input type="radio" name="d6c2" value="c"> The wobble dies out sooner (\(\zeta\) up)</label><label><input type="radio" name="d6c2" value="d"> Nothing, D only matters with noise</label></div>
+      <div class="why">\(K_D\) adds to the damper \(c'\), which is in the top of \(\zeta\), so \(\zeta\) rises and bounces die out sooner. It is not in \(k'\), so \(\omega_n\) and the steady angle stay the same. Better shock absorbers, same springs.</div></div>
+  </div>
+</section>
+
+<!-- ================= 11 · INAV PIFF ================= -->
+<section class="step" id="piff" data-title="INAV's PIFF">
+  <h2>11 · What INAV actually runs: PIFF on the rate</h2>
+  <p class="focus">Focus: INAV's fixed-wing controller works on pitch RATE, uses P, I and feedforward, and has D off by default.</p>
+  <div class="grid2">
+    <div class="card">
+      <h3>The equations (from INAV's docs and source)</h3>
+      <p>Inside the flight controller, every 0.5 ms (rates in degrees per second, as INAV uses):</p>
+      <div class="eq">\[ e_r = r_t - \omega_m \]</div>
+      <div class="eq">\[ u = \underbrace{k_P\,e_r}_{P} + \underbrace{k_I \textstyle\sum e_r\,\Delta t}_{I} + \underbrace{k_{\text{FF}}\,r_t}_{\text{FF}} \]</div>
+      <p class="vars"><b>\(r_t\)</b> rate target [°/s] · <b>\(\omega_m\)</b> gyro rate [°/s] · <b>\(e_r\)</b> rate error [°/s] · <b>\(u\)</b> output, clipped to ±500 units. Scalar equations (pitch axis only).</p>
+      <p>The settings you see in the INAV Configurator are scaled inside the code <span class="ver">source code</span>:</p>
+      <div class="scroll"><table>
+        <tr><th>Setting</th><th>Default <span class="ver">doc</span></th><th>Inside the code</th></tr>
+        <tr><td><code>fw_p_pitch</code></td><td>5</td><td>\(k_P = 5/31 = 0.161\) units per °/s</td></tr>
+        <tr><td><code>fw_i_pitch</code></td><td>7</td><td>\(k_I = 7/4 = 1.75\) units per (°/s · s)</td></tr>
+        <tr><td><code>fw_ff_pitch</code></td><td>50</td><td>\(k_{\text{FF}} = 50/31 = 1.61\) units per °/s</td></tr>
+        <tr><td><code>fw_d_pitch</code></td><td>0</td><td>D off</td></tr>
+      </table></div>
+      <div class="units">[units per °/s]·[°/s] = [units]. All three terms add in the same output units ✓.</div>
+    </div>
+    <div class="card">
+      <h3>Why feedforward helps</h3>
+      <p><b>Feedforward (FF)</b> acts on the <b>target</b>, not the error. The moment you ask for a pitch rate, FF moves the elevator by about the amount it usually takes, without waiting for an error to build up. INAV's docs note this is "not a FeedForward from Betaflight".</p>
+      <p><b>Analogy:</b> before a hill, a good driver presses the gas a bit, without waiting for the car to slow down. P and I then only fix what the guess got wrong.</p>
+      <p><b>Number check (model):</b> ask for 30 °/s. FF gives \(1.61 \times 30 = 48\) units → \(48/500 \times 20^\circ = 1.9^\circ\) of elevator. Holding 30 °/s = 0.52 rad/s against the Lark's damping needs \(c\,\omega/b = 0.505 \times 0.52 / 0.119 = 2.2^\circ\) (with \(b\) per degree). So FF alone gets close to 90% of the answer before any error exists.</p>
+      <p class="small"><b>D in INAV.</b> If <code>fw_d_pitch</code> is set above 0, INAV's code takes the change in the <i>measured</i> gyro rate, not in the error, and filters it <span class="ver">source code</span>. That avoids a kick when the target jumps.</p>
+    </div>
+  </div>
+  <div class="checkq" data-answer="a"><p class="qq">Quick check: in INAV's PIFF, the FF term is computed from…</p>
+    <div class="opts"><label><input type="radio" name="d6c1" value="a"> the rate target \(r_t\) only</label><label><input type="radio" name="d6c1" value="b"> the rate error \(e_r\)</label><label><input type="radio" name="d6c1" value="c"> the running sum of the error</label><label><input type="radio" name="d6c1" value="d"> the slope of the error</label></div>
+    <div class="why">Feed<i>forward</i> looks only at what you ask for, so it can move the elevator before any error exists. P uses the error, I its sum, D its slope. FF is the driver pressing the gas before the hill.</div></div>
+  <h3>PID vs PIFF: the trade-off</h3>
+  <div class="scroll"><table class="pc">
+    <tr><th>Controller</th><th>Pros</th><th>Cons</th><th>Who uses it</th></tr>
+    <tr><td>PID</td><td>Classic and general; D damps fast wobbles</td><td>D amplifies noise; reacts only after an error appears</td><td>Many quadcopters, process control, textbooks</td></tr>
+    <tr><td>PIFF</td><td>FF responds instantly to the stick; a plane already has natural pitch damping, so D is rarely needed</td><td>FF needs to match the plane (wrong FF = wrong first guess); no extra damping if the plane needs it</td><td>INAV fixed wing, your Lark (D off by default)</td></tr>
+  </table></div>
+</section>
+
+<!-- ================= 12 · ANGLE CASCADE ================= -->
+<section class="step" id="cascade" data-title="ANGLE = two loops">
+  <h2>12 · ANGLE mode is two loops, one inside the other</h2>
+  <p class="focus">Focus: the outer loop turns an angle error into a rate target. The inner rate loop (PIFF) drives the elevator.</p>
+  <div class="scroll"><svg class="fig" style="min-width:620px" viewBox="0 0 800 300" role="img" aria-label="Cascaded loops: target angle minus measured angle gives the angle error, multiplied by the level gain gives a rate target. Rate target minus gyro rate goes to P and I; the rate target also goes to FF. Their sum is clipped and goes to the servo, the elevator and the plane. The gyro feeds back the rate; the attitude estimate feeds back the angle.">
+    <text x="8" y="70" class="b">θₜ</text><text x="8" y="86" class="s">stick × 45°</text>
+    <line x1="30" y1="96" x2="66" y2="110" class="ln" marker-end="url(#d6ar)"/>
+    <circle cx="80" cy="114" r="13" class="sum"/><text x="74" y="119" class="b">Σ</text><text x="62" y="102" class="s">+</text><text x="86" y="144" class="s">−</text>
+    <line x1="93" y1="114" x2="128" y2="114" class="la" marker-end="url(#d6arA)"/><text x="96" y="106" class="a">e_θ</text>
+    <rect x="130" y="90" width="110" height="48" rx="8" class="bxa"/><text x="142" y="111" class="b">angle loop</text><text x="142" y="127" class="s">× fw_p_level/6.56</text>
+    <line x1="240" y1="114" x2="300" y2="114" class="ln" marker-end="url(#d6ar)"/><text x="276" y="132" class="s">rₜ (°/s)</text>
+    <circle cx="314" cy="114" r="13" class="sum"/><text x="308" y="119" class="b">Σ</text><text x="292" y="106" class="s">+</text><text x="320" y="144" class="s">−</text>
+    <line x1="270" y1="114" x2="270" y2="40" class="ln"/><line x1="270" y1="40" x2="468" y2="40" class="ln" marker-end="url(#d6ar)"/>
+    <rect x="470" y="22" width="80" height="36" rx="8" class="bx"/><text x="488" y="45" class="b">FF·rₜ</text>
+    <line x1="327" y1="114" x2="358" y2="114" class="la" marker-end="url(#d6arA)"/><text x="330" y="106" class="a">e_r</text>
+    <rect x="360" y="90" width="100" height="48" rx="8" class="bxa"/><text x="372" y="111" class="b">P + I</text><text x="372" y="127" class="s">rate loop</text>
+    <line x1="460" y1="114" x2="496" y2="114" class="ln" marker-end="url(#d6ar)"/>
+    <line x1="510" y1="58" x2="510" y2="100" class="ln" marker-end="url(#d6ar)"/>
+    <circle cx="510" cy="114" r="13" class="sum"/><text x="504" y="119" class="b">Σ</text>
+    <line x1="523" y1="114" x2="548" y2="114" class="ln" marker-end="url(#d6ar)"/>
+    <rect x="550" y="94" width="52" height="40" rx="8" class="bx"/><text x="558" y="112" class="s">clip</text><text x="558" y="126" class="s">±500</text>
+    <line x1="602" y1="114" x2="626" y2="114" class="ln" marker-end="url(#d6ar)"/>
+    <rect x="628" y="88" width="160" height="52" rx="8" class="bx"/><text x="640" y="110" class="b">servo → elevator →</text><text x="640" y="128" class="b">Lark pitch dynamics</text>
+    <line x1="740" y1="140" x2="740" y2="196" class="ln"/>
+    <line x1="740" y1="196" x2="560" y2="196" class="ln" marker-end="url(#d6ar)"/>
+    <rect x="440" y="178" width="118" height="36" rx="8" class="bx"/><text x="456" y="201" class="b">gyro: ω</text>
+    <line x1="440" y1="196" x2="314" y2="196" class="ln"/><line x1="314" y1="196" x2="314" y2="130" class="ln" marker-end="url(#d6ar)"/>
+    <text x="324" y="188" class="s">inner (fast) feedback</text>
+    <line x1="760" y1="140" x2="760" y2="256" class="ln"/>
+    <line x1="760" y1="256" x2="560" y2="256" class="ln" marker-end="url(#d6ar)"/>
+    <rect x="380" y="238" width="178" height="36" rx="8" class="bx"/><text x="390" y="261" class="b">attitude estimate: θ</text>
+    <line x1="380" y1="256" x2="80" y2="256" class="ln"/><line x1="80" y1="256" x2="80" y2="130" class="ln" marker-end="url(#d6ar)"/>
+    <text x="96" y="248" class="s">outer (slower) feedback · gyro + accelerometer fusion</text>
+  </svg></div>
+  <div class="grid2">
+    <div class="card">
+      <h3>The outer loop in numbers</h3>
+      <p>INAV computes \(r_t = e_\theta \times \dfrac{\texttt{fw\_p\_level}}{6.56}\), clipped to ±200 °/s <span class="ver">source code</span>. Default <code>fw_p_level</code> = 20 <span class="ver">doc</span>, so the angle gain is \(K_a = 20/6.56 = 3.05\) per second.</p>
+      <div class="units">[°]·[1/s] = [°/s]: an angle error becomes a rate target ✓.</div>
+      <p><b>Number check:</b> 10° below the target → ask for \(3.05 \times 10 = 30.5\) °/s nose up. As the error shrinks, the requested rate shrinks too, so the nose slows down as it arrives.</p>
+    </div>
+    <div class="card">
+      <h3>Map it onto screen 10</h3>
+      <p>Ignore I and delay. Substitute \(r_t = K_a e_\theta\) into the PIFF equation:</p>
+      <div class="eq">\[ u = (k_P + k_{\text{FF}})K_a\,e_\theta - k_P\,\omega \]</div>
+      <p>Compare with \(\delta_e = K_P e - K_D\dot\theta\): in ANGLE mode, <b>P and FF together act as the angle spring</b> (\((k_P + k_{\text{FF}})K_a\)), and the <b>rate-loop P acts as the damper</b> (\(k_P\)). The inner P on rate is a D on angle.</p>
+      <p class="small">Why two loops? The fast inner loop handles bumps in rotation quickly using the gyro alone. The outer loop works on the attitude estimate (gyro and accelerometer blended) and is tuned gentler, so the plane levels smoothly. Splitting the job lets each loop be tuned for its own task.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 13 · GAIN VS AIRSPEED ================= -->
+<section class="step" id="airspeed" data-title="Gain vs airspeed">
+  <h2>13 · The same gain feels stronger when you fly faster</h2>
+  <p class="focus">Focus: one unit of elevator makes a moment proportional to \(q = \tfrac12\rho V^2\), so the loop's real strength changes with airspeed.</p>
+  <div class="grid2">
+    <div class="card">
+      <h3>Why (Day 1 chain)</h3>
+      <p>The elevator moment per radian of deflection is</p>
+      <div class="eq">\[ b = q\,S_t\,\ell_t\,k_\delta \cdot \frac{180}{\pi}, \qquad q = \tfrac12\rho V^2 \]</div>
+      <p class="vars">Scalar equation. \(k_\delta\) is per degree, so \(\times 180/\pi\) makes \(b\) per radian. The controller output \(u\) is fixed by the gains, but the moment \(b\,\delta_e\) grows as \(V^2\).</p>
+      <div class="units">[Pa]·[m²]·[m]·[1/°]·[°/rad] = [N/m²·m³]/[rad] = N·m/rad ✓.</div>
+      <p><b>Number check</b> (15 m/s ≈ 29 kt ≈ 34 mph; 22 m/s ≈ 43 kt ≈ 49 mph; 9 m/s ≈ 17 kt ≈ 20 mph): from 15 m/s to 22 m/s, \(b\) grows by \((22/15)^2 = 2.15\). From 15 to 9 m/s it shrinks to \((9/15)^2 = 0.36\). Same knob, same gains: more than twice the effect at 22 m/s, about a third at 9 m/s.</p>
+      <p>The rate loop's speed is roughly \(\omega_c \approx bK_D/I_{yy}\) (from screen 10, when \(bK_D\) is much larger than \(c\)). So it grows as \(V^2\). With a fixed delay \(\tau\), trouble starts near \(\omega_c\tau \approx \pi/2\) (screen 8's rule).</p>
+    </div>
+    <div class="card">
+      <h3>Rate-loop speed vs airspeed (P = 100 in the model)</h3>
+      <svg class="chart" id="vChart" aria-label="Rate loop speed versus airspeed, with the limit set by a 100 millisecond delay"></svg>
+      <p class="small">Solid: \(\omega_c\) for P = 100 (20 times the default). Dashed: the limit \(\pi/(2\tau)\) = 15.7 rad/s for a 100 ms delay. The lines cross near 17 m/s (a rough estimate). The lab shows the same pattern: calm at 9 m/s, a few wobbles at 15, a growing swing at 22.</p>
+    </div>
+  </div>
+  <h3>What INAV does about it (facts from the docs, not advice)</h3>
+  <div class="grid2">
+    <div class="card"><h4>Throttle PID attenuation (TPA)</h4><p>Uses throttle position as a stand-in for speed. On a fixed-wing plane it lowers the P, I, D and FF gains above the breakpoint throttle (<code>tpa_breakpoint</code>, default 1500) and raises them below it. <code>tpa_rate</code> sets how much (default 0, which means off) <span class="ver">doc</span>. A setting <code>tpa_pitch_compensation</code> also nudges it for climbs and dives, since a plane slows in a climb even at high throttle <span class="ver">doc</span>.</p></div>
+    <div class="card"><h4>Airspeed-based PID attenuation (APA, new in INAV 9.0)</h4><p>Uses measured airspeed from a pitot-static tube and airspeed sensor; the docs recommend it only with a validated pitot sensor. It scales P, D and FF with airspeed, from 150% at low speed down to 30% at high speed (the I term less strongly); the current source code clamps P, D and FF at 30% to 200% <span class="unk">verify</span>. <code>apa_pow</code> sets how strongly (default 0, which means off). The reference speed is <code>fw_reference_airspeed</code>, default 1500 cm/s = 15 m/s <span class="ver">doc</span>.</p></div>
+  </div>
+  <h3>Fixed gains vs scheduled gains</h3>
+  <div class="scroll"><table class="pc">
+    <tr><th>Approach</th><th>Pros</th><th>Cons</th></tr>
+    <tr><td>Fixed gains</td><td>Simple; nothing extra can fail</td><td>Right at one speed only: loose when slow, may oscillate when fast</td></tr>
+    <tr><td>Scheduled by throttle (TPA)</td><td>No extra sensor</td><td>Throttle is only a rough guess at airspeed (wind, climbs, dives)</td></tr>
+    <tr><td>Scheduled by airspeed (APA)</td><td>Tracks the real cause, \(q \propto V^2\)</td><td>Needs a trustworthy airspeed; a blocked pitot gives wrong gains</td></tr>
+    <tr><td>Adaptive control (Day 7 preview)</td><td>Learns the gains in flight</td><td>Harder to design and to prove safe</td></tr>
+  </table></div>
+  <p class="small">Your Lark: no airspeed sensor is known, and your TPA settings are <span class="unk">unknown</span>. This lesson does not suggest changing any setting on the real aircraft.</p>
+</section>
+
+<!-- ================= 14 · WORKED EXAMPLE + QUANTITIES ================= -->
+<section class="step" id="worked" data-title="Worked example">
+  <h2>14 · Worked example: the Lark in ANGLE mode at 15 m/s</h2>
+  <p class="focus">Focus: put INAV's default gains into screen 10's formulas and compare with MANUAL.</p>
+  <svg class="fig" id="wkBars" style="max-width:520px" viewBox="0 0 360 140" role="img" aria-label="Bar chart: the spring k grows from 4.83 (MANUAL) to 6.31 (ANGLE defaults), the damper c from 0.505 to 0.549."></svg>
+  <ol class="steps">
+    <li><b>The plane (from Day 5 and Day 1).</b> \(q = \tfrac12(1.225)(15^2) = 137.8\) Pa. Day 5 gave \(k = 4.83\) N·m/rad and \(c = 0.505\) N·m·s/rad. Elevator: \(b = qS_t\ell_tk_\delta = 137.8 \times 0.045 \times 0.55 \times 0.035 = 0.119\) N·m per degree = 6.84 N·m/rad.</li>
+    <li><b>MANUAL (no loop), as on Day 5.</b> \(\omega_n = \sqrt{4.83/0.07} = 8.3\) rad/s, \(\zeta = 0.505/(2\sqrt{4.83 \times 0.07}) = 0.43\).</li>
+    <li><b>INAV's defaults as an extra spring and damper</b> (screen 12's mapping). Output to elevator: \(20^\circ/500 = 0.04^\circ\) per unit. Spring: \(K_P = (k_P + k_{\text{FF}})K_a \times 0.04 = (0.161 + 1.61)(3.05)(0.04) = 0.216\). Damper: \(K_D = k_P \times 0.04 = 0.00645\) s.</li>
+    <li><b>New spring and damper.</b> \(k' = 4.83 + 6.84 \times 0.216 = 4.83 + 1.48 = 6.31\) N·m/rad. \(c' = 0.505 + 6.84 \times 0.00645 = 0.549\) N·m·s/rad.</li>
+    <li><b>Closed loop.</b> \(\omega_n = \sqrt{6.31/0.07} = 9.5\) rad/s, \(\zeta = 0.549/(2\sqrt{6.31 \times 0.07}) = 0.41\). Without I, the steady angle would be only \(1.48/6.31 \times 10^\circ = 2.3^\circ\). The I term then does the slow work: the lab shows about 7.6° at \(t = 6\) s, still climbing.</li>
+  </ol>
+  <div class="card">
+    <h3>Sanity check</h3>
+    <p>The default loop barely changes \(\omega_n\) and \(\zeta\): it is gentle next to the plane's own spring, and I does most of the holding. In real flight the needed elevator is smaller, because the flight path bends to follow the nose (the big assumption below). Read these as "the default loop is soft and about as damped as the plane itself", not as a prediction for your Lark.</p>
+  </div>
+  <h3>Every quantity in today's model</h3>
+  <div class="scroll"><table class="qty">
+    <tr><th>Symbol</th><th>Quantity</th><th>Scalar or vector</th><th>SI unit</th><th>Value used</th><th>Where it comes from</th></tr>
+    <tr><td>\(\theta\)</td><td>Pitch angle (positive nose up)</td><td>scalar (signed)</td><td>rad</td><td>step to 10° = 0.175 rad</td><td>state; target is a choice</td></tr>
+    <tr><td>\(\omega = \dot\theta\)</td><td>Pitch rate</td><td>scalar (signed)</td><td>rad/s</td><td>state</td><td>Day 5</td></tr>
+    <tr><td>\(e\), \(e_r\)</td><td>Angle error, rate error</td><td>scalar (signed)</td><td>rad, rad/s</td><td>computed</td><td>target − measured</td></tr>
+    <tr><td>\(V\)</td><td>Airspeed, \(|\vec V_a|\)</td><td>vector magnitude</td><td>m/s</td><td>15</td><td><span class="assume">assumption</span> lark-data</td></tr>
+    <tr><td>\(\rho\)</td><td>Air density</td><td>scalar</td><td>kg/m³</td><td>1.225</td><td><span class="ver">constant</span> International Standard Atmosphere (ISA)</td></tr>
+    <tr><td>\(q\)</td><td>Dynamic pressure</td><td>scalar</td><td>Pa</td><td>137.8 at 15 m/s</td><td>derived \(\tfrac12\rho V^2\)</td></tr>
+    <tr><td>\(I_{yy}\)</td><td>Pitch moment of inertia</td><td>scalar</td><td>kg·m²</td><td>0.07</td><td><span class="assume">assumption</span> lark-data</td></tr>
+    <tr><td>\(S,\ \bar c,\ AR\)</td><td>Wing area, mean chord, aspect ratio</td><td>scalar</td><td>m², m, none</td><td>0.24, 0.195, 6.93</td><td><span class="mfr">manual</span> / derived</td></tr>
+    <tr><td>\(S_t,\ \ell_t,\ AR_t\)</td><td>Tail area, tail arm, tail aspect ratio</td><td>scalar</td><td>m², m, none</td><td>0.045, 0.55, 3.6</td><td><span class="assume">assumption</span> lark-data</td></tr>
+    <tr><td>\(k_\delta\)</td><td>Tail \(C_L\) per degree of elevator</td><td>scalar</td><td>1/°</td><td>0.035</td><td><span class="assume">assumption</span> lark-data</td></tr>
+    <tr><td>\(a_w,\ a_t\)</td><td>Lift slope of wing, of tail</td><td>scalar</td><td>1/rad</td><td>4.88, 4.04</td><td>derived \(2\pi/(1+2/AR)\)</td></tr>
+    <tr><td>\(x_{\text{np}} - x_{\text{cg}}\)</td><td>Neutral point minus CG (Day 5)</td><td>scalar</td><td>m</td><td>0.0936 − 0.066 = 0.0276 (14% of \(\bar c\))</td><td>derived on Day 5; CG mark <span class="mfr">manufacturer</span></td></tr>
+    <tr><td>\(k\)</td><td>Pitch stiffness</td><td>scalar</td><td>N·m/rad</td><td>4.83</td><td>derived on Day 5: \(q\,(Sa_w + S_ta_t(1-\tfrac{d\varepsilon}{d\alpha}))(x_{\text{np}}-x_{\text{cg}})\)</td></tr>
+    <tr><td>\(c\)</td><td>Pitch damping (tail only)</td><td>scalar</td><td>N·m·s/rad</td><td>0.505</td><td>derived on Day 5: \(\tfrac12\rho V S_t a_t \ell_t^2\)</td></tr>
+    <tr><td>\(b\)</td><td>Elevator moment per rad</td><td>scalar</td><td>N·m/rad</td><td>6.84 (0.119 per °)</td><td>derived (Day 1 chain)</td></tr>
+    <tr><td>\(\delta_e\)</td><td>Elevator deflection (+ = trailing edge up)</td><td>scalar (signed)</td><td>rad (shown in °)</td><td>limit ±20°</td><td><span class="assume">assumption</span>; real throw <span class="unk">unknown</span></td></tr>
+    <tr><td>\(K_P, K_I, K_D\)</td><td>Generic PID gains</td><td>scalar</td><td>none, 1/s, s</td><td>e.g. \(K_P = 0.8\)</td><td>chosen for examples</td></tr>
+    <tr><td>\(k_P, k_I, k_{\text{FF}}\)</td><td>INAV rate-loop gains</td><td>scalar</td><td>units per °/s, per °, per °/s</td><td>5/31, 7/4, 50/31</td><td><span class="ver">doc</span> defaults ÷ code scale factors</td></tr>
+    <tr><td>\(K_a\)</td><td>ANGLE outer-loop gain</td><td>scalar</td><td>1/s</td><td>20/6.56 = 3.05</td><td><span class="ver">doc</span> + source code</td></tr>
+    <tr><td>\(u\)</td><td>Controller output</td><td>scalar</td><td>INAV units</td><td>clipped ±500</td><td><span class="ver">source code</span></td></tr>
+    <tr><td>\(\Delta t\)</td><td>Loop period</td><td>scalar</td><td>s</td><td>0.0005</td><td><span class="ver">doc</span> looptime 500 µs</td></tr>
+    <tr><td>\(\tau\)</td><td>Loop delay</td><td>scalar</td><td>s</td><td>0.020 (lab presets: 0.100)</td><td><span class="assume">assumption</span> from filter and servo-rate defaults</td></tr>
+    <tr><td>\(\dot\delta_{\text{max}}\)</td><td>Servo speed limit</td><td>scalar</td><td>°/s</td><td>300</td><td><span class="assume">assumption</span></td></tr>
+    <tr><td>\(\omega_n,\ \zeta\)</td><td>Natural frequency, damping ratio</td><td>scalar</td><td>rad/s, none</td><td>above</td><td>derived</td></tr>
+    <tr><td>\(W\)</td><td>Work done by the damper per cycle</td><td>scalar</td><td>J</td><td>screen 15</td><td>derived</td></tr>
+  </table></div>
+  <p class="small"><b>Big modeling assumption:</b> airspeed and flight path are held fixed; only the pitch angle moves. So any pitch change is also an angle-of-attack change, and the spring \(k\) never relaxes. In a real plane the path slowly bends to follow the nose. The model describes the first second or two after a command.</p>
+</section>
+
+<!-- ================= 16 · CALC BC ================= -->
+<section class="step" id="calc" data-title="Calc BC in action">
+  <h2>15 · Calc BC in action: when does a damper start to pump?</h2>
+  <p class="focus">Focus: one definite integral explains why delay turns damping into anti-damping.</p>
+  <aside class="link">
+    <p><b>Question about your plane:</b> the rate loop acts like a damper, \(M(t) = -K\,\omega(t-\tau)\), with \(K = bK_D\) [N·m·s/rad]. If the nose wobbles as \(\theta(t) = A\sin(\Omega t)\), does the damper remove energy or add it over one cycle?</p>
+    <ol class="steps">
+      <li><b>Work by a moment</b> (Day 3: power = force × speed; for rotation, power = moment × angular speed): \(P(t) = M(t)\,\omega(t)\). Work over one period \(T = 2\pi/\Omega\) is the integral of power:
+        <div class="eq">\[ W = \int_0^T M(t)\,\omega(t)\,dt \]</div>
+        <div class="units">[N·m]·[rad/s]·[s] = N·m = J (rad has no unit) ✓.</div></li>
+      <li><b>Differentiate</b> \(\theta\): \(\omega(t) = A\Omega\cos(\Omega t)\), so \(\omega(t - \tau) = A\Omega\cos(\Omega t - \Omega\tau)\). Substitute:
+        <div class="eq">\[ W = -KA^2\Omega^2 \int_0^T \cos(\Omega t - \Omega\tau)\cos(\Omega t)\,dt \]</div></li>
+      <li><b>Product-to-sum identity:</b> \(\cos a\cos b = \tfrac12[\cos(a-b) + \cos(a+b)]\). Here \(a - b = -\Omega\tau\) (a constant) and \(a + b = 2\Omega t - \Omega\tau\).
+        The second cosine runs through two full cycles in \(T\), so its integral is 0. The first is constant:
+        <div class="eq">\[ \int_0^T \cos(\ldots)\cos(\ldots)\,dt = \tfrac12\cos(\Omega\tau)\,T \]</div></li>
+      <li><b>Result</b>, using \(\Omega T = 2\pi\):
+        <div class="eq">\[ W = -\pi K A^2 \Omega \cos(\Omega\tau) \]</div>
+        Scalar equation. \(W &lt; 0\) (energy removed) while \(\Omega\tau &lt; \pi/2\). \(W = 0\) at \(\Omega\tau = \pi/2\). \(W &gt; 0\) (energy pumped in) beyond that.</li>
+      <li><b>Lark number.</b> In the lab's "High gain + delay" preset (P = 100, 20 times the default), the rate loop wants to respond near \(\omega_c \approx bK_D/I_{yy} = 6.84 \times (100/31 \times 0.04)/0.07 = 12.6\) rad/s. The delay is \(\tau = 0.10\) s: \(\Omega\tau \approx 12.6 \times 0.10 = 1.26\) rad, below \(\pi/2 = 1.57\). The damper still removes energy, but weakly, so the nose wobbles a few times before settling. At 22 m/s, \(\omega_c\) is \((22/15)^2 = 2.15\) times larger: \(\Omega\tau \approx 2.7\) rad, past \(\pi/2\). Now it pumps energy in, and the wobble grows until the elevator saturates. (This is a rough estimate: it ignores the spring \(k\) and the FF term. The lab simulates everything.)</li>
+    </ol>
+    <p class="small">The other BC tools on this page: the I term is a left Riemann sum (screen 5), the D term is a backward difference (screen 6), and the whole simulation is Euler's method on a second-order ordinary differential equation (ODE) split into two first-order ones (Day 3, Day 5).</p>
+  </aside>
+</section>
+
+<!-- ================= 17 · LAB ================= -->
+<section class="step" id="lab" data-title="Pitch-hold lab">
+  <h2>16 · Lab: hold a pitch angle</h2>
+  <p class="focus">Focus: change ONE slider at a time and watch how θ, ω and the elevator respond to a 10° target step.</p>
+  <p>The model: today's pitch equation at a fixed airspeed, INAV-style ANGLE loops (outer gain fixed at the default 20), a delay, a servo speed limit and the ±20° elevator stop. MANUAL sends the stick straight to the elevator: the same 10° stick (22% of full, since full stick = 45°) gives 22% of full elevator, 4.4° (the model ignores INAV's MANUAL expo, <code>manual_rc_expo</code>, default 35 <span class="ver">doc</span>, which would make a small stick give a bit less). <b>A qualitative teaching model</b>: it does not reconstruct any real flight.</p>
+  <div class="modebtns" role="group" aria-label="Flight mode">
+    <button type="button" id="mANGLE" aria-pressed="true">ANGLE (loop on)</button>
+    <button type="button" id="mMANUAL" aria-pressed="false">MANUAL (no loop)</button>
+  </div>
+  <div class="presets" id="labPresets"></div>
+  <div class="lab" style="margin-top:12px">
+    <div>
+      <div class="ctrl" id="labCtl"></div>
+      <div class="readout" id="labOut"></div>
+      <svg class="fig" id="planeFig" viewBox="0 0 300 150" role="img" aria-label="Side view of the plane pitching, with the elevator deflection shown"></svg>
+      <button type="button" id="stepBtn" style="margin-top:8px">▶ Step the target 0° → 10° (play)</button>
+    </div>
+    <div class="charts3">
+      <svg class="chart" id="cTheta" aria-label="Pitch angle and target versus time"></svg>
+      <svg class="chart" id="cOmega" aria-label="Pitch rate versus time"></svg>
+      <svg class="chart" id="cElev" aria-label="Elevator command and actual elevator versus time, with the saturation limits"></svg>
+    </div>
+  </div>
+  <div class="grid2">
+    <div class="predict">
+      <h4>Prediction 5 · Slower air</h4>
+      <p>Press <b>High gain + delay</b> (15 m/s): the nose wobbles a few times before it settles. Now keep the gains and the delay and drop the airspeed to 9 m/s (<b>Low airspeed</b>). Predict first:</p>
+      <div class="opts">
+        <label><input type="radio" name="d6p4" value="a"> Calmer</label>
+        <label><input type="radio" name="d6p4" value="b"> The same</label>
+        <label><input type="radio" name="d6p4" value="c"> Wilder</label>
+      </div>
+      <button type="button" class="ghost" data-reveal="d6r4">Check</button>
+      <div class="reveal" id="d6r4"><b>Calmer.</b> At 9 m/s, \(b\) is only \((9/15)^2 = 0.36\) of its 15 m/s value, so the same gains make a loop about a third as strong. Its \(\omega_c\tau\) drops from about 1.3 to about 0.45, far below \(\pi/2\). The cost: a softer, slower response. In this model, at fixed gains, slower air makes the loop gentler. A real plane has more going on (stall margin, gain scheduling, the launch), which is why Day 7 treats each idea as a hypothesis.</div>
+    </div>
+    <div class="predict">
+      <h4>Prediction 6 · Faster air</h4>
+      <p>Same gains and delay, airspeed 22 m/s (<b>High airspeed</b>). Predict first:</p>
+      <div class="opts">
+        <label><input type="radio" name="d6p5" value="a"> Calmer</label>
+        <label><input type="radio" name="d6p5" value="b"> Slightly wobblier</label>
+        <label><input type="radio" name="d6p5" value="c"> A growing oscillation that hits the elevator stops</label>
+      </div>
+      <button type="button" class="ghost" data-reveal="d6r5">Check</button>
+      <div class="reveal" id="d6r5"><b>A growing oscillation that hits the stops.</b> \(b\) is 2.15 times larger, \(\omega_c\tau \approx 2.7\) rad, past \(\pi/2\): the late correction pumps energy in. The swing grows until the elevator saturates at ±20°, then stays as a large, steady swing (a "limit cycle"). This is the problem TPA and APA exist to handle. Now try the INAV defaults at 22 m/s: calm. It took gains 20 times the default to show it.</div>
+    </div>
+  </div>
+  <p class="small">More to try, one at a time: raise noise to 15 °/s with the defaults, then with P = 100 (watch the elevator jitter). Press MANUAL and move the delay: the response only shifts in time, because with no loop there is nothing to destabilize.</p>
+</section>
+
+<!-- ================= 17 · SIMULATOR ================= -->
+<section class="step" id="simcode" data-title="Simulator step 5">
+  <h2>17 · Simulator build, step 5: a controller in the loop</h2>
+  <p class="focus">Focus: start from Day 5's pitch simulator, add ONE new piece (the controller), fill 5 gaps, and get three PASS lines.</p>
+  <div class="scroll"><svg class="fig" style="min-width:540px" viewBox="0 0 640 120" role="img" aria-label="One loop step: measure, outer loop, inner loop, delay line, servo speed limit, Euler step. The new pieces from today are highlighted.">
+    <rect x="6" y="40" width="88" height="40" rx="8" class="bx"/><text x="18" y="65" class="b">measure</text>
+    <rect x="112" y="40" width="96" height="40" rx="8" class="bxa"/><text x="122" y="58" class="b">outer loop</text><text x="122" y="73" class="s">angle → rate</text>
+    <rect x="226" y="40" width="96" height="40" rx="8" class="bxa"/><text x="236" y="58" class="b">inner loop</text><text x="236" y="73" class="s">P + I + FF, clip</text>
+    <rect x="340" y="40" width="88" height="40" rx="8" class="bxa"/><text x="350" y="58" class="b">delay line</text><text x="350" y="73" class="s">wait τ</text>
+    <rect x="446" y="40" width="88" height="40" rx="8" class="bx"/><text x="456" y="58" class="b">servo</text><text x="456" y="73" class="s">speed limit</text>
+    <rect x="552" y="40" width="82" height="40" rx="8" class="bx"/><text x="562" y="58" class="b">Euler</text><text x="562" y="73" class="s">Day 5 step</text>
+    <line x1="94" y1="60" x2="110" y2="60" class="ln" marker-end="url(#d6ar)"/><line x1="208" y1="60" x2="224" y2="60" class="ln" marker-end="url(#d6ar)"/><line x1="322" y1="60" x2="338" y2="60" class="ln" marker-end="url(#d6ar)"/><line x1="428" y1="60" x2="444" y2="60" class="ln" marker-end="url(#d6ar)"/><line x1="534" y1="60" x2="550" y2="60" class="ln" marker-end="url(#d6ar)"/>
+    <path d="M593,80 L593,104 L50,104 L50,82" class="ln" marker-end="url(#d6ar)"/><text x="230" y="118" class="s">repeat every Δt = 0.5 ms</text>
+    <text x="112" y="28" class="a">new today (accent)</text>
+  </svg></div>
+  <div class="grid2">
+    <div class="card">
+      <h3>From Day 5, and what is new</h3>
+      <p><b>Provided from Day 5:</b> the state \((\theta, \omega)\), the same \(k\), \(c\) and Euler step for \(I_{yy}\dot\omega = M - c\omega - k\theta\). There, \(M\) came from the stick.</p>
+      <p><b>New piece:</b> a controller between the sensors and the elevator, with delay, servo speed and saturation. It runs at a fixed airspeed so the new piece stays clear; Day 7 plugs it back into the full motion.</p>
+      <p>File: <code>exercises/day06_controller.py</code>. Your five gaps: <b>error</b>, <b>integrate</b> (Riemann sum with anti-windup), <b>angle_to_rate</b> (outer loop), <b>piff_rate</b> (inner loop) and the <b>delay line</b>. Until you fill them it prints TODO lines.</p>
+    </div>
+    <div class="card">
+      <h3>Pseudocode</h3>
+<pre class="code">for each step n (dt = 0.0005 s):
+    target = 10 deg if t >= 0.5 else 0
+    gyro   = omega_true + noise
+    r_t = clamp(Ka * (target - theta), ±200)
+    e_r = r_t - gyro
+    I   = clamp(I + kI * e_r * dt, ±165)
+    u   = clamp(kP*e_r + I + kFF*r_t, ±500)
+    buffer.append(u); delayed = buffer.pop(0)
+    elev += clamp(delayed - elev, ±SERVO_SPEED*dt)
+    theta, omega = Euler step (Day 5)</pre>
+      <p class="small">The delay line is a queue: with \(n_d = \tau/\Delta t\) items, what comes out is the command from \(n_d\) steps ago (τ = 20 ms → 40 steps). <b>check()</b> tests (a) a Riemann sum of 2 for 1 s = 2.0000, (b) the P-only steady angle \(bK_P/(k+bK_P)\times10^\circ = 5.314^\circ\) (screen 4), (c) the MANUAL steady angle \(b\,\delta/k = 6.299^\circ\).</p>
+    </div>
+  </div>
+  <div class="soft" style="margin:12px 0"><b>How to do this lab:</b> (1) Press <b>Run</b> once. Lines saying TODO or "not written yet" are expected. (2) Fill in each <code># YOUR CODE</code> line in the editor, using the hint just above it. (3) Press <b>Run</b> again. (4) Look for <b>PASS</b> on every check line. A FAIL line names the piece to fix: reread its hint and run again.</div>
+  <div class="pylab" data-file="day06_controller.py"></div>
+  <p class="small">If Python does not load in the page, run <code>python3 day06_controller.py</code> in Terminal from the <code>exercises</code> folder.</p>
+</section>
+
+<!-- ================= 18 · BIGGER MACHINES ================= -->
+<section class="step" id="bigger" data-title="Bigger machines">
+  <h2>18 · Same physics, bigger machines</h2>
+  <p class="focus">Focus: the same loop (measure, compare, correct, with limits and delay) flies airliners and lands rockets.</p>
+  <div class="photos">
+    <figure class="photo"><img src="img/photos/d06_autopilot_panel_a340.jpg" alt="An airliner cockpit glareshield panel with knobs and small displays, with flight screens below it." loading="lazy">
+    <figcaption>The <b>autopilot</b> panel (Flight Control Unit) of an Airbus A340. Pilots dial in <b>setpoints</b> (speed, heading, altitude); the loops do the rest. <span class="credit">"A340 FCU" by Kiko Alario Salom, CC BY 2.0, via Wikimedia Commons (resized).</span></figcaption></figure>
+    <figure class="photo"><img src="img/photos/d06_falcon_heavy_boosters_landing.jpg" alt="Two tall rocket boosters descending on columns of flame toward two landing pads under a blue sky." loading="lazy">
+    <figcaption>Two Falcon Heavy side boosters landing (2018). Each one measures its tilt and corrects with engine gimbal and grid fins: <b>feedback (closed-loop) control</b>. <span class="credit">"Falcon Heavy Side Boosters landing on LZ1 and LZ2 - 2018 (25254688767)" by SpaceX, CC0, via Wikimedia Commons (resized).</span></figcaption></figure>
+  </div>
+  <div class="card" style="margin-top:12px">
+    <h3>Same physics, bigger machines</h3>
+    <div class="grid3">
+      <div class="soft"><h4>Full-size autopilots</h4><p>The Federal Aviation Administration (FAA) <i>Advanced Avionics Handbook</i> (ch. 4): servo actuators move the controls, and the flight director is "the brain of the autopilot system", using inputs including "the autopilot servo feedback". It warns that commanding too steep a climb makes the plane "fly itself into a stall": saturation, at full size.</p></div>
+      <div class="soft"><h4>Falcon 9 booster landing</h4><p>SpaceX says the grid fins "orient the rocket during reentry by moving the center of pressure", and the engines tilt on gimbals (Day 1) to steer. Its user's guide lists gimbaled engines for pitch and yaw on ascent and nitrogen gas thrusters while coasting. Measure, compare, steer: the same loop, on a booster taller than a ten-story building. Falcon 9 also launched the Sentinel-6 Michael Freilich sea-level satellite (NASA, NOAA and European partners, 2020), which watches the oceans from orbit. Most hobby model rockets have no loop at all: they rely on Day 5's fins.</p></div>
+      <div class="soft"><h4>Apollo Lunar Module</h4><p>A National Aeronautics and Space Administration (NASA) case study calls its autopilot "a first-generation digital control-system design". It fired 16 reaction jets based on attitude <b>error and error rate</b> (a P and a D), every 0.1 s during descent: 200 times slower than INAV's 2 kHz loop.</p></div>
+    </div>
+    <h3 style="margin-top:14px">Same idea, two companies: how much the loop may overrule the pilot</h3>
+    <div class="grid2">
+      <figure class="photo sm" style="margin:0"><img src="img/photos/d01_sidestick_flybywire.jpg" alt="A black airliner sidestick handle with a red button, mounted on its metal sensor housing with a rubber boot." loading="lazy">
+      <figcaption>A <b>sidestick</b> like those in Airbus cockpits. It sends the pilot's stick angle to flight computers, much as your radio gimbal sends it to INAV. <span class="credit">"Sidestick hg" by Hannes Grobe, CC BY-SA 3.0, via Wikimedia Commons (resized).</span></figcaption></figure>
+      <div class="scroll"><table class="pc">
+        <tr><th></th><th>Airbus (A320, A350), Toulouse, France</th><th>Boeing (777, 787), U.S.</th></tr>
+        <tr><td>Pilot input</td><td>Sidestick</td><td>Control yoke (column)</td></tr>
+        <tr><td>Everyday mode</td><td>"Normal law": computers keep the plane inside its limits (hard envelope protection)</td><td>Fly-by-wire with protections the pilot can push through with more force (soft limits) <span class="unk">verify</span></td></tr>
+        <tr><td>After failures</td><td>Degrades to "alternate" and then "direct" law: stick → control surface, like your MANUAL</td><td>Degraded modes down to a direct mode <span class="unk">verify</span></td></tr>
+      </table></div>
+    </div>
+    <p class="small">Your Lark has the same choice in small form: ANGLE lets the loop hold the attitude within 45° limits; MANUAL is "direct law", stick straight to the elevator. Pros of more loop: it steadies and protects. Cons: you depend on its gains, sensors and delay being right. European designs here are a comparison only; U.S. certification is the FAA's.</p>
+    <p style="margin-top:12px"><b>For your uncrewed aerial vehicle (UAV) this means:</b> the same three questions apply at every size. Is the gain right for the current speed? How much delay is in the loop? What happens when the actuator hits its limit?</p>
+  </div>
+</section>
+
+<!-- ================= 19 · FLIGHTS + MISSION ================= -->
+<section class="step" id="flights" data-title="Flight 2 & your mission">
+  <h2>19 · Flight 2 as hypotheses, and your mission</h2>
+  <p class="focus">Focus: list possible explanations for Flight 2's oscillation. Today tests none of them, and none is favored.</p>
+  <div class="grid2">
+    <div class="card">
+      <h3>Flight 2: what is known</h3>
+      <p>ANGLE mode, calm air (about 3 mph ≈ 1.3 m/s), open pasture. Pitching up and down early in the climb, steady once higher. No Blackbox log, no configuration backup, no airspeed data; gains <span class="unk">unknown</span>.</p>
+      <h3>Possible explanations to test (in no order)</h3>
+      <ul class="hyp">
+        <li>Loop gains and delay that did not suit the early-climb conditions (screens 8 and 16).</li>
+        <li>Airspeed changing during the climb, so the same gains had a different effect at different moments (screen 13).</li>
+        <li>Gain scheduling such as TPA changing the gains with throttle. Whether it was on is unknown.</li>
+        <li>I-term windup from before or during the launch (screen 9).</li>
+        <li>A level-trim offset (<code>fw_level_pitch_trim</code>), so the loop held a nose angle the plane did not want.</li>
+        <li>Low airspeed and a thin stall margin right after launch (Day 4).</li>
+        <li>The plane's own pitch motion (Day 5), started by the launch.</li>
+        <li>Pilot inputs, gusts near the ground, or a mix of several of these.</li>
+      </ul>
+      <p class="small">A simulation that "looks like" the video would not prove any of these. On Day 7 you will write, for each one, what evidence would tell it apart from the others. A Blackbox flight log of gyro rate, setpoint and servo output would separate several at once.</p>
+    </div>
+    <div class="card">
+      <h3>Your mission: why a steady loop matters for finding trash</h3>
+      <svg class="fig" viewBox="0 0 320 160" role="img" aria-label="A camera fixed to the nose swings with a pitch wobble, so its view on the ground sweeps back and forth.">
+        <line x1="10" y1="135" x2="310" y2="135" class="ln"/><text x="12" y="153" class="s">ground (creek bank)</text>
+        <rect x="140" y="20" width="40" height="14" rx="4" class="bx"/><text x="188" y="32" class="s">camera on the Lark</text>
+        <line x1="160" y1="34" x2="110" y2="135" class="lm dash"/><line x1="160" y1="34" x2="210" y2="135" class="lm dash"/>
+        <line x1="160" y1="34" x2="150" y2="135" class="la"/><line x1="160" y1="34" x2="250" y2="135" class="la"/>
+        <path d="M150,128 L250,128" class="la" marker-end="url(#d6arA)"/><text x="232" y="100" class="a">view swings</text>
+      </svg>
+      <p>TamAir's survey flights look for trash near water. The camera is fixed to the airframe, so every pitch wobble swings the view. A wobble of amplitude \(A\) at frequency \(\Omega\) has a peak rotation rate \(A\Omega\): 3° at 2 Hz is \(3 \times 2\pi \times 2 \approx 38\) °/s. On Day 10 you will turn rotation rate into motion blur.</p>
+      <p><b>Why this serves the mission:</b> a calm, well-tuned loop gives sharp, steady pictures of the creek bank on the first pass, so the trash detector gets usable images and the battery covers more ground.</p>
+      <p class="small">A reasoned link, not a measured result: no survey images from the Lark have been analyzed.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 20 · KEY TERMS ================= -->
+<section class="step" id="keyterms" data-title="Key terms">
+  <h2>20 · Key terms</h2>
+  <p class="focus">Focus: learn the official name of each part and idea from today, and recognize it in the photo.</p>
+  <div class="keyterms" data-terms="feedback,open-loop,setpoint,error-signal,pid,gain,feedforward,saturation,windup,transport-delay,cascaded-loop,gain-scheduling,flight-mode,flight-controller,imu,gyroscope,servo,elevator,dynamic-pressure,spring-mass-damper,blackbox"></div>
+</section>
+
+<!-- ================= 21 · QUIZ ================= -->
+<section class="step" id="quiz" data-title="Check your understanding">
+  <h2>21 · Check your understanding</h2>
+  <p class="focus">Focus: nine quick questions on today's ideas. Each answer teaches the idea again.</p>
+  <svg class="fig" viewBox="0 0 520 60" role="img" aria-label="Quiz map: recall, why, apply to your plane."><rect x="6" y="14" width="150" height="32" rx="8" class="bx"/><text x="20" y="35" class="b">1–4 · recall</text><rect x="184" y="14" width="150" height="32" rx="8" class="bx"/><text x="198" y="35" class="b">5–7 · why</text><rect x="362" y="14" width="150" height="32" rx="8" class="bxa"/><text x="376" y="35" class="b">8–9 · your plane</text><line x1="156" y1="30" x2="182" y2="30" class="ln" marker-end="url(#d6ar)"/><line x1="334" y1="30" x2="360" y2="30" class="ln" marker-end="url(#d6ar)"/></svg>
+  <figure class="photo sm"><img src="img/photos/d01_flight_controller_matek_f405_wse.jpg" alt="A small blue circuit board with chips and many solder pads, connected by colored wires to a little USB and buzzer board." loading="lazy"><figcaption>Used in question 1. <span class="credit">"MATEKSys F405-WSE FC" by SokilFPV, CC BY-SA 4.0, via Wikimedia Commons (resized).</span></figcaption></figure>
+  <div class="checkq" data-answer="c"><p class="qq">1. This board runs INAV and its feedback loops. What is its official name?</p>
+    <div class="opts"><label><input type="radio" name="d6q1" value="a"> Electronic speed controller (ESC)</label><label><input type="radio" name="d6q1" value="b"> Radio receiver (RX)</label><label><input type="radio" name="d6q1" value="c"> Flight controller (FC)</label><label><input type="radio" name="d6q1" value="d"> Video transmitter (VTX)</label></div>
+    <div class="why">It is a flight controller (FC), like your SpeedyBee F405 WING APP. It holds the processor and the IMU, so it can measure, compare and correct. The ESC drives the motor, the RX receives your radio, the VTX sends video.</div></div>
+  <div class="checkq" data-answer="a"><p class="qq">2. In MANUAL mode, the pitch control on the Lark is…</p>
+    <div class="opts"><label><input type="radio" name="d6q2" value="a"> open loop: stick → elevator, nothing checks the nose</label><label><input type="radio" name="d6q2" value="b"> closed loop on the pitch angle</label><label><input type="radio" name="d6q2" value="c"> closed loop on the pitch rate</label><label><input type="radio" name="d6q2" value="d"> two nested loops</label></div>
+    <div class="why">MANUAL is "direct servo control… no stabilization". Only the plane's own stability (Day 5) pulls the nose back. ACRO closes a rate loop; ANGLE closes two nested loops.</div></div>
+  <div class="checkq" data-answer="d"><p class="qq">3. The target is 8°, the IMU measures 5°. Using \(e = \theta_t - \theta_m\), the error is…</p>
+    <div class="opts"><label><input type="radio" name="d6q3" value="a"> −3°, push nose down</label><label><input type="radio" name="d6q3" value="b"> 13°, push nose up</label><label><input type="radio" name="d6q3" value="c"> 0°, no correction</label><label><input type="radio" name="d6q3" value="d"> +3°, push nose up</label></div>
+    <div class="why">\(8^\circ - 5^\circ = +3^\circ\). Positive means the nose is below the target, so the controller asks for nose up. The error has the same unit as the measurement: degrees (or radians).</div></div>
+  <div class="checkq" data-answer="b"><p class="qq">4. Which term looks at the <i>area</i> under the error curve so far?</p>
+    <div class="opts"><label><input type="radio" name="d6q4" value="a"> P</label><label><input type="radio" name="d6q4" value="b"> I</label><label><input type="radio" name="d6q4" value="c"> D</label><label><input type="radio" name="d6q4" value="d"> FF</label></div>
+    <div class="why">I is the integral: in code, a running Riemann sum <code>i_sum += e*dt</code>. P looks at the height now, D at the slope now, and FF at the target only.</div></div>
+  <div class="checkq" data-answer="c"><p class="qq">5. Why does INAV leave the fixed-wing D gain at 0 by default?</p>
+    <div class="opts"><label><input type="radio" name="d6q5" value="a"> D makes the steady error bigger</label><label><input type="radio" name="d6q5" value="b"> D only works on multirotors</label><label><input type="radio" name="d6q5" value="c"> D multiplies sensor noise, and a plane already has natural pitch damping</label><label><input type="radio" name="d6q5" value="d"> D needs a pitot tube</label></div>
+    <div class="why">A finite difference divides a small noisy change by a tiny \(\Delta t\): 0.1° of noise can look like hundreds of °/s. The tail already damps pitch (Day 5's \(c\)), and FF gives quick response, so D is rarely needed.</div></div>
+  <div class="checkq" data-answer="a"><p class="qq">6. You hold the plane still in ANGLE mode before a launch. What is integrator windup?</p>
+    <div class="opts"><label><input type="radio" name="d6q6" value="a"> The I sum keeps growing while the plane cannot respond, then releases a big push</label><label><input type="radio" name="d6q6" value="b"> The servo wire gets twisted</label><label><input type="radio" name="d6q6" value="c"> The P term grows with time</label><label><input type="radio" name="d6q6" value="d"> The gyro drifts</label></div>
+    <div class="why">While held, the error never shrinks, so the I sum keeps adding rectangles. On release that stored push causes overshoot. INAV caps the I term at 33% of the output to limit this.</div></div>
+  <div class="checkq" data-answer="d"><p class="qq">7. The nose wobbles at 1 Hz (period 1 s). A damper's push arrives late. Past what delay does it start adding energy?</p>
+    <div class="opts"><label><input type="radio" name="d6q7" value="a"> 1 s</label><label><input type="radio" name="d6q7" value="b"> 500 ms</label><label><input type="radio" name="d6q7" value="c"> 25 ms</label><label><input type="radio" name="d6q7" value="d"> 250 ms, a quarter of the period</label></div>
+    <div class="why">At a quarter period the push is exactly out of step with the motion (\(\Omega\tau = \pi/2\)). Later than that it pushes along with the motion, like pumping a swing.</div></div>
+  <div class="checkq" data-answer="b"><p class="qq">8. In ANGLE mode on your Lark, what does the outer (angle) loop send to the inner loop?</p>
+    <div class="opts"><label><input type="radio" name="d6q8" value="a"> An elevator angle</label><label><input type="radio" name="d6q8" value="b"> A rate target, in °/s</label><label><input type="radio" name="d6q8" value="c"> A throttle setting</label><label><input type="radio" name="d6q8" value="d"> The raw stick position</label></div>
+    <div class="why">Angle error × level gain = rate target (10° × 3.05 /s ≈ 30 °/s). The inner PIFF rate loop then moves the elevator to reach that rate. That is what "cascaded loops" means.</div></div>
+  <div class="checkq" data-answer="a"><p class="qq">9. Same gains, but you fly at 30 m/s instead of 15 m/s. The elevator moment per degree grows as \(V^2\). By what factor?</p>
+    <div class="opts"><label><input type="radio" name="d6q9" value="a"> 4</label><label><input type="radio" name="d6q9" value="b"> 2</label><label><input type="radio" name="d6q9" value="c"> 1 (no change)</label><label><input type="radio" name="d6q9" value="d"> 8</label></div>
+    <div class="why">\((30/15)^2 = 2^2 = 4\). Same knob, four times the effect, so a loop that was calm at 15 m/s can oscillate when fast. That is why TPA and APA exist.</div></div>
+  <p><span class="quizscore"></span></p>
+  <button type="button" class="ghost" data-quiz-reset>Try the quiz again</button>
+</section>
+
+<!-- ================= 23 · EXERCISE ================= -->
+<section class="step" id="exercise" data-title="Exercise">
+  <h2>22 · Exercise</h2>
+  <p class="focus">Focus: answer in your own words. Short is fine. Then copy everything for Claude.</p>
+  <div class="q"><label for="q1">1 · Explain. In your own words, why does a P controller alone leave a steady error on the Lark, and why does adding I remove it? Use the spring picture. <span class="hint">(Two springs, then a "push that keeps growing".)</span></label><textarea id="q1"></textarea></div>
+  <div class="q"><label for="q2">2 · Units. INAV's I term is a sum of (gain × rate error × Δt). If the rate error is in °/s and Δt in s, what is the unit of the sum \(\sum e_r\Delta t\)? What physical quantity is that? <span class="hint">(Think: rate × time.)</span></label><textarea id="q2"></textarea></div>
+  <div class="q"><label for="q3">3 · Calculation. With \(k = 4.83\) N·m/rad, \(b = 6.84\) N·m/rad, \(I_{yy} = 0.07\) kg·m², and a P-only angle loop with \(K_P = 1.6\): find \(\omega_n\), the steady angle for a 10° target, and \(\zeta\) if \(c = 0.505\) N·m·s/rad. <span class="hint">(Screen 10's formulas.)</span></label><textarea id="q3"></textarea></div>
+  <div class="q"><label for="q4">4 · Calculus. Using \(W = -\pi K A^2\Omega\cos(\Omega\tau)\) (screen 15): for a wobble at 3 Hz, what is the largest delay τ for which the damper still removes energy? Show the steps. <span class="hint">(\(\Omega = 2\pi f\).)</span></label><textarea id="q4"></textarea></div>
+  <div class="q"><label for="q5">5 · Scalar or vector. Today we wrote \(\theta\), \(\omega\), \(e\) and \(M\) without arrows. Why is that allowed here? Which of them is really one component of a vector? <span class="hint">(Look back at how Day 1 and Day 5 described the moment.)</span></label><textarea id="q5"></textarea></div>
+  <div class="q"><label for="q6">6 · Code. In your <code>simulate()</code>, what happens to the delay line if <code>delay = 0</code>? And what would go wrong if you popped from the front <i>before</i> appending? <span class="hint">(Try it in the Python lab.)</span></label><textarea id="q6"></textarea></div>
+  <div class="q"><label for="q7">7 · Your flights. Pick two Flight 2 hypotheses from screen 19. For each, write one observation (from a log, a video or a test) that would make it more likely, and one that would make it less likely. <span class="hint">(No conclusions: you are designing evidence.)</span></label><textarea id="q7"></textarea></div>
+  <div class="q"><label for="q8">8 · Mission. Why does a well-damped pitch loop matter for a trash survey camera? Give one number from this lesson in your answer.</label><textarea id="q8"></textarea></div>
+  <div class="q"><label for="q9">9 · Reflection. What did you expect before the airspeed predictions? What surprised you? What is still unclear? What would you ask next?</label><textarea id="q9"></textarea></div>
+  <button type="button" data-copy="answers">Copy all my answers</button>
+</section>
+
+<!-- ================= 24 · WRAP-UP ================= -->
+<section class="step" id="wrap" data-title="Wrap-up">
+  <h2>23 · Wrap-up</h2>
+  <p class="focus">Focus: what you can do now, what we assumed, and what comes next.</p>
+  <div class="scroll"><svg class="fig" viewBox="0 0 700 210" style="min-width:560px" role="img" aria-label="Visual summary of Day 6: measure, error, P I D and FF, real limits (delay, saturation, windup), the Day 5 equation with a stiffer spring and stronger damper, INAV ANGLE as two loops, and gains that change with airspeed squared.">
+    <rect x="6" y="20" width="110" height="44" rx="8" class="bx"/><text x="18" y="40" class="b">measure</text><text x="18" y="56" class="s">IMU: θ, ω</text>
+    <rect x="128" y="20" width="144" height="44" rx="8" class="bxa"/><text x="138" y="40" class="b">error</text><text x="138" y="56" class="s">e = target − measured</text>
+    <rect x="284" y="20" width="130" height="44" rx="8" class="bxa"/><text x="296" y="40" class="b">P · I · D (+ FF)</text><text x="296" y="56" class="s">height · area · slope</text>
+    <rect x="438" y="20" width="120" height="44" rx="8" class="bx"/><text x="450" y="40" class="b">servo, elevator</text><text x="450" y="56" class="s">moment b·δₑ</text>
+    <rect x="582" y="20" width="110" height="44" rx="8" class="bx"/><text x="594" y="40" class="b">the Lark</text><text x="594" y="56" class="s">Day 5 equation</text>
+    <line x1="116" y1="42" x2="126" y2="42" class="ln" marker-end="url(#d6ar)"/><line x1="272" y1="42" x2="282" y2="42" class="ln" marker-end="url(#d6ar)"/><line x1="414" y1="42" x2="436" y2="42" class="ln" marker-end="url(#d6ar)"/><line x1="558" y1="42" x2="580" y2="42" class="ln" marker-end="url(#d6ar)"/>
+    <path d="M637,64 L637,84 L61,84 L61,66" class="ln" marker-end="url(#d6ar)"/><text x="300" y="98" class="s">feedback: the loop closes</text>
+    <rect x="6" y="116" width="220" height="80" rx="8" class="bx"/><text x="18" y="138" class="b">real limits</text><text x="18" y="156" class="s">delay: late push can pump energy</text><text x="18" y="172" class="s">saturation: the elevator has a stop</text><text x="18" y="188" class="s">windup: I grows while stuck</text>
+    <rect x="240" y="116" width="220" height="80" rx="8" class="bx"/><text x="252" y="138" class="b">the math</text><text x="252" y="156" class="s">P → stiffer spring k + bK_P</text><text x="252" y="172" class="s">D → stronger damper c + bK_D</text><text x="252" y="188" class="s">new ωₙ and ζ (Day 5 formulas)</text>
+    <rect x="474" y="116" width="220" height="80" rx="8" class="bx"/><text x="486" y="138" class="b">your INAV</text><text x="486" y="156" class="s">ANGLE = angle loop → rate loop</text><text x="486" y="172" class="s">PIFF, D off by default</text><text x="486" y="188" class="s">gain effect ∝ V² (TPA, APA)</text>
+  </svg></div>
+  <div class="grid2">
+    <div class="card">
+      <h3>You should now be able to…</h3>
+      <ul>
+        <li>Explain open vs closed loop and compute the error signal \(e = \text{target} - \text{measured}\).</li>
+        <li>Say what P, I and D each do, and write I as a Riemann sum and D as a finite difference.</li>
+        <li>Derive the closed-loop \(\omega_n\) and \(\zeta\) from the Day 5 equation: P adds stiffness, D adds damping.</li>
+        <li>Describe INAV's fixed-wing PIFF and ANGLE mode as two nested loops, with the default gains.</li>
+        <li>Explain why delay plus high gain oscillates, using \(W = -\pi KA^2\Omega\cos(\Omega\tau)\).</li>
+        <li>Explain why the same gain is stronger at higher airspeed (\(b \propto V^2\)), and what TPA and APA do.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>What we assumed / what is still unknown</h3>
+      <ul>
+        <li>Fixed airspeed and flight path: only pitch moves (exaggerates the needed elevator).</li>
+        <li>Plant numbers \(I_{yy}\), \(S_t\), \(\ell_t\), \(k_\delta\) and Day 5's neutral point: estimates, not measured.</li>
+        <li>Elevator throw ±20°, servo speed 300 °/s, delay 20 ms: assumptions.</li>
+        <li>Your INAV version, gains, TPA and level-trim settings in 2025: unknown.</li>
+        <li>The cause of Flight 2's oscillation: not established.</li>
+      </ul>
+      <h3>Next lesson</h3>
+      <p><a href="Day07_Three_Flights.html">Day 7 · Investigating the three flights</a>: next time you'll use today's controller and simulator to answer a careful question: which Flight 2 hypotheses predict <i>different</i> things, and what evidence (a Blackbox log, a pitot sensor, a controlled test) would tell them apart?</p>
+    </div>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <h3>Explore further</h3>
+    <ul>
+      <li><a href="https://www.khanacademy.org/math/ap-calculus-bc/bc-integration-new/bc-6-2/a/left-and-right-riemann-sums" target="_blank" rel="noopener">Khan Academy: left and right Riemann sums</a>: the exact sum your I term adds up, one rectangle per loop.</li>
+      <li><a href="https://github.com/iNavFlight/inav/blob/master/docs/INAV%20PID%20Controller.md" target="_blank" rel="noopener">INAV PID Controller docs</a>: how INAV's fixed-wing PIFF works, in the developers' own words.</li>
+      <li><a href="https://github.com/iNavFlight/inav/wiki/PID-Attenuation-and-scaling" target="_blank" rel="noopener">INAV wiki: PID attenuation and scaling</a>: TPA and airspeed scaling from screen 13, with graphs.</li>
+      <li><a href="https://ocw.mit.edu/courses/16-30-feedback-control-systems-fall-2010/" target="_blank" rel="noopener">MIT OpenCourseWare 16.30 Feedback Control Systems</a>: free college lecture notes, a preview of where this leads.</li>
+      <li><a href="https://www.spacex.com/vehicles/falcon-9/" target="_blank" rel="noopener">SpaceX Falcon 9</a>: the grid fins and engines that steer the booster back to a landing.</li>
+      <li><a href="https://www.epa.gov/trash-free-waters" target="_blank" rel="noopener">EPA Trash Free Waters</a>: the U.S. Environmental Protection Agency's program on trash in rivers and coasts, the mission your steady camera serves.</li>
+    </ul>
+  </div>
+  <div class="soft" style="margin-top:14px"><b>To finish today:</b> go back to the Exercise screen, press <b>Copy all my answers</b>, paste the text to Claude, then open <a href="Day07_Three_Flights.html">Day 7: Investigating the three flights</a>.</div>
+</section>
+</main>
+<footer id="lessonfoot" class="wrap">
+  <p>Sources: INAV <a href="https://github.com/iNavFlight/inav/blob/master/docs/Settings.md" target="_blank" rel="noopener">Settings.md</a>, <a href="https://github.com/iNavFlight/inav/blob/master/docs/INAV%20PID%20Controller.md" target="_blank" rel="noopener">INAV PID Controller.md</a>, <a href="https://github.com/iNavFlight/inav/blob/master/src/main/flight/pid.c" target="_blank" rel="noopener">pid.c</a> and pid.h, <a href="https://github.com/iNavFlight/inav/wiki/Modes" target="_blank" rel="noopener">Modes wiki</a>, <a href="https://github.com/iNavFlight/inav/wiki/PID-Attenuation-and-scaling" target="_blank" rel="noopener">PID Attenuation and scaling wiki</a> (all checked Dec 23, 2026) · FAA <a href="https://www.faasafety.gov/files/events/EA/EA03/2019/EA0392003/aah_ch04.pdf" target="_blank" rel="noopener">Advanced Avionics Handbook, ch. 4</a> · SpaceX <a href="https://www.spacex.com/vehicles/falcon-9/" target="_blank" rel="noopener">Falcon 9 page</a> and <a href="https://www.spacex.com/assets/media/falcon-users-guide-2025-05-09.pdf" target="_blank" rel="noopener">Falcon User's Guide (May 2025)</a> · K. J. Cox, <a href="https://ntrs.nasa.gov/citations/19700019386" target="_blank" rel="noopener">A Case Study of the Apollo Lunar Module Digital Autopilot</a>, NASA TM X-58044 (1970) · W. H. Peters and K. J. Cox, Apollo Experience Report: Digital Autopilot Design Development, NASA TN D-7289 (1973).</p>
+  <p>Lesson written by Claude (AI) for Justin; numbers tagged by source. The simulations are qualitative teaching models, not reconstructions of any flight.</p>
+</footer>
+<script src="lark-data.js"></script>
+<script src="course.js"></script>
+<script src="acronyms.js"></script>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/contrib/auto-render.min.js"></script>
+<script src="lab.js"></script>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const NS = "http://www.w3.org/2000/svg";
+  const el = (tag, attrs, parent) => Lab.svg(tag, attrs, parent);
+  const clamp = (x, lo, hi) => Math.max(lo, Math.min(hi, x));
+  const D2R = Math.PI / 180;
+
+  /* ---------- plant from lark-data.js (same formulas as the Python exercise) ---------- */
+  const P0 = {
+    rho: LARK.v("rho0"), Iyy: LARK.v("Iyy"), S: LARK.v("S"), cbar: LARK.v("cbar"), AR: LARK.v("AR"),
+    St: LARK.v("St"), lt: LARK.v("lt"), ARt: LARK.v("ARt"), kd: LARK.v("kdelta"),
+    DMAX: 20,        /* elevator throw at full output, deg, assumption */
+    SERVO: 300,      /* elevator speed limit, deg/s, assumption */
+    XCG: LARK.v("x_cg")  /* CG behind the wing leading edge, m, manufacturer CG mark (same as Day 5) */
+  };
+  P0.aw = 2 * Math.PI / (1 + 2 / P0.AR);
+  P0.at = 2 * Math.PI / (1 + 2 / P0.ARt);
+  /* Day 5's stiffness: k = q (S a_w + S_t a_t (1 - deps)) (x_np - x_cg), about 4.83 N·m/rad at 15 m/s */
+  P0.deps = 2 * P0.aw / (Math.PI * P0.AR);
+  P0.slope = P0.S * P0.aw + P0.St * P0.at * (1 - P0.deps);
+  P0.xnp = (P0.S * P0.aw * 0.25 * P0.cbar + P0.St * P0.at * (1 - P0.deps) * (P0.XCG + P0.lt)) / P0.slope;
+  function coeffs(V) {
+    const q = 0.5 * P0.rho * V * V;
+    return { q, k: q * P0.slope * (P0.xnp - P0.XCG), c: 0.5 * P0.rho * V * P0.St * P0.at * P0.lt * P0.lt, bdeg: q * P0.St * P0.lt * P0.kd };
+  }
+
+  /* seeded random numbers so the same slider values always give the same curve */
+  function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+  function gauss(r) { let u = 0; while (u === 0) u = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r()); }
+
+  /* ---------- the closed-loop simulation (mirrors simulate() in day06_controller.py) ---------- */
+  function simulate(o) {
+    const { k, c, bdeg } = coeffs(o.V);
+    const dt = 0.0005, n = Math.round(o.tEnd / dt), nd = Math.round(o.delay / 1000 / dt);
+    const buf = new Array(nd).fill(0); let head = 0;
+    const r = rng(7);
+    let th = 0, w = 0, elev = 0, I = 0;
+    const out = { t: [], th: [], w: [], cmd: [], elev: [], I: [], satT: 0 };
+    const Ka = 20 / 6.56, kP = o.P / 31, kI = o.I / 4, kFF = o.FF / 31, ILIM = o.ilim === false ? Infinity : 165;
+    for (let i = 0; i < n; i++) {
+      const t = i * dt;
+      const tgt = t >= o.tStep ? 10 : 0;
+      const gyro = w / D2R + o.noise * gauss(r);
+      let cmd;
+      if (o.mode === "MANUAL") cmd = clamp(tgt / 45, -1, 1) * P0.DMAX;
+      else {
+        const rt = clamp(Ka * (tgt - th / D2R), -200, 200);
+        const er = rt - gyro;
+        I = clamp(I + kI * er * dt, -ILIM, ILIM);
+        const raw = kP * er + I + kFF * rt;
+        if (Math.abs(raw) >= 500) out.satT += dt;
+        cmd = clamp(raw, -500, 500) / 500 * P0.DMAX;
+      }
+      let delayed = cmd;
+      if (nd > 0) { delayed = buf[head]; buf[head] = cmd; head = (head + 1) % nd; }
+      const step = P0.SERVO * dt;
+      elev += clamp(delayed - elev, -step, step);
+      if (o.hold && t < o.hold) { th = 0; w = 0; }
+      else {
+        const M = bdeg * elev - c * w - k * th;
+        th += w * dt; w += M / P0.Iyy * dt;
+      }
+      if (i % 20 === 0) { out.t.push(t); out.th.push(th / D2R); out.w.push(w / D2R); out.cmd.push(cmd); out.elev.push(elev); out.I.push(I); }
+    }
+    return out;
+  }
+  const pts = (xs, ys, n) => xs.slice(0, n ?? xs.length).map((x, i) => [x, ys[i]]);
+
+  /* ---------- screen 5: P, I, D on one error curve ---------- */
+  (function trio() {
+    const svg = $("trioFig");
+    const E = t => 8 * Math.exp(-0.9 * t) * Math.cos(2.2 * t);         /* error in degrees */
+    const dE = t => 8 * Math.exp(-0.9 * t) * (-0.9 * Math.cos(2.2 * t) - 2.2 * Math.sin(2.2 * t));
+    const X = t => 40 + t * 70, Y = e => 120 - e * 11;
+    let cur = 1.0;
+    function draw() {
+      svg.innerHTML = "";
+      el("line", { x1: 40, x2: 390, y1: 120, y2: 120, class: "lm" }, svg);
+      el("line", { x1: 40, x2: 40, y1: 20, y2: 215, class: "lm" }, svg);
+      el("text", { x: 44, y: 16, class: "s" }, svg).textContent = "error e (deg)";
+      el("text", { x: 340, y: 136, class: "s" }, svg).textContent = "time t (s)";
+      let area = `M${X(0)},${Y(0)}`, a = 0, prev = E(0);
+      for (let t = 0; t <= cur + 1e-9; t += 0.01) { area += ` L${X(t).toFixed(1)},${Y(E(t)).toFixed(1)}`; }
+      area += ` L${X(cur)},${Y(0)} Z`;
+      for (let t = 0; t < cur; t += 0.001) a += E(t) * 0.001;
+      el("path", { d: area, class: "fillsoft" }, svg);
+      let d = ""; for (let t = 0; t <= 5; t += 0.02) d += (t ? " L" : "M") + X(t).toFixed(1) + "," + Y(E(t)).toFixed(1);
+      el("path", { d, class: "ln" }, svg);
+      const e0 = E(cur), s = dE(cur);
+      el("line", { x1: X(cur), x2: X(cur), y1: Y(0), y2: Y(e0), class: "la" }, svg);
+      const t1 = cur - 0.45, t2 = cur + 0.45;
+      el("line", { x1: X(t1), y1: Y(e0 + s * (t1 - cur)), x2: X(t2), y2: Y(e0 + s * (t2 - cur)), class: "la dash" }, svg);
+      el("circle", { cx: X(cur), cy: Y(e0), r: 4.5, class: "fillacc" }, svg);
+      $("trioOut").innerHTML = `<div><b>${Lab.fmt(e0, 2)}°</b><span>P sees: e now (height)</span></div><div><b>${Lab.fmt(a, 2)} °·s</b><span>I sees: ∫e dt so far (shaded area)</span></div><div><b>${Lab.fmt(s, 2)} °/s</b><span>D sees: de/dt now (dashed slope)</span></div>`;
+    }
+    Lab.sliders($("trioCtl"), [{ id: "tc", label: "time cursor t", min: 0, max: 5, step: 0.05, value: 1, unit: "s" }], v => { cur = v.tc; draw(); });
+  })();
+
+  /* ---------- screen 6: noise and the finite difference ---------- */
+  (function noiseDemo() {
+    Lab.sliders($("noiseCtl"), [
+      { id: "ns", label: "noise on each reading", min: 0, max: 0.5, step: 0.01, value: 0.1, unit: "°" },
+      { id: "nd", label: "time step \\(\\Delta t\\)", min: 0.5, max: 10, step: 0.5, value: 0.5, unit: "ms" }
+    ], v => {
+      const r = rng(3), dt = v.nd / 1000, a = [], d = [], tr = [];
+      let prev = null;
+      for (let t = 0; t <= 0.5 + 1e-9; t += dt) {
+        const th = 5 * Math.sin(2 * Math.PI * 2 * t) + v.ns * gauss(r);   /* 2 Hz wobble, 5 deg amplitude */
+        a.push([t, th]); tr.push([t, 5 * 2 * Math.PI * 2 * Math.cos(2 * Math.PI * 2 * t)]);
+        if (prev !== null) d.push([t, (th - prev) / dt]);                  /* backward finite difference */
+        prev = th;
+      }
+      Lab.plot($("noiseChart"), { xLabel: "time t (s)", yLabel: "measured θ (°)", series: [{ pts: a }], yMin: -7, yMax: 7 });
+      Lab.plot($("noiseChart2"), { xLabel: "time t (s)", yLabel: "dθ/dt (°/s)", series: [{ pts: d, width: 1.2 }, { pts: tr, dash: true, color: "ink" }], yMin: -400, yMax: 400 });
+      const trueMax = 5 * 2 * Math.PI * 2, fake = v.ns * Math.SQRT2 / dt;
+      $("noiseOut").innerHTML = `<div><b>${Lab.fmt(trueMax, 0)} °/s</b><span>true peak rate</span></div><div><b>${Lab.fmt(fake, 0)} °/s</b><span>typical fake rate from noise (σ√2/Δt)</span></div>`;
+    });
+  })();
+
+  /* ---------- screen 4: two springs ---------- */
+  (function springs() {
+    const svg = $("springFig"), px = 50, py = 205, vis = 2;            /* angles drawn twice as large */
+    const yAt = (x, deg) => py - (x - px) * Math.tan(deg * vis * D2R);
+    function zig(x, y1, y2, cls) {
+      let d = `M${x},${y1}`; const n = 8, h = (y2 - y1) / n;
+      for (let i = 1; i < n; i++) d += ` L${x + (i % 2 ? 7 : -7)},${(y1 + h * i).toFixed(1)}`;
+      d += ` L${x},${y2}`; el("path", { d, class: cls }, svg);
+    }
+    function draw() {
+      svg.innerHTML = "";
+      el("text", { x: 14, y: 24, class: "b" }, svg).textContent = "Day 5 spring k pulls toward 0.";
+      el("text", { x: 14, y: 44, class: "a" }, svg).textContent = "Controller spring b·K_P pulls toward θₜ.";
+      el("text", { x: 14, y: 62, class: "s" }, svg).textContent = "The nose rests where the two moments balance (angles drawn ×2).";
+      el("line", { x1: px, y1: py, x2: 370, y2: py, class: "lm dash" }, svg);
+      el("text", { x: 280, y: py + 18, class: "s" }, svg).textContent = "horizon, θ = 0";
+      el("line", { x1: px, y1: py, x2: 370, y2: yAt(370, 10), class: "lm dash" }, svg);
+      el("text", { x: 230, y: yAt(370, 10) + 6, class: "s" }, svg).textContent = "target θₜ = 10°";
+      el("line", { x1: px, y1: py, x2: 360, y2: yAt(360, 5.31), class: "la", "stroke-width": 5 }, svg);
+      el("text", { x: 120, y: yAt(120, 5.31) + 24, class: "a" }, svg).textContent = "nose 5.3°";
+      el("circle", { cx: px, cy: py, r: 7, class: "fillink" }, svg);
+      el("text", { x: 26, y: py + 26, class: "s" }, svg).textContent = "pivot (CG)";
+      zig(250, py, yAt(250, 5.31), "ln"); el("text", { x: 260, y: py - 8, class: "b" }, svg).textContent = "k";
+      zig(335, yAt(335, 5.31), yAt(335, 10), "la"); el("text", { x: 345, y: yAt(335, 8.5), class: "a" }, svg).textContent = "bK_P";
+    }
+    draw();
+  })();
+
+  /* ---------- screen 10: Day 5 suspension with the controller's extra spring and damper ---------- */
+  (function msd() {
+    const g = $("msdParts"), top = 96, bot = 226;
+    function spring(x, cls, label) {
+      let d = `M${x},${top} L${x},${top + 14}`; const n = 10, h = (bot - top - 28) / n;
+      for (let i = 1; i <= n; i++) d += ` L${x + (i % 2 ? 9 : -9)},${(top + 14 + h * i - h / 2).toFixed(1)}`;
+      d += ` L${x},${bot - 14} L${x},${bot}`;
+      el("path", { d, class: cls }, g);
+      el("text", { x: x + 13, y: 168, class: cls === "la" ? "a" : "b" }, g).textContent = label;
+    }
+    function damper(x, cls, label) {
+      el("line", { x1: x, y1: top, x2: x, y2: 150, class: cls }, g);
+      el("rect", { x: x - 12, y: 140, width: 24, height: 50, class: cls, fill: "none" }, g);
+      el("line", { x1: x - 9, y1: 150, x2: x + 9, y2: 150, class: cls }, g);
+      el("line", { x1: x, y1: 190, x2: x, y2: bot, class: cls }, g);
+      el("text", { x: x + 16, y: 205, class: cls === "la" ? "a" : "b" }, g).textContent = label;
+    }
+    spring(80, "ln", "k"); damper(150, "ln", "c");
+    spring(220, "la", "bK_P"); damper(290, "la", "bK_D");
+  })();
+
+  /* ---------- screen 14: worked-example bars ---------- */
+  (function wkBars() {
+    const svg = $("wkBars");
+    /* the worked-example numbers (k, c from Day 5; k', c' from steps 4) */
+    const rows = [["spring k", 4.83, 6.31, "N·m/rad", 8], ["damper c", 0.505, 0.549, "N·m·s/rad", 0.8]];
+    rows.forEach(([name, a, z, unit, full], i) => {
+      const y = 14 + i * 64, W = 180 / full;
+      el("text", { x: 4, y: y + 26, class: "b" }, svg).textContent = name;
+      el("rect", { x: 80, y: y, width: a * W, height: 18, class: "bx" }, svg);
+      el("text", { x: 86 + a * W, y: y + 14, class: "s" }, svg).textContent = `MANUAL ${a}`;
+      el("rect", { x: 80, y: y + 24, width: z * W, height: 18, class: "bxa" }, svg);
+      el("text", { x: 86 + z * W, y: y + 38, class: "a" }, svg).textContent = `ANGLE ${z} ${unit}`;
+    });
+  })();
+
+  /* ---------- screen 9: saturation picture ---------- */
+  (function sat() {
+    const req = [], act = [];
+    for (let t = 0; t <= 2; t += 0.01) { const u = 32 * Math.exp(-1.2 * t) * Math.cos(5 * t); req.push([t, u]); act.push([t, clamp(u, -20, 20)]); }
+    Lab.plot($("satChart"), { xLabel: "time t (s)", yLabel: "elevator (°)", series: [{ pts: req, dash: true, color: "mut", label: "requested" }, { pts: act, label: "delivered" }], hlines: [{ y: 20, label: "+20° stop" }, { y: -20, label: "−20° stop" }], yMin: -35, yMax: 35, legend: true });
+  })();
+
+  /* ---------- screen 10: delayed damper ---------- */
+  (function delayDemo() {
+    Lab.sliders($("delayCtl"), [
+      { id: "tau", label: "delay \\(\\tau\\)", min: 0, max: 300, step: 5, value: 20, unit: "ms" },
+      { id: "f", label: "wobble frequency \\(f\\)", min: 0.5, max: 4, step: 0.1, value: 2, unit: "Hz" }
+    ], v => {
+      const W = 2 * Math.PI * v.f, tau = v.tau / 1000, T = 1 / v.f, rate = [], push = [];
+      for (let t = 0; t <= 2 * T + 1e-9; t += T / 200) { rate.push([t, Math.cos(W * t)]); push.push([t, -0.8 * Math.cos(W * (t - tau))]); }
+      Lab.plot($("delayChart"), { xLabel: "time t (s)", yLabel: "scaled", series: [{ pts: rate }, { pts: push, dash: true, color: "ink" }], yMin: -1.2, yMax: 1.2 });
+      const ph = W * tau, cosv = Math.cos(ph);
+      const verdict = cosv > 0.02 ? "removes energy (damps)" : cosv < -0.02 ? "PUMPS energy in" : "about neutral";
+      $("delayOut").innerHTML = `<div><b>${Lab.fmt(ph, 2)} rad</b><span>Ωτ (= ${Lab.fmt(ph / D2R, 0)}°)</span></div><div><b>${Lab.fmt(-cosv, 2)}</b><span>work per cycle ∝ −cos(Ωτ) (negative = removes energy)</span></div><div><b class="verdict">${verdict}</b><span>quarter period = ${Lab.fmt(T / 4 * 1000, 0)} ms</span></div>`;
+    });
+  })();
+
+  /* ---------- screen 14: rate-loop speed vs airspeed ---------- */
+  (function vchart() {
+    /* omega_c = b * K_D / Iyy with b in N·m/rad (= bdeg / D2R) and K_D = (100/31) units per deg/s × 0.04 deg per unit [s] */
+    const KD = 100 / 31 * (P0.DMAX / 500), pts2 = [];
+    for (let V = 6; V <= 26; V += 0.5) { const { bdeg } = coeffs(V); pts2.push([V, (bdeg / D2R) * KD / P0.Iyy]); }
+    const lim = Math.PI / (2 * 0.10);
+    Lab.plot($("vChart"), { xLabel: "airspeed V (m/s)", yLabel: "ω_c (rad/s)", series: [{ pts: pts2, label: "ω_c, P = 100" }], hlines: [{ y: lim, label: "π/(2τ), τ = 100 ms" }], points: [{ x: 9, y: pts2.find(p => p[0] === 9)[1], label: "9" }, { x: 15, y: pts2.find(p => p[0] === 15)[1], label: "15" }, { x: 22, y: pts2.find(p => p[0] === 22)[1], label: "22" }], yMin: 0, legend: true });
+  })();
+
+  /* ---------- screen 18: the main lab ---------- */
+  (function mainLab() {
+    let mode = "ANGLE", run = null, anim = null;
+    const defs = [
+      { id: "P", label: "P gain (fw_p_pitch)", min: 0, max: 150, step: 1, value: 5, tag: "doc", note: "INAV default 5" },
+      { id: "I", label: "I gain (fw_i_pitch)", min: 0, max: 30, step: 1, value: 7, tag: "doc", note: "INAV default 7" },
+      { id: "FF", label: "FF gain (fw_ff_pitch)", min: 0, max: 200, step: 1, value: 50, tag: "doc", note: "INAV default 50" },
+      { id: "delay", label: "loop delay \\(\\tau\\)", min: 0, max: 200, step: 5, value: 20, unit: "ms", tag: "assume" },
+      { id: "V", label: "airspeed \\(V\\)", min: 6, max: 25, step: 0.5, value: LARK.v("V"), unit: "m/s", tag: "assume", note: "magnitude of \\(\\vec V_a\\), held fixed" },
+      { id: "noise", label: "gyro noise (1σ)", min: 0, max: 20, step: 0.5, value: 0, unit: "°/s", tag: "assume" }
+    ];
+    let ready = false;
+    const ctl = Lab.sliders($("labCtl"), defs, () => { if (ready) update(); });
+    const presets = [
+      { label: "MANUAL (no loop)", mode: "MANUAL", values: { P: 5, I: 7, FF: 50, delay: 20, V: 15, noise: 0 } },
+      { label: "Gentle gains (INAV defaults)", mode: "ANGLE", values: { P: 5, I: 7, FF: 50, delay: 20, V: 15, noise: 0 } },
+      { label: "High gain + delay", mode: "ANGLE", values: { P: 100, I: 7, FF: 50, delay: 100, V: 15, noise: 0 } },
+      { label: "Low airspeed", mode: "ANGLE", values: { P: 100, I: 7, FF: 50, delay: 100, V: 9, noise: 0 } },
+      { label: "High airspeed", mode: "ANGLE", values: { P: 100, I: 7, FF: 50, delay: 100, V: 22, noise: 0 } }
+    ];
+    const pr = $("labPresets");
+    presets.forEach(p => { const b = document.createElement("button"); b.type = "button"; b.textContent = p.label; b.addEventListener("click", () => { setMode(p.mode, true); ctl.set(p.values); }); pr.appendChild(b); });
+    function setMode(m, silent) { mode = m; $("mANGLE").setAttribute("aria-pressed", m === "ANGLE"); $("mMANUAL").setAttribute("aria-pressed", m === "MANUAL"); if (!silent) update(); }
+    $("mANGLE").addEventListener("click", () => setMode("ANGLE"));
+    $("mMANUAL").addEventListener("click", () => setMode("MANUAL"));
+
+    function charts(n) {
+      const thMax = Math.max(14, 1.15 * Math.max(...run.th)), thMin = Math.min(-2, 1.15 * Math.min(...run.th));
+      Lab.plot($("cTheta"), { xLabel: "time t (s)", yLabel: "pitch angle θ (°)", xMin: 0, xMax: 6, yMin: thMin, yMax: thMax, series: [{ pts: pts(run.t, run.th, n), label: "θ" }, { pts: [[0, 0], [0.5, 0], [0.5, 10], [6, 10]], dash: true, color: "ink", label: "target" }], legend: true });
+      Lab.plot($("cOmega"), { xLabel: "time t (s)", yLabel: "pitch rate ω (°/s)", xMin: 0, xMax: 6, series: [{ pts: pts(run.t, run.w, n) }] });
+      Lab.plot($("cElev"), { xLabel: "time t (s)", yLabel: "elevator (°, + = trailing edge up)", xMin: 0, xMax: 6, yMin: -24, yMax: 32, series: [{ pts: pts(run.t, run.cmd, n), dash: true, color: "mut", width: 1.4, label: "command  " }, { pts: pts(run.t, run.elev, n), label: "actual" }], hlines: [{ y: 20, label: "servo limit" }, { y: -20 }], legend: true });
+    }
+    function plane(i) {
+      const s = $("planeFig"); s.innerHTML = "";
+      const th = (run ? run.th[i] : 0), de = (run ? run.elev[i] : 0);
+      el("line", { x1: 10, x2: 290, y1: 80, y2: 80, class: "lm dash" }, s);
+      el("text", { x: 236, y: 96, class: "s" }, s).textContent = "horizon";
+      const g = el("g", { transform: `rotate(${-th} 150 80)` }, s);
+      el("line", { x1: 60, x2: 230, y1: 80, y2: 80, class: "ln", "stroke-width": 4 }, g);
+      el("line", { x1: 90, x2: 150, y1: 80, y2: 80, class: "la", "stroke-width": 7 }, g);
+      el("circle", { cx: 150, cy: 80, r: 4, class: "fillink" }, g);
+      /* elevator hinged at the tail (left end, x=60); positive = trailing edge up */
+      el("line", { x1: 60, y1: 80, x2: 60 - 28 * Math.cos(de * D2R), y2: 80 - 28 * Math.sin(de * D2R), class: "la", "stroke-width": 3 }, g);
+      el("text", { x: 10, y: 20, class: "s" }, s).textContent = `θ = ${Lab.fmt(th, 1)}°   elevator = ${Lab.fmt(de, 1)}°`;
+      el("text", { x: 10, y: 140, class: "s" }, s).textContent = "nose to the right · elevator at the left (tail)";
+    }
+    function readouts() {
+      const late = run.th.filter((_, i) => run.t[i] > 4), sw = Math.max(...late) - Math.min(...late);
+      const peak = Math.max(...run.th);
+      const lw = run.w.filter((_, i) => run.t[i] > 3), wsw = Math.max(...lw) - Math.min(...lw);
+      const verdict = sw > 3 ? "keeps oscillating" : wsw > 8 ? "still wobbling at 6 s" : peak > 11.5 ? "overshoots, then settles" : "settles smoothly";
+      $("labOut").innerHTML = `<div><b>${Lab.fmt(peak, 1)}°</b><span>peak θ</span></div><div><b>${Lab.fmt(run.th[run.th.length - 1], 1)}°</b><span>θ at 6 s (target 10°)</span></div><div><b>${Lab.fmt(run.satT, 2)} s</b><span>time at the servo limit</span></div><div><b class="verdict">${verdict}</b><span>max − min after 4 s: ${Lab.fmt(sw, 1)}°</span></div>`;
+    }
+    function update() {
+      if (anim) { cancelAnimationFrame(anim); anim = null; }
+      const v = ctl.vals;
+      run = simulate({ mode, P: v.P, I: v.I, FF: v.FF, delay: v.delay, V: v.V, noise: v.noise, tStep: 0.5, tEnd: 6 });
+      charts(); plane(run.t.length - 1); readouts();
+    }
+    $("stepBtn").addEventListener("click", () => {
+      if (!run) update();
+      if (anim) cancelAnimationFrame(anim);
+      const t0 = performance.now(); let lastDraw = -1;
+      const tick = now => {
+        const tt = Math.min(6, (now - t0) / 1000);
+        const i = Math.min(run.t.length - 1, Math.floor(tt / 0.01));
+        if (i !== lastDraw) { charts(i + 1); plane(i); lastDraw = i; }
+        anim = tt < 6 ? requestAnimationFrame(tick) : null;
+      };
+      anim = requestAnimationFrame(tick);
+    });
+    ready = true;
+    update();
+    Lab.onTheme(() => plane(run ? run.t.length - 1 : 0));
+  })();
+
+  /* ---------- screen 19: windup lab ---------- */
+  (function windupLab() {
+    let wuReady = false;
+    const ctl = Lab.sliders($("wuCtl"), [
+      { id: "wI", label: "I gain (fw_i_pitch)", min: 0, max: 30, step: 1, value: 20, note: "INAV default is 7; 20 makes windup easier to see" },
+      { id: "wh", label: "held still for", min: 0, max: 3, step: 0.1, value: 2.5, unit: "s", tag: "assume" }
+    ], () => { if (wuReady) update(); });
+    $("wuLim").addEventListener("change", () => update());
+    function update() {
+      const v = ctl.vals, lim = $("wuLim").checked;
+      const run = simulate({ mode: "ANGLE", P: 5, I: v.wI, FF: 50, delay: 20, V: 15, noise: 0, tStep: 0, tEnd: 6, hold: v.wh, ilim: lim });
+      Lab.plot($("wTheta"), { xLabel: "time t (s)", yLabel: "pitch angle θ (°)", xMin: 0, xMax: 6, yMin: -2, yMax: Math.max(14, 1.15 * Math.max(...run.th)), series: [{ pts: pts(run.t, run.th), label: "θ" }, { pts: [[0, 10], [6, 10]], dash: true, color: "ink", label: "target" }], vlines: [{ x: v.wh, label: "release" }], legend: true });
+      Lab.plot($("wI"), { xLabel: "time t (s)", yLabel: "I term (INAV units, 500 = full throw)", xMin: 0, xMax: 6, yMin: -50, series: [{ pts: pts(run.t, run.I) }], hlines: lim ? [{ y: 165, label: "I limit 165" }] : [], vlines: [{ x: v.wh }] });
+      const after = run.th.filter((_, i) => run.t[i] >= v.wh);
+      $("wuOut").innerHTML = `<div><b>${Lab.fmt(Math.max(...run.I), 0)}</b><span>largest I term (units)</span></div><div><b>${Lab.fmt(Math.max(...after), 1)}°</b><span>peak θ after release</span></div>`;
+    }
+    wuReady = true;
+    update();
+  })();
+
+  /* redraw custom SVG plots when a screen becomes visible */
+  document.addEventListener("lab:screen", () => window.dispatchEvent(new Event("resize")));
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="../../images/logo.png">
+<script src="../firebase-config.js"></script>
+<script src="../cloud.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 11 · How AI learns to see trash</title>
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="lab.css">
+<style>
+/* Day 11 lesson-specific styles */
+.f-acc{fill:var(--acc)} .f-acc2{fill:var(--acc2)} .f-ink{fill:var(--ink)} .f-mut{fill:var(--mut)} .f-card{fill:var(--card)} .f-soft{fill:var(--soft)} .f-none{fill:none}
+.s-acc{stroke:var(--acc)} .s-ink{stroke:var(--ink)} .s-mut{stroke:var(--mut)} .s-line{stroke:var(--line)}
+svg.fig text.sm{font-size:11px} svg.fig text.b{font-weight:700} svg.fig text.m{fill:var(--mut)} svg.fig text.a{fill:var(--acc)}
+.heroviz svg text{font:12px Inter,sans-serif;fill:currentColor}
+.heroviz svg .hm{fill:#4d5566} :root[data-theme=dark] .heroviz svg .hm{fill:#a3abba}
+.heroviz .ha{fill:#0b4f8a;stroke:#0b4f8a} :root[data-theme=dark] .heroviz .ha{fill:#7fb6ea;stroke:#7fb6ea}
+.heroviz .hs{stroke:#0b4f8a} :root[data-theme=dark] .heroviz .hs{stroke:#7fb6ea}
+.heroviz .hl{fill:#e7f0fa} :root[data-theme=dark] .heroviz .hl{fill:#16283d}
+.pixwrap{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px;align-items:start}
+.pixwrap canvas{width:100%;height:auto;image-rendering:pixelated;border-radius:8px;border:1px solid var(--line);touch-action:none;cursor:crosshair;display:block}
+#d11zoom{max-width:260px}
+#d11convIn,#d11convOut{max-width:340px}
+.convgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.kern{display:grid;grid-template-columns:repeat(3,64px);gap:6px;margin:6px 0}
+.kern input{text-align:center;padding:8px 4px;font-family:"SF Mono",Menlo,monospace;font-size:15px}
+.btnrow{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.btnrow button{font-size:14px;padding:8px 12px}
+.btnrow button[aria-pressed=true]{outline:3px solid var(--acc);outline-offset:1px}
+.calcline{font-family:"SF Mono",Menlo,monospace;font-size:13px;background:var(--soft);border-radius:8px;padding:10px 12px;overflow-x:auto;white-space:pre}
+.cm{border-collapse:collapse;width:100%;max-width:440px;font-size:15px}
+.cm td,.cm th{border:1px solid var(--line);padding:8px;text-align:center}
+.cm td.hit{background:var(--acc2);font-weight:700}
+.cm th{color:var(--mut);font-weight:600}
+main p code,main td code,main li code{overflow-wrap:anywhere}
+.synth{display:inline-block;font-size:12px;border-radius:4px;padding:1px 7px;font-weight:700;background:var(--warnbg);color:var(--warn);letter-spacing:.02em}
+.boxsvg{touch-action:none;user-select:none}
+.boxsvg .drag{cursor:move}
+.boxsvg .handle{cursor:nwse-resize}
+pre.code{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:12px 14px;font-size:13.5px;line-height:1.5}
+.cmp{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,440px),1fr));gap:16px}
+.cmp table{font-size:14px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.scroll>svg.wide{min-width:680px}
+@media(max-width:700px){.pixwrap,.convgrid{grid-template-columns:minmax(0,1fr)}.kern{grid-template-columns:repeat(3,56px)}}
+</style>
+</head>
+<body data-day="11">
+<header class="lesson-head"><div class="hero">
+  <div>
+    <div id="coursepath"></div>
+    <span class="tag">TamAir Research Lab · Day 11 of 14</span>
+    <h1>How AI learns to see trash</h1>
+    <p>Your first trash detector learned mostly from photos taken on the ground, then you flew it over real terrain. Today you open the box: how a picture becomes numbers, how a network "learns" with the derivatives from Calc BC, and how to test it honestly from the air.</p>
+    <div class="plan"><span>10 min · pixels &amp; arrays</span><span>25 min · dot product, filters, neurons</span><span>30 min · loss, partial derivatives, gradient descent</span><span>25 min · boxes, IoU, precision &amp; recall</span><span>15 min · domain shift &amp; study design</span><span>15 min · numpy code</span></div>
+  </div>
+  <figure class="heroviz" aria-label="Pipeline from pixels to a detection box">
+    <svg viewBox="0 0 520 300" role="img" aria-labelledby="d11heroT">
+      <title id="d11heroT">An image grid of numbers passes through a 3 by 3 filter, a feature map and a neuron, and ends as a box with a confidence. A loop labeled learning sends the error back to adjust the weights.</title>
+      <defs><marker id="d11ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ha"/></marker></defs>
+      <g id="d11heroPix"></g>
+      <text x="14" y="168">pixels</text><text x="14" y="183" class="hm">numbers 0–255</text>
+      <line x1="112" y1="95" x2="140" y2="95" class="hs" stroke-width="2" marker-end="url(#d11ah)"/>
+      <g id="d11heroK"></g>
+      <text x="146" y="150">filter K</text><text x="146" y="165" class="hm">9 weights</text>
+      <line x1="214" y1="95" x2="242" y2="95" class="hs" stroke-width="2" marker-end="url(#d11ah)"/>
+      <g id="d11heroF"></g>
+      <text x="248" y="168">feature map</text><text x="248" y="183" class="hm">"edge here?"</text>
+      <line x1="334" y1="95" x2="362" y2="95" class="hs" stroke-width="2" marker-end="url(#d11ah)"/>
+      <circle cx="390" cy="95" r="25" class="hl hs" stroke-width="2"/>
+      <text x="390" y="92" text-anchor="middle" style="font-weight:700">Σ + b</text><text x="390" y="107" text-anchor="middle" class="hm">then σ</text>
+      <text x="368" y="140">neuron</text>
+      <line x1="416" y1="95" x2="436" y2="95" class="hs" stroke-width="2" marker-end="url(#d11ah)"/>
+      <rect x="440" y="58" width="70" height="74" rx="4" class="hl"/>
+      <rect x="455" y="84" width="34" height="16" rx="2" fill="none" class="hs" stroke-width="2.5"/>
+      <rect x="461" y="89" width="20" height="6" rx="2" class="hm"/>
+      <text x="440" y="150">box +</text><text x="440" y="165">confidence c</text>
+      <path d="M475,190 C475,262 300,262 180,262 C120,262 112,230 112,200" fill="none" class="hs" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#d11ah)"/>
+      <text x="190" y="246" style="font-weight:700">learning: w ← w − η · ∂𝓛/∂w</text>
+      <text x="130" y="288" class="hm">compare with labels → loss 𝓛 → nudge weights downhill</text>
+    </svg>
+  </figure>
+</div></header>
+
+<main class="wrap">
+
+<!-- 1 -->
+<section class="step" id="question" data-title="The question">
+<h2>1 · Would your detector work from the air?</h2>
+<p class="focus">Focus: the one question today answers, and the earlier ideas you will reuse.</p>
+<div class="card"><h3>Today at a glance</h3>
+<p><b>What it's about:</b> how an AI model turns pixels into a "bottle here" box, how it learns with derivatives, and how to test it honestly from the air. <b>Time:</b> about 2 hours (23 screens). Answers save as you go, so you can stop after any screen. <b>By the end you'll be able to:</b> compute a dot product and one gradient-descent step by hand, score detections with IoU, precision and recall, and plan a fair aerial test of your own detector.</p></div>
+<div class="soft"><b>Last time → today.</b> On <a href="Day10_Aerial_Imaging.html">Day 10</a> you derived ground sampling distance, \(\text{GSD} = Hp/f\): how much ground one pixel covers. Fly higher and each pixel covers more, so a bottle shrinks to a few pixels. Today you feed those pixels to an artificial intelligence (AI) model and ask how it learns to spot the bottle, and how to test it honestly.</div>
+<div class="grid2" style="margin-top:12px">
+<div class="checkq" data-answer="c"><p class="qq">Warm-up 1 (Day 10). \(\text{GSD} = Hp/f\). You double your height \(H\) and keep the same camera. What happens to the GSD?</p>
+  <div class="opts"><label><input type="radio" name="d11w1" value="a"> It halves</label><label><input type="radio" name="d11w1" value="b"> It stays the same</label><label><input type="radio" name="d11w1" value="c"> It doubles</label><label><input type="radio" name="d11w1" value="d"> It goes up 4 times</label></div>
+  <div class="why">GSD is proportional to \(H\): twice as high, each pixel covers twice as many centimeters. Tempting trap: thinking of area, which does grow 4 times. GSD is a length per pixel.</div></div>
+<div class="checkq" data-answer="b"><p class="qq">Warm-up 2 (Day 10). At 1 cm/px, a 20 cm bottle is 20 pixels long. At 2 cm/px, how many pixels long is it?</p>
+  <div class="opts"><label><input type="radio" name="d11w2" value="a"> 40</label><label><input type="radio" name="d11w2" value="b"> 10</label><label><input type="radio" name="d11w2" value="c"> 20</label><label><input type="radio" name="d11w2" value="d"> 5</label></div>
+  <div class="why">Pixels on the object = object length ÷ GSD = 20 cm ÷ 2 cm/px = 10 px. Coarser pixels mean fewer of them on the bottle. That small pixel count is exactly what makes detection hard today.</div></div>
+</div>
+<p class="lead" style="margin-top:12px">TamAir's first AI trash detector was trained mostly on <b>non-aerial photos</b>: pictures taken from the ground, looking sideways at objects. Then it was used during a quadcopter flyby. Today's question: <b>how does such a model learn, and how would you measure, honestly, whether it works on aerial images?</b></p>
+<div class="grid3">
+  <div class="card"><h4>From Day 1</h4><p>The <b>chain rule</b>: "sensitivity = product of slopes". Today it gives you the derivative of the loss. <a href="Day01_Stick_to_Force.html">Day 1</a></p></div>
+  <div class="card"><h4>From Day 0 and Day 2</h4><p><b>Vectors</b> as lists of components. Today you multiply two of them into one number: the dot product. <a href="Day00_Vectors.html">Day 0</a></p></div>
+  <div class="card"><h4>From Day 3</h4><p><b>Euler's method</b>: a rule that repeats small steps. Gradient descent is the same kind of repeated step, walking downhill. <a href="Day03_Calculus_of_Motion.html">Day 3</a></p></div>
+</div>
+<div class="predict">
+  <h4>Prediction 1 · ground-trained model, aerial test</h4>
+  <p>A model learned "bottle" from ground photos. You run it on images from 30 m up. What should you expect?</p>
+  <div class="opts">
+    <label><input type="radio" name="d11p1" value="a"> About as good as on ground photos</label>
+    <label><input type="radio" name="d11p1" value="b"> Probably worse, but you can't say how much without a test</label>
+    <label><input type="radio" name="d11p1" value="c"> Better, because the view is cleaner</label>
+  </div>
+  <button type="button" class="ghost" data-reveal="d11r1">Check</button>
+  <div class="reveal" id="d11r1"><b>The honest answer is the middle one.</b> There are strong reasons to expect it to be worse: the object looks different from above, it covers far fewer pixels, and the background (grass, water, mud) is new. That mismatch is called <b>domain shift</b> (screen 18). But "probably worse" is not a measurement. Only a well-designed aerial test set can tell you how well it does. You'll design that test at the end of today.</div>
+</div>
+</section>
+
+<!-- 2 -->
+<section class="step" id="pixels" data-title="Pixels">
+<h2>2 · An image is a grid of numbers</h2>
+<p class="focus">Focus: every pixel is three numbers (red, green, blue), so a photo is a block of numbers with shape H × W × 3.</p>
+<div class="pixwrap">
+  <div>
+    <canvas id="d11scene" width="96" height="64" aria-label="Synthetic aerial scene: grass, a creek, a bottle and a can. Move over it to read pixel values."></canvas>
+    <div class="btnrow"><button type="button" class="ghost" id="d11goBottle">Jump to the bottle</button><button type="button" class="ghost" id="d11goWater">Jump to the creek</button><button type="button" class="ghost" id="d11goGrass">Jump to grass</button></div>
+    <p class="vars"><span class="synth">SYNTHETIC</span> This "aerial photo" was drawn by code for this lesson: 96 pixels wide, 64 tall. Move your mouse or finger over it.</p>
+  </div>
+  <div>
+    <canvas id="d11zoom" width="140" height="140" aria-label="Zoomed 7 by 7 pixels around the cursor"></canvas>
+    <div class="readout"><div><b id="d11pxRC">row 0, col 0</b><span>position (row r, column c)</span></div><div><b id="d11pxV">[0, 0, 0]</b><span>[R, G, B], each 0–255</span></div></div>
+  </div>
+</div>
+<div class="grid2" style="margin-top:12px">
+  <div class="card"><h4>Why 0 to 255?</h4><p>Each channel is stored in one byte: 8 bits. 8 bits can make \(2^8 = 256\) different patterns, so the values are 0, 1, …, 255. 0 means no light in that color, 255 means full. A camera's red, green and blue (RGB) filters give three numbers per pixel.</p></div>
+  <div class="card"><h4>Shape and size, a number check</h4><p>This image: \(H = 64\) rows, \(W = 96\) columns, 3 channels. Shape \((64, 96, 3)\). Total numbers: \(64 \times 96 \times 3 = 18{,}432\). A 1920 × 1080 video frame holds \(1080 \times 1920 \times 3 \approx 6.2\) million numbers. A block of numbers with several indices like this is called an <b>array</b> (or <b>tensor</b> in AI).</p></div>
+</div>
+<p class="vars" style="margin-top:10px"><b>Watch the axes.</b> In an image, row number \(r\) counts <b>down</b> from the top. That's the opposite of the course's Earth frame, where \(y\) points up. Today, boxes use image coordinates \((x, y)\) with \(y\) down, and we'll say so each time.</p>
+</section>
+
+<!-- 3 -->
+<section class="step" id="dot" data-title="Dot product">
+<h2>3 · The dot product: one number that says "how alike"</h2>
+<p class="focus">Focus: multiply matching components and add them up. A big result means the two lists point the same way.</p>
+<div class="grid2">
+  <div class="card">
+    <h4>Everyday example first</h4>
+    <p>A grocery receipt. Quantities \((2, 1, 3)\) of apples, bread, milk. Prices \((\$0.50, \$3, \$1.20)\). Total \(= 2(0.50) + 1(3) + 3(1.20) = \$7.60\). You multiplied matching entries and added. That's a dot product.</p>
+    <h4>Definition</h4>
+    <p>For two lists (vectors) with the same number \(n\) of components:</p>
+    <div class="eq">\[\vec a\cdot\vec b = a_1 b_1 + a_2 b_2 + \dots + a_n b_n = \sum_{i=1}^{n} a_i b_i\]</div>
+    <p class="vars"><b>Scalar result.</b> Two vectors go in, one plain number comes out. That's why it's also called the <i>scalar product</i>.</p>
+    <div class="units">If \(\vec a\) is in units of A and \(\vec b\) in units of B, then \(\vec a\cdot\vec b\) is in A·B. Receipt: items × $/item = $.</div>
+  </div>
+  <div class="card">
+    <h4>What it means for arrows</h4>
+    <svg class="fig" style="max-width:380px;margin:0 auto" viewBox="0 0 320 210" role="img" aria-label="Two arrows a and b from the origin with the angle theta between them">
+      <defs><marker id="d11ah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="f-acc"/></marker><marker id="d11ah3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="f-ink"/></marker></defs>
+      <line x1="40" y1="180" x2="300" y2="180" class="s-line" stroke-width="1"/><line x1="40" y1="180" x2="40" y2="10" class="s-line" stroke-width="1"/>
+      <line x1="40" y1="180" x2="220" y2="120" class="s-acc" stroke-width="3" marker-end="url(#d11ah2)"/>
+      <line x1="40" y1="180" x2="100" y2="60" class="s-ink" stroke-width="3" marker-end="url(#d11ah3)"/>
+      <path d="M80,167 A42,42 0 0 0 59,143" class="f-none s-mut" stroke-width="1.5"/>
+      <text x="82" y="150">θ = 45°</text>
+      <text x="222" y="114" class="a b">a = (3, 1)</text><text x="221" y="103" class="a" style="font-size:10px">→</text>
+      <text x="104" y="56" class="b">b = (1, 2)</text><text x="103" y="45" style="font-size:10px">→</text>
+      <text x="44" y="198" class="m sm">one grid unit = 60 px</text>
+    </svg>
+    <p>Geometry gives a second way to get the same number (from the law of cosines; <a href="Day00_Vectors.html">Day 0</a> previewed it):</p>
+    <div class="eq">\[\vec a\cdot\vec b = |\vec a|\,|\vec b|\cos\theta\]</div>
+    <p class="vars">(Scalar equation. \(|\vec a|\) is the magnitude from Day 2.) Same direction: \(\cos 0 = 1\), largest. Perpendicular: 0. Opposite: negative.</p>
+  </div>
+</div>
+<div class="soft" style="margin-top:14px">
+  <b>Number check.</b> \(\vec a\cdot\vec b = 3(1) + 1(2) = 5\). Magnitudes \(|\vec a| = \sqrt{10} \approx 3.162\), \(|\vec b| = \sqrt 5 \approx 2.236\). So \(\cos\theta = 5/(3.162 \times 2.236) = 0.7071\), \(\theta = 45^\circ\). Check with Day 2's angles: \(\operatorname{atan2}(2,1) - \operatorname{atan2}(1,3) = 63.43^\circ - 18.43^\circ = 45^\circ\). ✓<br>
+  <b>Why AI cares:</b> a filter is a list of weights. Its dot product with a patch of pixels is large when the patch <i>looks like</i> the filter's pattern. That's how a network "matches" an edge or a blob.
+</div>
+<h3>Same idea, different ways to write it</h3>
+<div class="scroll"><table>
+<tr><th>Form</th><th>Written</th><th>Where you'll meet it</th></tr>
+<tr><td>arrow (this course)</td><td>\(\vec w\cdot\vec x\)</td><td>physics classes; Calc III (multivariable calculus) later</td></tr>
+<tr><td>sum of products</td><td>\(\sum_i w_i x_i\)</td><td>machine-learning (ML) papers; how you compute it by hand</td></tr>
+<tr><td>geometric</td><td>\(|\vec w|\,|\vec x|\cos\theta\)</td><td>physics (work \(= \vec F\cdot\vec d\)); Calc III</td></tr>
+<tr><td>bold / matrix</td><td>\(\mathbf w^{\mathsf T}\mathbf x\) or \(\mathbf w\cdot\mathbf x\)</td><td>ML papers and linear-algebra books (bold, no arrow; T = "transpose")</td></tr>
+<tr><td>code</td><td><code>np.dot(w, x)</code> or <code>w @ x</code></td><td>numpy, in today's exercise</td></tr>
+</table></div>
+<p class="vars">All five give the same number. This course writes \(\vec w\cdot\vec x\) and computes it as \(\sum_i w_i x_i\).</p>
+</section>
+
+<!-- 4 -->
+<section class="step" id="conv" data-title="Convolution">
+<h2>4 · Convolution: slide a dot product over the image</h2>
+<p class="focus">Focus: a 3×3 filter is dotted with every 3×3 patch. The answers form a new image that lights up where the pattern is.</p>
+<div class="convgrid">
+  <div>
+    <h4 style="margin-top:0">Input: bottle on grass <span class="synth">SYNTHETIC</span></h4>
+    <svg class="fig" id="d11convIn" viewBox="0 0 240 240" role="img" aria-label="12 by 12 grayscale image of a bright bottle lying on darker grass"></svg>
+    <label style="font-size:14px;display:flex;gap:6px;align-items:center;margin-top:6px"><input type="checkbox" id="d11showNum"> show the numbers</label>
+  </div>
+  <div>
+    <h4 style="margin-top:0">Output (feature map), tap a cell</h4>
+    <svg class="fig" id="d11convOut" viewBox="0 0 240 240" role="img" aria-label="10 by 10 output of the filter. Tap a cell to see its calculation."></svg>
+    <p class="vars">Accent = positive, gray = negative, faint = near 0. Output is 10×10 because a 3×3 window fits 10 ways across 12 pixels.</p>
+  </div>
+</div>
+<div class="grid2" style="margin-top:8px">
+  <div>
+    <div class="btnrow" id="d11kbtns"></div>
+    <div class="kern" id="d11kern" aria-label="Editable 3 by 3 filter weights"></div>
+  </div>
+  <div>
+    <div class="calcline" id="d11calc">Tap an output cell.</div>
+  </div>
+</div>
+<div class="soft" style="margin-top:12px">
+  <b>The rule, in symbols</b> (scalar equation, one output pixel at a time):
+  \[\mathrm{out}[r,c] = \sum_{i=0}^{2}\sum_{j=0}^{2} K_{ij}\;\mathrm{img}[r+i,\,c+j]\]
+  It's just the dot product of the 9 weights with the 9 pixels under the window. <b>Number check:</b> horizontal-edge filter rows \((-1,-1,-1), (0,0,0), (1,1,1)\) on a patch with grass (90) on top and bottle (220) on the bottom row: \(-3(90) + 0 + 3(220) = 390\). On flat grass the same filter gives \(-3(90) + 3(90) = 0\). Big where the edge is, zero elsewhere.
+  <p class="vars" style="margin:8px 0 0">Note: what neural networks call "convolution" doesn't flip the filter first; mathematicians call this cross-correlation. For learned filters it makes no difference. Units: the filter weights have no units, so the output is in the same "brightness" units as the input.</p>
+</div>
+</section>
+
+<!-- 5 -->
+<section class="step" id="neuron" data-title="Neuron">
+<h2>5 · A neuron: weighted sum, plus bias, then a bend</h2>
+<p class="focus">Focus: a neuron is a dot product plus one extra number, passed through a simple nonlinear function.</p>
+<div class="grid2">
+  <div>
+    <svg class="fig" style="max-width:420px" viewBox="0 0 340 220" role="img" aria-label="Three inputs with weights feed a summing node, plus bias, then an activation function gives the output">
+      <defs><marker id="d11ah4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="f-ink"/></marker></defs>
+      <g class="s-ink" stroke-width="1.6">
+        <line x1="62" y1="40" x2="160" y2="102" marker-end="url(#d11ah4)"/><line x1="62" y1="110" x2="158" y2="110" marker-end="url(#d11ah4)"/><line x1="62" y1="180" x2="160" y2="118" marker-end="url(#d11ah4)"/>
+        <line x1="200" y1="110" x2="236" y2="110" marker-end="url(#d11ah4)"/><line x1="296" y1="110" x2="330" y2="110" marker-end="url(#d11ah4)"/>
+      </g>
+      <circle cx="44" cy="40" r="17" class="f-acc2 s-acc" stroke-width="1.5"/><text x="44" y="45" text-anchor="middle">x₁</text>
+      <circle cx="44" cy="110" r="17" class="f-acc2 s-acc" stroke-width="1.5"/><text x="44" y="115" text-anchor="middle">x₂</text>
+      <circle cx="44" cy="180" r="17" class="f-acc2 s-acc" stroke-width="1.5"/><text x="44" y="185" text-anchor="middle">x₃</text>
+      <text x="98" y="58" class="a b">w₁</text><text x="100" y="104" class="a b">w₂</text><text x="98" y="168" class="a b">w₃</text>
+      <circle cx="180" cy="110" r="21" class="f-card s-ink" stroke-width="2"/><text x="180" y="116" text-anchor="middle" class="b" style="font-size:16px">Σ</text>
+      <text x="180" y="160" text-anchor="middle">+ b (bias)</text><line x1="180" y1="146" x2="180" y2="134" class="s-ink" stroke-width="1.6" marker-end="url(#d11ah4)"/>
+      <rect x="238" y="88" width="58" height="44" rx="6" class="f-card s-acc" stroke-width="2"/>
+      <path d="M246,124 L267,124 L289,96" class="f-none s-acc" stroke-width="2"/>
+      <text x="267" y="148" text-anchor="middle" class="sm">activation</text>
+      <text x="218" y="100" class="sm">z</text><text x="312" y="100" class="sm">a</text>
+    </svg>
+  </div>
+  <div>
+    <div class="eq">\[z = \vec w\cdot\vec x + b,\qquad a = g(z)\]</div>
+    <p class="vars">Scalar equations. \(\vec x\): inputs (pixels or earlier outputs). \(\vec w\): weights, one per input. \(b\): bias, a single number that shifts the threshold. \(g\): the activation function. All dimensionless here.</p>
+    <p><b>Two common activations</b> (you met \(e^{x}\) on Day 5):</p>
+    <ul>
+      <li><b>ReLU</b> (rectified linear unit): \(g(z) = \max(0, z)\). Negative becomes 0, positive passes. Slope 0 or 1.</li>
+      <li><b>Sigmoid</b>: \(\sigma(z) = \dfrac{1}{1 + e^{-z}}\), squeezes any number into (0, 1). \(\sigma(0) = 0.5\). Detectors often use it to output a <i>confidence</i>.</li>
+    </ul>
+    <p><b>Why bend at all?</b> Stacking only weighted sums gives another weighted sum: a straight-line model, however many layers. The bend lets layers build curved, complicated decisions.</p>
+  </div>
+</div>
+<div class="soft"><b>Number check.</b> \(\vec x = (0.8, 0.2, 0.5)\), \(\vec w = (2, -1, 1)\), \(b = -1\). Then \(\vec w\cdot\vec x = 1.6 - 0.2 + 0.5 = 1.9\), so \(z = 0.9\). ReLU gives \(a = 0.9\). Sigmoid gives \(\sigma(0.9) = 1/(1 + e^{-0.9}) = 1/1.4066 = 0.711\). Notice a convolution output pixel <i>is</i> one neuron's \(z\): nine weights, nine pixels.</div>
+</section>
+
+<!-- 6 -->
+<section class="step" id="cnn" data-title="Detector & choices">
+<h2>6 · From filters to a detector, and the choices it involves</h2>
+<p class="focus">Focus: stack filter layers and you get a detector that outputs boxes. Nobody hand-designs the filters: they are learned (screens 7–12 show how).</p>
+<div class="scroll"><svg class="fig wide" viewBox="0 0 760 230" role="img" aria-label="Conceptual convolutional network: image, layer 1 edges, layer 2 corners and blobs, layer 3 object parts, detection head with boxes">
+  <defs><marker id="d11ah5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="f-acc"/></marker></defs>
+  <rect x="14" y="40" width="110" height="110" rx="6" class="f-soft s-line"/><rect x="48" y="86" width="44" height="14" rx="4" class="f-mut"/>
+  <text x="69" y="172" text-anchor="middle" class="b">image</text><text x="69" y="188" text-anchor="middle" class="m sm">H × W × 3</text>
+  <g class="f-acc2 s-acc" stroke-width="1.2"><rect x="170" y="34" width="96" height="96" rx="4"/><rect x="176" y="40" width="96" height="96" rx="4"/><rect x="182" y="46" width="96" height="96" rx="4"/></g>
+  <g class="s-acc" stroke-width="2"><line x1="196" y1="70" x2="262" y2="70"/><line x1="196" y1="96" x2="262" y2="96"/><line x1="200" y1="60" x2="200" y2="130"/></g>
+  <text x="226" y="172" text-anchor="middle" class="b">layer 1: edges</text><text x="226" y="188" text-anchor="middle" class="m sm">many 3×3 filters</text>
+  <g class="f-acc2 s-acc" stroke-width="1.2"><rect x="322" y="48" width="74" height="74" rx="4"/><rect x="328" y="54" width="74" height="74" rx="4"/><rect x="334" y="60" width="74" height="74" rx="4"/><rect x="340" y="66" width="74" height="74" rx="4"/></g>
+  <path d="M352,90 L352,78 L366,78" class="f-none s-acc" stroke-width="2.4"/><circle cx="392" cy="112" r="9" class="f-none s-acc" stroke-width="2.4"/>
+  <text x="368" y="172" text-anchor="middle" class="b">layer 2: corners, blobs</text><text x="368" y="188" text-anchor="middle" class="m sm">filters of filters</text>
+  <g class="f-acc2 s-acc" stroke-width="1.2"><rect x="470" y="62" width="52" height="52" rx="4"/><rect x="476" y="68" width="52" height="52" rx="4"/><rect x="482" y="74" width="52" height="52" rx="4"/><rect x="488" y="80" width="52" height="52" rx="4"/><rect x="494" y="86" width="52" height="52" rx="4"/></g>
+  <rect x="502" y="104" width="30" height="10" rx="3" class="f-acc"/>
+  <text x="510" y="172" text-anchor="middle" class="b">layer 3: parts</text><text x="510" y="188" text-anchor="middle" class="m sm">"bottle-like shape"</text>
+  <rect x="610" y="40" width="130" height="110" rx="6" class="f-soft s-line"/><rect x="644" y="82" width="54" height="24" rx="2" class="f-none s-acc" stroke-width="2.5"/><rect x="652" y="89" width="36" height="10" rx="3" class="f-mut"/>
+  <text x="644" y="76" class="a sm b">bottle, c</text>
+  <text x="675" y="172" text-anchor="middle" class="b">detection head</text><text x="675" y="188" text-anchor="middle" class="m sm">box (x₁,y₁,x₂,y₂) + class + c</text>
+  <g class="s-acc" stroke-width="2"><line x1="128" y1="95" x2="164" y2="95" marker-end="url(#d11ah5)"/><line x1="284" y1="95" x2="316" y2="95" marker-end="url(#d11ah5)"/><line x1="420" y1="100" x2="464" y2="100" marker-end="url(#d11ah5)"/><line x1="552" y1="100" x2="604" y2="100" marker-end="url(#d11ah5)"/></g>
+  <text x="380" y="220" text-anchor="middle" class="m sm">Conceptual sketch. Real detectors have tens of layers and millions of weights.</text>
+</svg></div>
+<div class="grid2" style="margin-top:14px">
+  <figure class="photo"><img src="img/photos/d11_beach_plastic_debris.jpg" alt="A dark pebble beach at the water's edge, littered with many scattered pieces of colorful plastic and wood." loading="lazy">
+  <figcaption>The job of <b>object detection</b>: put a box around every small, bright piece of plastic, with a class and a confidence. The dark stones make it harder. <span class="credit">"004 Beach pollution in Tenerife - Atlantic Ocean beach plastic garbage debris" by Marek Ślusarczyk (Tupungato) Photo portfolio, CC BY 3.0, via Wikimedia Commons (resized).</span></figcaption></figure>
+  <div>
+    <div class="card"><h4>Convolutional neural network (CNN)</h4><p>Each layer is many filters (screen 4); each output pixel is a neuron (screen 5). Later layers "see" bigger regions.</p></div>
+    <div class="card"><h4>Object detection</h4><p>A detector, such as the You Only Look Once (YOLO) family, outputs a list of <b>boxes</b>, each with corners, a class ("bottle") and a <b>confidence</b> \(c\) between 0 and 1.</p></div>
+  </div>
+</div>
+<h3>Four choices every trash-detection project makes</h3>
+<div class="scroll"><table>
+<tr><th>Choice</th><th>Option A</th><th>Option B</th><th>Why engineers pick one</th></tr>
+<tr><td>What it outputs</td><td><b>Classification</b>: one label per image tile</td><td><b>Object detection</b>: boxes + class + confidence</td><td>Tiles are simplest to label but lose small items; boxes say where, and fit a map. (<b>Segmentation</b>, a label per pixel, is a third option: exact outlines, slowest to label.)</td></tr>
+<tr><td>How boxes are found</td><td><b>One-stage</b> (YOLO): one pass over the image</td><td><b>Two-stage</b> (e.g. Faster R-CNN, a "region-based CNN"): propose boxes, then check each</td><td>The first YOLO paper reports real-time speed but more box-placement errors; two-stage takes a careful second look and more computation.</td></tr>
+<tr><td>Where it runs</td><td><b>On board</b>: a small computer on the aircraft</td><td><b>After the flight</b>: laptop or cloud</td><td>On board can react in flight (repass, slow down) but costs weight and battery power (Day 8); after the flight allows big models but no reaction.</td></tr>
+<tr><td>How weights start</td><td><b>From scratch</b>: random weights</td><td><b>Transfer learning</b>: pre-trained weights, then <b>fine-tune</b></td><td>Transfer learning works with hundreds to thousands of images, but inherits the pre-training's mostly ground-level view of the world.</td></tr>
+</table></div>
+<div class="soft" style="margin-top:12px"><b>What you use now.</b> Known: the original detector was trained mostly on non-aerial photos and used during a quadcopter flyby. <span class="unk">unknown</span>: which architecture and version, whether it ran on board or after the flight, and its training split. Write these down before Day 13. Sources: Redmon et al., "You Only Look Once" (<a href="https://arxiv.org/abs/1506.02640" target="_blank" rel="noopener">arXiv 1506.02640</a>); Ren et al., "Faster R-CNN" (<a href="https://arxiv.org/abs/1506.01497" target="_blank" rel="noopener">arXiv 1506.01497</a>).</div>
+</section>
+
+<!-- 7 -->
+<section class="step" id="loss" data-title="Loss">
+<h2>7 · Loss: one number for "how wrong"</h2>
+<p class="focus">Focus: learning needs a single number to make smaller. The average squared error is that number, and it's a function of the weights.</p>
+<div class="grid2">
+<svg class="fig" style="max-width:400px" viewBox="0 0 320 228" role="img" aria-label="Three data points and a straight-line model through the origin. Vertical segments from each point to the line are the residuals r1, r2, r3.">
+  <line x1="36" y1="180" x2="306" y2="180" class="s-mut" stroke-width="1.2"/><line x1="36" y1="180" x2="36" y2="14" class="s-mut" stroke-width="1.2"/>
+  <text x="306" y="194" text-anchor="end" class="sm">input x →</text><text x="40" y="24" class="sm">output y ↑</text>
+  <line x1="36" y1="180" x2="296" y2="40" class="s-acc" stroke-width="2.6"/>
+  <text x="150" y="86" text-anchor="end" class="a b sm">model ŷ = w x</text>
+  <g class="s-ink" stroke-width="1.6" stroke-dasharray="4 3"><line x1="100" y1="145.5" x2="100" y2="126"/><line x1="170" y1="108" x2="170" y2="124"/><line x1="240" y1="70" x2="240" y2="48"/></g>
+  <circle cx="100" cy="126" r="5" class="f-ink"/><circle cx="170" cy="124" r="5" class="f-ink"/><circle cx="240" cy="48" r="5" class="f-ink"/>
+  <text x="106" y="140" class="sm">r₁</text><text x="176" y="121" class="sm">r₂</text><text x="248" y="64" class="sm">r₃</text>
+  <text x="36" y="220" class="m sm">dots = labeled truth (xᵢ, yᵢ); dashed = residual rᵢ</text>
+</svg>
+<div>
+<p>Start tiny. Forget images for a moment: a model with <b>one</b> weight, \(\hat y = w x\) (the accent line). You have \(N\) labeled examples \((x_i, y_i)\) (the dots). For each, the <b>residual</b> is \(r_i = \hat y_i - y_i = w x_i - y_i\): prediction minus truth, the dashed gap. Loss squares the gaps and averages them:</p>
+</div>
+</div>
+<div class="eq">\[\mathcal L(w) = \frac{1}{N}\sum_{i=1}^{N} (w x_i - y_i)^2\]</div>
+<p class="vars">Scalar equation. We write the loss as \(\mathcal L\) (script L) because plain \(L\) is lift in this course. Why square? Squares are never negative, so errors can't cancel; big misses count extra; and the result is smooth, so it has a derivative everywhere.</p>
+<div class="units">If \(y\) is in cm/px, then \(r_i\) is in cm/px and \(\mathcal L\) is in (cm/px)². \(N\) is a count, no units.</div>
+<h3>Its derivative, with the Day 1 chain rule</h3>
+<p>Each term is (inside)², with inside \(u_i = w x_i - y_i\). Outer slope \(2u_i\), inner slope \(du_i/dw = x_i\). Product of slopes:</p>
+<div class="eq">\[\frac{d\mathcal L}{dw} = \frac{1}{N}\sum_{i=1}^{N} 2\,(w x_i - y_i)\,x_i = \frac{2}{N}\sum_{i=1}^{N} r_i\,x_i\]</div>
+<div class="units">\([d\mathcal L/dw] = [\mathcal L]/[w]\). Check the right side: \([r][x]\) should match. With \(x\) in m and \(w\) in (cm/px)/m: \((\text{cm/px})^2 / ((\text{cm/px})/\text{m}) = (\text{cm/px})\cdot\text{m} = [r][x]\). ✓</div>
+<p><b>Read the sign.</b> If the derivative is positive, increasing \(w\) makes the loss bigger, so you should <i>decrease</i> \(w\). If it's negative, increase \(w\). So always step <b>against</b> the derivative:</p>
+<div class="eq">\[w_{\text{new}} = w - \eta\,\frac{d\mathcal L}{dw}\]</div>
+<p class="vars">\(\eta\) (eta) is the <b>learning rate</b>: how far you step each time. That's <b>gradient descent</b>, in one variable. Its units must make \(\eta\,d\mathcal L/dw\) have the units of \(w\), so \([\eta] = [w]/[d\mathcal L/dw]\). You'll work that out on screen 11.</p>
+</section>
+
+<!-- 8 -->
+<section class="step" id="partial" data-title="Partial derivatives">
+<h2>8 · Two inputs? Freeze one, differentiate the other</h2>
+<p class="focus">Focus: a partial derivative is an ordinary Calc BC derivative, taken while pretending every other variable is a constant.</p>
+<div class="grid2">
+  <div class="card">
+    <h4>Everyday example</h4>
+    <p>A rectangle of grass, \(x\) meters by \(y\) meters. Area \(A(x, y) = xy\): a <b>function of two variables</b>, one number out for each pair in. Hold \(y = 5\) m fixed. Then \(A = 5x\) is a line in \(x\) with slope 5. "Each extra meter of width adds 5 m² of area." That slope is the <b>partial derivative</b> of \(A\) with respect to \(x\):</p>
+    <div class="eq">\[\frac{\partial A}{\partial x} = y,\qquad \frac{\partial A}{\partial y} = x\]</div>
+    <p class="vars">The curly \(\partial\) (say "partial") means "other variables frozen". Units: \([\partial A/\partial x] = \text{m}^2/\text{m} = \text{m}\), and \(y\) is in m. ✓</p>
+  </div>
+  <div class="card">
+    <h4>Picture: a slice</h4>
+    <svg class="fig" style="max-width:400px" viewBox="0 0 320 200" role="img" aria-label="Left: contour lines of a function of w and b with a horizontal dashed slice at fixed b. Right: the slice as a single-variable curve with its tangent line.">
+      <g class="f-none s-mut" stroke-width="1.2"><ellipse cx="80" cy="100" rx="22" ry="14"/><ellipse cx="80" cy="100" rx="44" ry="28"/><ellipse cx="80" cy="100" rx="66" ry="42"/></g>
+      <line x1="10" y1="130" x2="150" y2="130" class="s-acc" stroke-width="2" stroke-dasharray="6 4"/>
+      <text x="12" y="150" class="a sm">b frozen</text><text x="140" y="190" class="sm" text-anchor="end">w →</text><text x="8" y="24" class="sm">b ↑</text>
+      <path d="M180,40 Q245,230 310,40" class="f-none s-acc" stroke-width="2.4"/>
+      <line x1="196" y1="70" x2="262" y2="176" class="s-ink" stroke-width="1.6"/><circle cx="222" cy="112" r="4.5" class="f-ink"/>
+      <text x="230" y="104" class="sm">slope = ∂𝓛/∂w</text>
+      <text x="245" y="196" class="sm" text-anchor="middle">𝓛 along the slice</text>
+    </svg>
+    <p class="vars">A loss with two weights is a landscape. Freezing \(b\) cuts one slice; along it, the loss is a normal one-variable curve, with a normal slope.</p>
+  </div>
+</div>
+<div class="soft" style="margin-top:14px">
+  <b>Number check.</b> \(f(w, b) = w^2 + 3wb + b^2\). Freeze \(b\): \(\partial f/\partial w = 2w + 3b\). Freeze \(w\): \(\partial f/\partial b = 3w + 2b\). At \((1, 2)\): \(\partial f/\partial w = 2 + 6 = 8\). Check numerically, the Day 3 way: \(f(1.001, 2) = 1.002001 + 6.006 + 4 = 11.008001\), \(f(1, 2) = 11\), so \(\Delta f/\Delta w = 0.008001/0.001 = 8.001\). ✓
+</div>
+<h3>Same idea, different ways to write it</h3>
+<div class="scroll"><table>
+<tr><th>Form</th><th>Written</th><th>Where you'll meet it</th></tr>
+<tr><td>Leibniz partial (this course)</td><td>\(\dfrac{\partial\mathcal L}{\partial w}\)</td><td>Calc III; ML papers; physics</td></tr>
+<tr><td>subscript</td><td>\(\mathcal L_w\) (and \(f_x\), \(f_y\))</td><td>Calc III textbooks</td></tr>
+<tr><td>"frozen" one-variable derivative</td><td>\(\left.\dfrac{d}{dw}\mathcal L(w, b)\right|_{b\ \text{fixed}}\)</td><td>Calc BC: it's what the partial <i>is</i></td></tr>
+<tr><td>finite difference</td><td>\(\dfrac{\mathcal L(w+h, b) - \mathcal L(w, b)}{h}\)</td><td>numerical checks (Day 3)</td></tr>
+<tr><td>gradient (next screen)</td><td>\(\vec\nabla\mathcal L\) (this course), \(\nabla\mathcal L\), \(\operatorname{grad}\mathcal L\), or a column \(\begin{bmatrix}\partial\mathcal L/\partial w\\ \partial\mathcal L/\partial b\end{bmatrix}\)</td><td>Calc III; ML papers (usually no arrow)</td></tr>
+<tr><td>code</td><td><code>(loss(w + h, b) - loss(w, b)) / h</code></td><td>numpy: a standard way to test a hand-derived gradient</td></tr>
+</table></div>
+</section>
+
+<!-- 9 -->
+<section class="step" id="gradient" data-title="Gradient descent">
+<h2>9 · The gradient points uphill, so step the other way</h2>
+<p class="focus">Focus: stack the partial derivatives into a vector. It points steepest uphill, and gradient descent walks the opposite way, one small step at a time.</p>
+<div class="grid2">
+<svg class="fig" style="max-width:400px" viewBox="0 0 320 220" role="img" aria-label="Contour lines of the loss around a minimum. At a point on an outer contour, the gradient arrow points uphill away from the minimum, and the step arrow minus eta times the gradient points downhill toward it.">
+  <defs><marker id="d11ahg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="f-acc"/></marker><marker id="d11ahk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="f-ink"/></marker></defs>
+  <g class="f-none s-mut" stroke-width="1.2"><ellipse cx="130" cy="110" rx="30" ry="18"/><ellipse cx="130" cy="110" rx="62" ry="38"/><ellipse cx="130" cy="110" rx="96" ry="60"/></g>
+  <circle cx="130" cy="110" r="4" class="f-ink"/><text x="112" y="132" class="sm">minimum</text>
+  <circle cx="214" cy="81" r="5" class="f-ink"/><text x="222" y="98" class="sm b">you are here</text>
+  <line x1="214" y1="81" x2="265" y2="36" class="s-ink" stroke-width="2.2" marker-end="url(#d11ahk)"/>
+  <text x="256" y="24" class="sm b" text-anchor="end">gradient ∇𝓛 (uphill)</text>
+  <line x1="214" y1="81" x2="176" y2="114" class="s-acc" stroke-width="3" marker-end="url(#d11ahg)"/>
+  <text x="130" y="192" class="a sm b" text-anchor="middle">accent step = −η ∇𝓛 (downhill)</text>
+  <text x="8" y="212" class="m sm">ellipses = equal loss; axes are the weights w and b</text>
+</svg>
+<div>
+<div class="eq">\[\vec\nabla\mathcal L = \left(\frac{\partial\mathcal L}{\partial w},\ \frac{\partial\mathcal L}{\partial b}\right)\]</div>
+<p class="vars">A vector with two components, so it carries an arrow in this course. Textbooks write \(\nabla\mathcal L\) ("grad L"; the symbol is "nabla"). It points in the direction where the loss rises fastest. So the downhill step is \(-\eta\vec\nabla\mathcal L\):</p>
+<div class="eq">\[(w, b)_{\text{new}} = (w, b) - \eta\,\vec\nabla\mathcal L\]</div>
+<p class="vars">That is a <b>vector equation</b>.</p>
+<p class="vars">Each component (scalar equations): \(w \leftarrow w - \eta\,\partial\mathcal L/\partial w\) and \(b \leftarrow b - \eta\,\partial\mathcal L/\partial b\). \(\leftarrow\) means "replace with". It's a recursive sequence, like Euler's method on <a href="Day03_Calculus_of_Motion.html">Day 3</a>.</p>
+</div>
+</div>
+<h3>For the line \(\hat y = w x + b\)</h3>
+<p>Residual \(r_i = w x_i + b - y_i\). Freeze \(b\), chain rule: inner slope \(x_i\). Freeze \(w\): inner slope 1.</p>
+<div class="eq">\[\frac{\partial\mathcal L}{\partial w} = \frac{2}{N}\sum_{i} r_i\,x_i,\qquad \frac{\partial\mathcal L}{\partial b} = \frac{2}{N}\sum_i r_i\]</div>
+<div class="units">\(\partial\mathcal L/\partial b\) has units of \(r\), and \([\mathcal L]/[b] = [r]^2/[r] = [r]\) since \(b\) has the units of \(y\). ✓</div>
+<p class="vars">Compute <b>both</b> partials first, then update both. A real network does exactly this for millions of weights at once. Machine-learning papers often call the weights \(\theta\); in this course \(\theta\) is pitch angle, so we never do.</p>
+<div class="checkq" data-answer="d"><p class="qq">Quick check. At your current weights, \(\partial\mathcal L/\partial w = +6\) and \(\partial\mathcal L/\partial b = -2\). With \(\eta = 0.1\), what does one gradient-descent step do?</p>
+  <div class="opts"><label><input type="radio" name="d11k1" value="a"> \(w\) goes up 0.6, \(b\) goes down 0.2</label><label><input type="radio" name="d11k1" value="b"> Both go up</label><label><input type="radio" name="d11k1" value="c"> Nothing changes until both partials are negative</label><label><input type="radio" name="d11k1" value="d"> \(w\) goes down 0.6, \(b\) goes up 0.2</label></div>
+  <div class="why">Step against each slope: \(w \leftarrow w - 0.1(6) = w - 0.6\), and \(b \leftarrow b - 0.1(-2) = b + 0.2\). A positive partial means "increasing this weight raises the loss", so you lower it. Option a is the common slip of following the slope uphill.</div></div>
+<div class="card" style="margin-top:14px">
+<h4>Going further (optional, not quizzed): backpropagation</h4>
+<p class="vars">A network is a chain of boxes. The partial derivative for one weight is Day 1's "product of slopes" along the path from that weight to the loss. "Back"-propagation starts at the loss and multiplies backward, reusing each product. Toy example below: \(\partial\mathcal L/\partial w_1 = (-4)(1)(1)(2) = -8\). A step with \(\eta = 0.05\) moves \(w_1\) to 0.9 and \(w_2\) to 1.2, and the loss falls from 4 to 0.71.</p>
+<div class="scroll"><svg class="fig wide" viewBox="0 0 760 220" role="img" aria-label="Computational graph: x times w1 gives z, ReLU gives h, times w2 gives y-hat, squared error gives the loss. Forward values above, backward derivatives below.">
+  <defs><marker id="d11ah6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="f-ink"/></marker><marker id="d11ah7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="f-acc"/></marker></defs>
+  <g class="s-ink" stroke-width="1.8">
+    <line x1="74" y1="80" x2="124" y2="80" marker-end="url(#d11ah6)"/><line x1="206" y1="80" x2="256" y2="80" marker-end="url(#d11ah6)"/><line x1="338" y1="80" x2="388" y2="80" marker-end="url(#d11ah6)"/><line x1="470" y1="80" x2="520" y2="80" marker-end="url(#d11ah6)"/><line x1="602" y1="80" x2="652" y2="80" marker-end="url(#d11ah6)"/>
+  </g>
+  <g class="s-acc" stroke-width="2" stroke-dasharray="6 4">
+    <line x1="650" y1="150" x2="608" y2="150" marker-end="url(#d11ah7)"/><line x1="518" y1="150" x2="476" y2="150" marker-end="url(#d11ah7)"/><line x1="386" y1="150" x2="344" y2="150" marker-end="url(#d11ah7)"/><line x1="254" y1="150" x2="212" y2="150" marker-end="url(#d11ah7)"/>
+  </g>
+  <g class="f-card s-ink" stroke-width="1.6"><circle cx="46" cy="80" r="26"/><rect x="128" y="56" width="76" height="48" rx="8"/><rect x="260" y="56" width="76" height="48" rx="8"/><rect x="392" y="56" width="76" height="48" rx="8"/><rect x="524" y="56" width="76" height="48" rx="8"/><circle cx="684" cy="80" r="28"/></g>
+  <text x="46" y="85" text-anchor="middle" class="b">x = 2</text>
+  <text x="166" y="78" text-anchor="middle" class="b">× w₁</text><text x="166" y="95" text-anchor="middle" class="sm m">w₁ = 0.5</text>
+  <text x="298" y="78" text-anchor="middle" class="b">ReLU</text><text x="298" y="95" text-anchor="middle" class="sm m">max(0, z)</text>
+  <text x="430" y="78" text-anchor="middle" class="b">× w₂</text><text x="430" y="95" text-anchor="middle" class="sm m">w₂ = 1</text>
+  <text x="562" y="78" text-anchor="middle" class="b">(ŷ − y)²</text><text x="562" y="95" text-anchor="middle" class="sm m">y = 3</text>
+  <text x="684" y="85" text-anchor="middle" class="b">𝓛 = 4</text>
+  <text x="230" y="40" text-anchor="middle">z = 1</text><text x="362" y="40" text-anchor="middle">h = 1</text><text x="494" y="40" text-anchor="middle">ŷ = 1</text>
+  <text x="18" y="40" class="m sm">forward →</text><text x="18" y="185" class="a sm b">← backward</text>
+  <text x="630" y="140" text-anchor="middle" class="a sm">∂𝓛/∂ŷ = 2(ŷ−y) = −4</text>
+  <text x="497" y="175" text-anchor="middle" class="a sm">∂𝓛/∂h = −4 · w₂ = −4</text>
+  <text x="365" y="140" text-anchor="middle" class="a sm">∂𝓛/∂z = −4 · 1 = −4</text>
+  <text x="233" y="175" text-anchor="middle" class="a sm">∂𝓛/∂w₁ = −4 · x = −8</text>
+  <text x="497" y="205" text-anchor="middle" class="a sm">∂𝓛/∂w₂ = −4 · h = −4</text>
+</svg></div>
+</div>
+</section>
+
+<!-- 10 -->
+<section class="step" id="qty" data-title="Quantities">
+<h2>10 · Every quantity on one table</h2>
+<p class="focus">Focus: each symbol today, whether it's a scalar or a vector, its unit, and where its value comes from.</p>
+<div class="scroll"><table class="qty">
+<thead><tr><th>Symbol</th><th>Quantity</th><th>Scalar or vector</th><th>SI unit</th><th>Value used</th><th>Where it comes from</th></tr></thead>
+<tbody>
+<tr><td>\(H, W\)</td><td>image height and width (rows, columns)</td><td>scalar (count)</td><td>pixels</td><td>64 × 96 (scene); 12 × 12 (filter demo)</td><td><span class="synth">SYNTHETIC</span> chosen for the demos</td></tr>
+<tr><td>img[r, c]</td><td>pixel value at row r, column c</td><td>scalar (one channel)</td><td>none (0–255)</td><td>grass ≈ 90, bottle ≈ 220 (gray demo)</td><td><span class="synth">SYNTHETIC</span>; 0–255 from one 8-bit byte</td></tr>
+<tr><td>\(\vec a\cdot\vec b\)</td><td>dot product</td><td>scalar</td><td>[a]·[b]</td><td>5 for (3,1)·(1,2)</td><td>derived (screen 3)</td></tr>
+<tr><td>\(K_{ij}\)</td><td>filter (kernel) weights</td><td>scalar each (9 of them)</td><td>none</td><td>edge, blur, sharpen presets</td><td>standard textbook filters; in a CNN they are learned</td></tr>
+<tr><td>\(\vec x, \vec w\)</td><td>neuron inputs, weights</td><td>vector</td><td>none here</td><td>(0.8, 0.2, 0.5), (2, −1, 1)</td><td>made-up numbers for the check</td></tr>
+<tr><td>\(b\)</td><td>bias (neuron) / intercept (line)</td><td>scalar</td><td>units of \(y\)</td><td>−1; fitted</td><td>made-up / learned</td></tr>
+<tr><td>\(z, a\)</td><td>weighted sum, activation output</td><td>scalar</td><td>none</td><td>0.9, 0.711</td><td>derived</td></tr>
+<tr><td>\(\sigma(z)\)</td><td>sigmoid \(1/(1+e^{-z})\)</td><td>scalar</td><td>none</td><td>(0, 1)</td><td>definition</td></tr>
+<tr><td>\(w\)</td><td>slope weight of a line model</td><td>scalar</td><td>[y]/[x]; (cm/px)/m in screen 11</td><td>0.0507</td><td>fitted to <span class="synth">SYNTHETIC</span> data</td></tr>
+<tr><td>\(r_i\)</td><td>residual, prediction − truth</td><td>scalar</td><td>units of \(y\)</td><td>varies</td><td>derived</td></tr>
+<tr><td>\(\mathcal L\)</td><td>loss, mean squared error</td><td>scalar</td><td>[y]²</td><td>4.81 → 0.009 (screen 11)</td><td>derived</td></tr>
+<tr><td>\(\eta\)</td><td>learning rate</td><td>scalar</td><td>[w]/[∂𝓛/∂w]; m⁻² in screen 11</td><td>2×10⁻⁴ m⁻²; 0.1 in the code</td><td><span class="assume">assumption</span> chosen below the stability limit</td></tr>
+<tr><td>\(\vec\nabla\mathcal L\)</td><td>gradient of the loss</td><td>vector</td><td>([𝓛]/[w], [𝓛]/[b])</td><td>computed</td><td>derived (screen 9)</td></tr>
+<tr><td>\(A_\cap, A_\cup\)</td><td>intersection and union areas of two boxes</td><td>scalar</td><td>px²</td><td>from the boxes</td><td>derived (screen 14)</td></tr>
+<tr><td>IoU</td><td>intersection over union (IoU), \(A_\cap / A_\cup\)</td><td>scalar</td><td>none (0–1)</td><td>match rule: ≥ 0.5</td><td><span class="assume">assumption</span> a common convention</td></tr>
+<tr><td>TP, FP, FN, TN</td><td>counts of true positives (TP), false positives (FP), false negatives (FN), true negatives (TN)</td><td>scalar (count)</td><td>none</td><td>from the lab</td><td><span class="synth">SYNTHETIC</span> dataset</td></tr>
+<tr><td>\(P, R, F_1\)</td><td>precision, recall, F1 score</td><td>scalar</td><td>none (0–1)</td><td>from the lab</td><td>derived from counts</td></tr>
+<tr><td>\(c, c_{\text{th}}\)</td><td>confidence score, threshold</td><td>scalar</td><td>none (0–1)</td><td>\(c_{\text{th}}\) = 0.5 default</td><td><span class="assume">assumption</span> you choose it</td></tr>
+<tr><td>\(\pi_{\text{trash}}\)</td><td>base rate: share of tiles with trash</td><td>scalar</td><td>none (0–1)</td><td>0.5% example</td><td><span class="unk">unknown</span> for your sites; illustration only</td></tr>
+<tr><td>GSD</td><td>ground sampling distance (Day 10)</td><td>scalar</td><td>m/px (cm/px)</td><td>1–3 cm/px examples</td><td><span class="assume">assumption</span> illustrative</td></tr>
+</tbody></table></div>
+<p class="vars">"px" (pixel) isn't a unit of the International System of Units (SI), but it's a count, and keeping it in the units helps you catch mistakes, like Day 10's cm/px.</p>
+</section>
+
+<!-- 11 -->
+<section class="step" id="worked" data-title="Worked example + Calc BC">
+<h2>11 · Worked example and Calc BC: learn the GSD slope by hand</h2>
+<p class="focus">Focus: run gradient descent on paper for a one-weight model, with units, then use a BC geometric series to see why it converges.</p>
+<div class="grid2">
+<div>
+<p>Day 10: GSD \(= H\,p/f\), proportional to height \(H\). So the model \(\widehat{\text{GSD}} = wH\) should fit, with \(w = p/f\). Three <span class="synth">SYNTHETIC</span> measurements (made up, as if \(p/f \approx 5\times10^{-4}\), plus a little error):</p>
+<div class="scroll"><table><thead><tr><th>i</th><th>\(H_i\) (m)</th><th>\(g_i\) = GSD (cm/px)</th><th>\(H_i^2\) (m²)</th><th>\(H_i g_i\) (m·cm/px)</th></tr></thead>
+<tbody><tr><td>1</td><td>20</td><td>1.1</td><td>400</td><td>22</td></tr><tr><td>2</td><td>40</td><td>1.9</td><td>1600</td><td>76</td></tr><tr><td>3</td><td>60</td><td>3.1</td><td>3600</td><td>186</td></tr><tr><td><b>Σ</b></td><td></td><td></td><td><b>5600</b></td><td><b>284</b></td></tr></tbody></table></div>
+</div>
+<div><svg class="chart" id="d11wchart" style="height:240px"></svg>
+<p class="vars">The loss \(\mathcal L(w)\) is a parabola (accent). Dots: the guesses \(w_0, w_1, w_2\) sliding down toward the bottom \(w^*\).</p></div>
+</div>
+<ol class="steps">
+  <li><b>Gradient.</b> From screen 7: \(\dfrac{d\mathcal L}{dw} = \dfrac2N\sum(wH_i - g_i)H_i = \dfrac23(5600\,w - 284)\).</li>
+  <li><b>Learning-rate units.</b> \([w] = \text{(cm/px)/m}\), \([d\mathcal L/dw] = \text{m}\cdot\text{cm/px}\), so \([\eta] = \text{m}^{-2}\). Pick \(\eta = 2\times10^{-4}\ \text{m}^{-2}\) <span class="assume">assumption</span>.</li>
+  <li><b>Step 0.</b> \(w_0 = 0\), \(\mathcal L = 4.81\ (\text{cm/px})^2\). Gradient \(= \frac23(0 - 284) = -189.33\). \(w_1 = 0 - (2\times10^{-4})(-189.33) = 0.03787\ \text{(cm/px)/m}\).</li>
+  <li><b>Step 1.</b> Gradient \(= \frac23(212.05 - 284) = -47.96\). \(w_2 = 0.03787 + 0.00959 = 0.04746\). Loss now 0.0288.</li>
+  <li><b>Exact answer.</b> Set \(d\mathcal L/dw = 0\): \(w^* = 284/5600 = 0.05071\ \text{(cm/px)/m}\), minimum loss 0.00905 (cm/px)².</li>
+</ol>
+<aside class="link">
+<p><b>Calc BC in action: why does it converge, and how big may \(\eta\) be?</b> Write \(A = \frac1N\sum H_i^2 = 1866.7\ \text{m}^2\). Then \(\mathcal L'(w) = 2A(w - w^*)\), and \(\mathcal L''(w) = 2A > 0\), so \(w^*\) is a minimum (BC second-derivative test). Put that into the update:</p>
+<div class="eq">\[w_{k+1} - w^* = (1 - 2\eta A)\,(w_k - w^*)\]</div>
+<p>The error is a <b>geometric sequence</b> with ratio \(\rho = 1 - 2\eta A\). From BC, \(\rho^k \to 0\) if and only if \(|\rho| < 1\), which gives \(0 < \eta < 1/A = 5.36\times10^{-4}\ \text{m}^{-2}\).</p>
+<div class="units">\([\eta A] = \text{m}^{-2}\cdot\text{m}^2\) = dimensionless, as a ratio must be. ✓</div>
+<p><b>Check:</b> \(\eta = 2\times10^{-4}\) gives \(\rho = 0.2533\). Error \(-0.05071 \to -0.01285\) (\(w_1 = 0.03787\) ✓) \(\to -0.00325\) (\(w_2 = 0.04746\) ✓). Small \(\eta\): \(\rho\) near 1, slow crawl. \(\rho\) negative: zig-zag but shrinking. \(|\rho| > 1\): it blows up. The next screen shows all three.</p>
+</aside>
+<div class="soft"><b>Sanity check.</b> Two steps got 94% of the way to \(w^*\). And \(w^* \approx 5.07\times10^{-4}\) (cm per cm) matches the \(p/f\) used to make the data, so the method recovers what was put in. In a real network nobody can solve for the best weights exactly, so gradient descent is the way.</div>
+</section>
+
+<!-- 12 -->
+<section class="step" id="labgd" data-title="Lab: gradient descent">
+<h2>12 · Lab: walk downhill on a loss landscape</h2>
+<p class="focus">Focus: change only the learning rate η and watch the path: crawl, glide, zig-zag, explode.</p>
+<p class="vars"><span class="synth">SYNTHETIC</span> data: 10 points, \(x\) from −1 to 2, made from \(y = 1.5x + 0.5\) plus small fixed noise. The model is \(\hat y = wx + b\). Ellipses are contour lines of \(\mathcal L(w, b)\) (equal loss). The accent arrow at the start is \(-\eta\vec\nabla\mathcal L\), the first step.</p>
+<div class="lab">
+  <div>
+    <div class="ctrl" id="d11gdctl"></div>
+    <div class="readout">
+      <div><b id="d11gdMax">—</b><span>stability limit \(\eta_{\text{max}} = 1/\lambda_{\text{max}}\)</span></div>
+      <div><b id="d11gdW">—</b><span>final (w, b)</span></div>
+      <div><b id="d11gdL">—</b><span>final loss 𝓛</span></div>
+      <div><b id="d11gdS">—</b><span>what happened</span></div>
+    </div>
+  </div>
+  <div>
+    <svg class="fig" id="d11gdsvg" viewBox="0 0 420 330" role="img" aria-label="Contour plot of the loss over w and b with the gradient-descent path"></svg>
+    <svg class="chart" id="d11gdchart" style="margin-top:10px;height:200px"></svg>
+  </div>
+</div>
+<p class="vars">\(\lambda_{\text{max}}\) measures how steeply the bowl curves in its steepest direction. With one weight it's the \(A\) of screen 11 (curvature \(\mathcal L'' = 2A\)); with two weights it comes from the 2×2 table \(\begin{bmatrix}\overline{x^2} & \bar x\\ \bar x & 1\end{bmatrix}\) (its larger "eigenvalue", a linear-algebra idea you'll meet later). The rule is the same: \(\eta < 1/\lambda_{\text{max}}\).</p>
+<div class="predict">
+  <h4>Prediction 2 · just past the limit</h4>
+  <p>Before you press "Diverges": if \(\eta\) is 10% above \(\eta_{\text{max}}\), what will the path do?</p>
+  <div class="opts">
+    <label><input type="radio" name="d11p2" value="a"> Still converge, just slower</label>
+    <label><input type="radio" name="d11p2" value="b"> Bounce from side to side, farther each time</label>
+    <label><input type="radio" name="d11p2" value="c"> Stop moving</label>
+  </div>
+  <button type="button" class="ghost" data-reveal="d11r2">Check</button>
+  <div class="reveal" id="d11r2"><b>It bounces outward.</b> In the steepest direction the ratio is \(\rho = 1 - 2\eta\lambda_{\text{max}}\). At \(\eta = 1.1/\lambda_{\text{max}}\): \(\rho = 1 - 2.2 = -1.2\). Negative means it jumps to the other side of the valley; \(|\rho| > 1\) means each jump is 20% bigger. A geometric series with \(|\rho| > 1\) diverges, the BC test from screen 11. In practice that's what "the loss went to NaN (not a number)" means when people train networks.</div>
+</div>
+</section>
+
+<!-- 13 -->
+<section class="step" id="splits" data-title="Data splits & leakage">
+<h2>13 · Train, validate, test, and don't let frames leak</h2>
+<p class="focus">Focus: you only learn how well a model works on images it never saw, and "never saw" must include near-copies.</p>
+<div class="grid3">
+  <div class="card"><h4>Training set</h4><p>The images the weights learn from (gradient descent runs on these).</p></div>
+  <div class="card"><h4>Validation set</h4><p>Used while you develop: choosing \(\eta\), the threshold, when to stop. You look at it often, so it slowly gets "used up".</p></div>
+  <div class="card"><h4>Test set</h4><p>Locked away. Used once, at the end, to report the result. Like a final exam you didn't see in advance.</p></div>
+</div>
+<h3>Leakage: the adjacent-frames trap</h3>
+<div class="scroll"><svg class="fig wide" viewBox="0 0 760 222" role="img" aria-label="Top: frames from three flights split randomly, train and test frames interleaved. Bottom: frames split by flight, a whole flight held out for test.">
+  <text x="10" y="24" class="b">Random split of video frames (leaks)</text>
+  <g id="d11leakA"></g>
+  <text x="10" y="114" class="b">Split by flight / site / day (honest)</text>
+  <g id="d11leakB"></g>
+  <rect x="10" y="196" width="16" height="16" rx="3" class="f-acc"/><text x="32" y="209" class="sm">train frame</text>
+  <rect x="130" y="196" width="16" height="16" rx="3" class="f-card s-ink" stroke-width="1.5"/><text x="152" y="209" class="sm">test frame</text>
+</svg></div>
+<p>A video at 30 frames per second makes frames 1/30 s apart. At the Lark's assumed cruise airspeed of <span id="d11V">15</span> m/s (about 29 kt) <span class="assume">assumption</span> (middle of Flightory's 50–60 km/h range; in calm air ground speed ≈ airspeed), the camera moves <span id="d11V2">15</span> m/s × 1/30 s ≈ <span id="d11dx">0.5</span> m between frames: almost the same picture. If frame 101 is in training and frame 102 in test, the test is really asking "do you remember this?" The score comes out too good, and it will not repeat on a new creek.</p>
+<div class="soft"><b>Rule.</b> Split by whole <b>groups</b>: by flight, by day, by site, or by object. Every near-duplicate stays on the same side. If you have one site, at least hold out whole passes. Write down how you split, so anyone can check.</div>
+</section>
+
+<!-- 14 -->
+<section class="step" id="iou" data-title="Lab: boxes & IoU">
+<h2>14 · Lab: when does a box count as a hit?</h2>
+<p class="focus">Focus: drag the boxes and watch intersection over union (IoU) = overlap area ÷ combined area.</p>
+<div class="lab">
+  <div>
+    <div class="eq">\[\text{IoU} = \frac{A_\cap}{A_\cup} = \frac{A_\cap}{A_1 + A_2 - A_\cap}\]</div>
+    <p class="vars">Scalar equation. We subtract \(A_\cap\) once because adding the two areas counts the overlap twice. Boxes are \((x_1, y_1, x_2, y_2)\) in image pixels, \(y\) pointing down.</p>
+    <div class="units">px² ÷ px² = no units. IoU runs from 0 (no overlap) to 1 (identical boxes).</div>
+    <div class="readout">
+      <div><b id="d11iA">—</b><span>\(A_\cap\) (px²)</span></div>
+      <div><b id="d11iU">—</b><span>\(A_\cup\) (px²)</span></div>
+      <div><b id="d11iI">—</b><span>IoU</span></div>
+      <div><b id="d11iV">—</b><span>at the 0.5 rule</span></div>
+    </div>
+    <div class="btnrow"><button type="button" class="ghost" data-iou="perfect">Perfect</button><button type="button" class="ghost" data-iou="half">Shift by half a width</button><button type="button" class="ghost" data-iou="big">Box twice as wide and tall</button><button type="button" class="ghost" data-iou="none">No overlap</button></div>
+  </div>
+  <div>
+    <svg class="fig boxsvg" id="d11boxes" viewBox="0 0 400 260" role="img" aria-label="Two draggable boxes: the labeled true box (dashed) and the predicted box (accent). Drag a box to move it, drag its corner square to resize."></svg>
+    <p class="vars">Dashed = <b>ground truth</b> (a person's label). Solid accent = <b>prediction</b>. Drag inside a box to move it; drag the small corner square to resize. Each grid square is 20 px.</p>
+  </div>
+</div>
+<div class="predict">
+  <h4>Prediction 3 · half a width off</h4>
+  <p>Two boxes of the same size, the prediction shifted right by half the box width (same height, same row). IoU?</p>
+  <div class="opts"><label><input type="radio" name="d11p3" value="a"> 0.5</label><label><input type="radio" name="d11p3" value="b"> 1/3</label><label><input type="radio" name="d11p3" value="c"> 0.25</label></div>
+  <button type="button" class="ghost" data-reveal="d11r3">Check</button>
+  <div class="reveal" id="d11r3"><b>1/3.</b> Each box has area \(A\). The overlap is half a box: \(A/2\). Union \(= A + A - A/2 = 1.5A\). IoU \(= 0.5/1.5 = 1/3\), below the common 0.5 rule, so it counts as a miss <i>and</i> a false alarm. Press "Shift by half a width" to confirm. IoU is strict for small objects: a box only a few pixels off on a 7-pixel bottle loses a lot.</div>
+</div>
+<p class="vars">A detection is a <b>true positive</b> (TP) when its IoU with a not-yet-matched true box is at least the rule (we use 0.5 <span class="assume">assumption</span>, a common choice). Otherwise it's a <b>false positive</b> (FP). True boxes nobody matched are <b>false negatives</b> (FN).</p>
+</section>
+
+<!-- 15 -->
+<section class="step" id="pr" data-title="Lab: precision & recall">
+<h2>15 · Lab: precision, recall and the confidence threshold</h2>
+<p class="focus">Focus: move the threshold and see the trade: fewer false alarms costs you more missed trash.</p>
+<p class="vars"><span class="synth">SYNTHETIC</span> dataset: image tiles, each labeled "trash" or "no trash", with a confidence score from an imaginary model. Scores were drawn at random by code. They say nothing about any real model. Counts are scaled to a survey of 10,000 tiles. <b>What to do:</b> drag the confidence threshold slowly from low to high and watch precision and recall move in opposite directions.</p>
+<div class="lab">
+  <div>
+    <div class="ctrl" id="d11prctl"></div>
+    <table class="cm" aria-label="Confusion matrix">
+      <tr><th></th><th>truly trash</th><th>truly no trash</th></tr>
+      <tr><th>flagged</th><td class="hit" id="d11TP">TP</td><td id="d11FP">FP</td></tr>
+      <tr><th>not flagged</th><td id="d11FN">FN</td><td class="hit" id="d11TN">TN</td></tr>
+    </table>
+    <div class="readout">
+      <div><b id="d11P">—</b><span>precision \(P = TP/(TP+FP)\)</span></div>
+      <div><b id="d11R">—</b><span>recall \(R = TP/(TP+FN)\)</span></div>
+      <div><b id="d11F">—</b><span>\(F_1 = 2PR/(P+R)\)</span></div>
+      <div><b id="d11Acc">—</b><span>accuracy = (TP + TN) / all tiles</span></div>
+    </div>
+  </div>
+  <div>
+    <svg class="fig" id="d11hist" viewBox="0 0 420 220" role="img" aria-label="Histogram of confidence scores: trash tiles above the axis, no-trash tiles below, with the threshold line"></svg>
+    <svg class="chart" id="d11prchart" style="margin-top:10px;height:200px"></svg>
+  </div>
+</div>
+<p class="vars"><b>Precision:</b> of what you flagged, how much was real. <b>Recall:</b> of what was real, how much you found. \(F_1\) is their harmonic mean, which stays low if either is low. (Symbol note: today \(R\) means recall. On Day 12 the same letter is reused for a runoff factor; each lesson says which it means.) The table is a <b>confusion matrix</b>. True negatives (TN) exist here because we score whole tiles; with boxes there's no natural "TN", which is one reason detectors are scored with precision and recall instead of accuracy.</p>
+<div class="predict">
+  <h4>Prediction 4 · rarer trash</h4>
+  <p>Keep the threshold fixed. Lower "share of tiles with trash" from 10% to 0.5%. The model's behavior on each tile is unchanged. What happens?</p>
+  <div class="opts"><label><input type="radio" name="d11p4" value="a"> Precision falls, recall stays the same</label><label><input type="radio" name="d11p4" value="b"> Recall falls, precision stays the same</label><label><input type="radio" name="d11p4" value="c"> Both stay the same</label></div>
+  <button type="button" class="ghost" data-reveal="d11r4">Check</button>
+  <div class="reveal" id="d11r4"><b>Precision falls; recall doesn't move.</b> Recall only looks at real trash tiles: the same fraction gets found. But there are now many more clean tiles, and the same small fraction of them still triggers false alarms. So FP grows relative to TP. A model can look great on a balanced test set and drown you in false alarms over a clean creek. Try it with the presets.</div>
+</div>
+</section>
+
+<!-- 16 -->
+<section class="step" id="accuracy" data-title="Accuracy & confidence">
+<h2>16 · Why accuracy misleads, and what confidence isn't</h2>
+<p class="focus">Focus: when trash is rare, "accuracy" rewards a model that finds nothing; and a confidence score is not a guaranteed probability.</p>
+<div class="grid2">
+  <div class="card">
+    <h4>The lazy detector</h4>
+    <p>A survey of 10,000 tiles. Suppose 50 contain trash (a 0.5% base rate, an illustrative number <span class="assume">assumption</span>). A "detector" that always answers "no trash" gets TN = 9,950, FN = 50:</p>
+    <div class="eq">\[\text{accuracy} = \frac{0 + 9950}{10000} = 99.5\%,\qquad R = \frac{0}{0 + 50} = 0\]</div>
+    <p>99.5% accurate and useless. Accuracy is dominated by the easy, common case. For rare targets, report precision and recall (and how many tiles of each kind were in the test).</p>
+  </div>
+  <div class="card">
+    <h4>Confidence ≠ probability of being right</h4>
+    <svg class="fig" viewBox="0 0 300 200" role="img" aria-label="Illustration of a calibration plot: the diagonal is a calibrated model, a curve below it is an overconfident model">
+      <line x1="40" y1="170" x2="280" y2="170" class="s-mut"/><line x1="40" y1="170" x2="40" y2="20" class="s-mut"/>
+      <line x1="40" y1="170" x2="280" y2="20" class="s-ink" stroke-width="1.6" stroke-dasharray="5 4"/>
+      <path d="M40,170 C140,165 210,120 280,70" class="f-none s-acc" stroke-width="2.6"/>
+      <text x="160" y="194" text-anchor="middle" class="sm">confidence c the model gave</text>
+      <text x="8" y="14" class="sm">fraction actually right</text>
+      <text x="170" y="70" class="sm">calibrated</text><text x="196" y="138" class="a sm">overconfident</text>
+      <text x="150" y="40" class="m sm">illustration, not data</text>
+    </svg>
+    <p>If a model is <b>calibrated</b>, then among all boxes it marked \(c \approx 0.8\), about 80% are real. Nothing forces that. Networks are often overconfident, and domain shift (ground → air) can break calibration further. You can only check it on labeled data from <i>your</i> conditions: group detections by confidence and count how many were right.</p>
+  </div>
+</div>
+</section>
+
+<!-- 17 -->
+<section class="step" id="sim" data-title="Simulator step 10">
+<h2>17 · Simulator build, step 10: evaluate and learn with numpy</h2>
+<p class="focus">Focus: numpy lets one line act on a whole array; you'll use it to write IoU, precision/recall, and a gradient-descent line fit.</p>
+<div class="grid2">
+  <div class="card">
+    <h4>numpy in four ideas</h4>
+    <ol>
+      <li><b>Array:</b> <code>np.array([1.0, 2.0, 3.0])</code> is a list of numbers of one type, stored compactly.</li>
+      <li><b>Shape:</b> <code>a.shape</code> is <code>(3,)</code>; an image is <code>(H, W, 3)</code>. <code>img[r, c]</code> is one pixel, <code>img[:, :, 0]</code> the whole red channel.</li>
+      <li><b>Vectorized math:</b> <code>a * b</code>, <code>a + 1</code>, <code>a ** 2</code> work element by element, no loop. Much faster than Python loops on big arrays.</li>
+      <li><b>Reductions:</b> <code>np.sum(a * b)</code> is the dot product; <code>np.mean(r ** 2)</code> is the mean squared error.</li>
+    </ol>
+  </div>
+  <div class="card">
+    <h4>The plan in words, then pseudocode</h4>
+    <p><b>Provided from Day 10:</b> <code>gsd()</code> and <code>pixels_on_object()</code>, so a bottle seen from 60 m gets a real size (about 12 × 4 px). <b>New today, step 10:</b> the "did we find it?" layer (IoU, then TP / FP / FN, precision, recall) and a learner that walks downhill on the loss.</p>
+<pre class="code">for each step:
+    r  = w*x + b - y          # residuals, all at once
+    gw = 2*mean(r*x)          # dL/dw
+    gb = 2*mean(r)            # dL/db
+    w, b = w - eta*gw, b - eta*gb</pre>
+  </div>
+</div>
+<h3>The key code (from the solution; your file leaves these lines for you)</h3>
+<pre class="code"><code>def iou(box_a, box_b):
+    ix1 = max(box_a[0], box_b[0]);  iy1 = max(box_a[1], box_b[1])   # overlap starts at the larger left/top edge
+    ix2 = min(box_a[2], box_b[2]);  iy2 = min(box_a[3], box_b[3])   # ...and ends at the smaller right/bottom edge
+    inter = max(0.0, ix2 - ix1) * max(0.0, iy2 - iy1)              # 0 if they don't touch
+    union = box_area(box_a) + box_area(box_b) - inter              # overlap counted once
+    return inter / union if union &gt; 0 else 0.0
+
+def gradient_descent_line(x, y, eta=0.1, steps=200, w0=0.0, b0=0.0):
+    w, b = w0, b0
+    for _ in range(steps):
+        r = w * x + b - y              # numpy array of residuals
+        dL_dw = 2 * np.mean(r * x)     # (2/N) sum r_i x_i
+        dL_db = 2 * np.mean(r)         # (2/N) sum r_i
+        w = w - eta * dL_dw
+        b = b - eta * dL_db
+    return w, b</code></pre>
+<p class="vars"><b>check()</b> compares with hand calculations: IoU of (0,0,4,4) and (2,2,6,6) is \(4/28 = 1/7\); TP = 8, FP = 2, FN = 4 gives \(P = 0.8\), \(R = 0.667\), \(F_1 = 0.727\); on \(x = (0,1,2,3)\), \(y = (1,3,4,7)\) the exact least-squares line is \(w = 9.5/5 = 1.9\), \(b = 3.75 - 1.9(1.5) = 0.9\), and gradient descent must land there. A synthetic image with 3 true boxes and 5 predictions must give TP = 2, FP = 2, FN = 1 at threshold 0.5.</p>
+<p class="vars"><b>What to do:</b> press <b>Run my code</b> once. You'll see "TODO" lines: that's expected. Fill in the three <code># YOUR CODE</code> gaps, press <b>Run my code</b> again, then look for <b>PASS</b> at the end of the output.</p>
+<div class="pylab" data-file="day11_ai_learning.py"></div>
+<p class="vars">File: <code>exercises/day11_ai_learning.py</code> (3 gaps marked <code># YOUR CODE</code>). Solution: <code>exercises/solutions/day11_ai_learning_solution.py</code>, look only after trying. Also try \(\eta = 0.25\) on that data: for it \(\lambda_{\text{max}} \approx 4.20\), so \(\eta_{\text{max}} \approx 0.238\) and the fit blows up.</p>
+</section>
+
+<!-- 18 -->
+<section class="step" id="shift" data-title="Your mission: domain shift">
+<h2>18 · Your mission: why ground photos don't transfer cleanly</h2>
+<p class="focus">Focus: the exact ways an aerial bottle differs from a ground-photo bottle. Each difference is a variable your study must control or record.</p>
+<div class="scroll"><svg class="fig wide" viewBox="0 0 760 240" role="img" aria-label="Left: a ground-level photo with a large upright bottle seen from the side. Right: an aerial tile of grass and water with a tiny bottle seen from above, only a few pixels long.">
+  <rect x="14" y="20" width="330" height="190" rx="8" class="f-soft s-line"/>
+  <line x1="14" y1="150" x2="344" y2="150" class="s-mut" stroke-width="1.5"/>
+  <rect x="150" y="50" width="56" height="100" rx="14" class="f-card s-ink" stroke-width="2"/><rect x="166" y="34" width="24" height="20" rx="4" class="f-mut"/>
+  <text x="179" y="230" text-anchor="middle" class="b">training photos: from the side, close, clean background</text>
+  <text x="222" y="104" class="sm">hundreds of px tall</text>
+  <rect x="414" y="20" width="330" height="190" rx="8" class="f-soft s-line"/>
+  <path d="M414,150 C500,130 600,170 744,140 L744,210 L414,210 Z" class="f-acc2"/>
+  <g class="f-mut" opacity=".45" id="d11grassdots"></g>
+  <rect x="560" y="96" width="12" height="4" rx="1.5" class="f-ink"/>
+  <rect x="548" y="84" width="36" height="28" class="f-none s-acc" stroke-width="1.6"/>
+  <text x="590" y="90" class="a sm">bottle: about 7–20 px long</text>
+  <text x="430" y="196" class="sm">water: glare, reflections</text>
+  <text x="579" y="230" text-anchor="middle" class="b">mission images: from above, far, grass and water</text>
+</svg></div>
+<div class="grid2" style="margin-top:12px">
+  <figure class="photo" style="margin:0"><img src="img/photos/d11_plastic_bottle_riverbank.jpg" alt="A white plastic bottle lying in shallow water among dry plant stems at a riverbank." loading="lazy">
+  <figcaption>A ground-level view, like most of the original training photos: a bottle at a riverbank, seen from the side and close up. From 30 m up, the same bottle is a short bright stripe a few pixels long. <span class="credit">"Plastic bottle stuck on edge of river" by Ivan Radic, CC BY 2.0, via Wikimedia Commons (resized).</span></figcaption></figure>
+  <div class="card"><h4>What changes between the two views</h4>
+  <ul>
+    <li><b>Viewpoint:</b> side view → top view.</li>
+    <li><b>Scale:</b> a 0.2 m bottle <span class="assume">assumption</span> is 20 px long at 1 cm/px but about 7 px at 3 cm/px (Day 10).</li>
+    <li><b>Background:</b> tables and pavement → grass, mud, water.</li>
+    <li><b>Light:</b> glare on water, hard shadows.</li>
+    <li><b>Motion:</b> blur and video compression (Day 10).</li>
+  </ul>
+  <p class="vars">This mismatch is <b>domain shift</b>. Each change is a reason to <i>expect</i> worse results, not a measurement. The size of the effect on your model is <span class="unk">unknown</span> until you test on labeled aerial images.</p></div>
+</div>
+<div class="card" style="margin-top:14px">
+<h3>Same physics, bigger machines</h3>
+<div class="grid3">
+  <div><h4>Satellite: Φ-sat-1</h4><p class="vars">The European Space Agency (ESA) launched Φ-sat-1 in September 2020. An on-board convolutional network sorted its images into cloudy and not cloudy, so the useful ones could be sent down first. <b>Same math:</b> a CNN plus a threshold (screen 15).</p></div>
+  <div><h4>Earth observation: Prithvi</h4><p class="vars">Prithvi-EO-2.0 (IBM Research, NASA's Marshall Space Flight Center and partners) was pre-trained on 30 m satellite imagery, then fine-tuned for tasks like crop mapping. <b>Same idea:</b> transfer learning (screen 6). At 30 m per pixel a bottle is invisible.</p></div>
+  <div><h4>Aircraft: Airbus inspection drone</h4><p class="vars">In 2018 Airbus announced an indoor drone that photographs an airliner's upper fuselage along a set route, with software that helps find surface damage. <b>Same trade-off:</b> a missed dent (false negative) costs more than a false alarm a person rechecks.</p></div>
+</div>
+<p style="margin-top:10px"><b>For your uncrewed aerial vehicle (UAV) this means:</b> each of these teams trained and tested on images taken the way their system really sees. A model trained mostly on ground photos still needs that aerial test, and the next screen designs it. For the mission, that test is what turns a detector into a trash map that cleanup crews and agencies can trust.</p>
+<div class="card" style="margin-top:10px"><h3>Real aviation &amp; rockets</h3><p class="vars"><b>Rockets carry the training data up.</b> Φ-sat-1 reached orbit on a Vega rocket on September 3, 2020 <span class="ver">doc</span>. Prithvi learned from Harmonized Landsat and Sentinel-2 (HLS) imagery <span class="ver">doc</span>; Landsat 8 and 9 were launched on Atlas V rockets. Downlink time from orbit is scarce, which is why Φ-sat-1 filtered on board. <b>Airliners:</b> Airbus's drone checks the upper fuselage, where a visual check from the ground could take up to a day (Airbus) <span class="ver">doc</span>. <b>Your Lark</b> faces the same choice: detect on board, or after landing (screen 6).</p></div>
+</div>
+</section>
+
+<!-- 19 -->
+<section class="step" id="study" data-title="Your mission: study design">
+<h2>19 · Your mission: a paired aerial acquisition study</h2>
+<p class="focus">Focus: photograph the same items under controlled, recorded conditions, and split the data so no image leaks between training and test.</p>
+<div class="grid2">
+  <div class="card"><h4>Design: what to vary (each level is your choice, labeled)</h4>
+  <div class="scroll"><table>
+    <tr><th>Factor</th><th>Levels to try <span class="assume">assumption</span></th></tr>
+    <tr><td>Altitude above ground</td><td>3 or 4 heights inside the legal limit for your flight, chosen so GSD spans about 0.5–3 cm/px (Day 10)</td></tr>
+    <tr><td>Lighting</td><td>overcast, midday sun, low sun</td></tr>
+    <tr><td>Surface</td><td>dry land (grass, dirt) and water's edge / water</td></tr>
+    <tr><td>Items</td><td>a fixed, numbered set: bottles, cans, bags, a tire if available</td></tr>
+    <tr><td>Mode</td><td>fixed-wing pass vs slow pass / hover (if a multirotor is used)</td></tr>
+  </table></div>
+  <p class="vars"><b>Paired</b> means the <i>same numbered items</i> appear at every altitude and light level. Then a difference in results comes from the condition, not from different objects.</p></div>
+  <div class="card"><h4>Procedure</h4>
+  <ol class="steps">
+    <li><b>Record everything:</b> date, time, site, altitude, speed, camera settings, item positions (photo from the ground + a Global Positioning System (GPS) point).</li>
+    <li><b>Label</b> boxes on every image with one written rule ("tight box around visible plastic"). Have a second person label a sample, to see how much labelers disagree.</li>
+    <li><b>Split by site and day</b>, never by frame. Keep at least one site completely unseen for the final test.</li>
+    <li><b>Compare training sets</b> on that same aerial test set: (A) the original ground photos, (B) aerial only, (C) both combined.</li>
+    <li><b>Report</b> precision, recall and \(F_1\) at a stated IoU rule and threshold, <i>per altitude and light level</i>, plus how many items of each kind. No single headline number.</li>
+    <li><b>Clean up:</b> every placed item is removed afterward. You're there to reduce litter.</li>
+  </ol></div>
+</div>
+<div class="soft" style="margin-top:12px"><b>Safety and rules.</b> Fly only with supervision, within the Federal Aviation Administration (FAA) rules that apply to your kind of flight (Day 14 goes through recreational vs Part 107 from official FAA pages), with permission for the site, and away from people. On the ground, test with <b>props off</b>. Decide how many sites and passes you need <i>before</i> flying: more independent sites help more than more frames of the same one.</div>
+</section>
+
+<!-- 20 -->
+<section class="step" id="keyterms" data-title="Key terms">
+<h2>20 · Key terms</h2>
+<p class="focus">Focus: the official names for today's ideas. Read each card and say its meaning out loud in your own words.</p>
+<div class="keyterms" data-terms="neural-network,dot-product,convolution,loss-function,partial-derivative,gradient,gradient-descent,chain-rule,object-detection,iou,precision-recall,calibration,data-leakage,domain-shift"></div>
+</section>
+
+<!-- 21 -->
+<section class="step" id="quiz" data-title="Check your understanding">
+<h2>21 · Check your understanding</h2>
+<p class="focus">Focus: ten short questions on today's foundations. Each one explains itself after you answer.</p>
+<div class="checkq" data-answer="b"><p class="qq">1 · What does one neuron compute?</p>
+  <div class="opts"><label><input type="radio" name="d11q1" value="a"> The largest of its inputs</label><label><input type="radio" name="d11q1" value="b"> A weighted sum of its inputs plus a bias, \(z = \vec w\cdot\vec x + b\), then an activation such as ReLU</label><label><input type="radio" name="d11q1" value="c"> The average of its inputs, with no weights</label><label><input type="radio" name="d11q1" value="d"> A probability that is always correct</label></div>
+  <div class="why">A neuron multiplies each input by its weight, adds them up (a dot product), adds the bias, then bends the result with an activation. The weights are what learning changes.</div></div>
+<div class="checkq" data-answer="c"><p class="qq">2 · You want a cleanup map showing where each piece of plastic on this beach is. Which kind of model output fits best?</p>
+  <figure class="photo" style="max-width:420px"><img src="img/photos/d11_beach_plastic_debris.jpg" alt="A dark pebble beach littered with many scattered pieces of colorful plastic." loading="lazy"><figcaption><span class="credit">"004 Beach pollution in Tenerife - Atlantic Ocean beach plastic garbage debris" by Marek Ślusarczyk (Tupungato) Photo portfolio, CC BY 3.0, via Wikimedia Commons (resized).</span></figcaption></figure>
+  <div class="opts"><label><input type="radio" name="d11q2" value="a"> Classification: one "trash / no trash" label for the whole photo</label><label><input type="radio" name="d11q2" value="b"> A single confidence number for the photo</label><label><input type="radio" name="d11q2" value="c"> Object detection: a box, class and confidence for each piece</label><label><input type="radio" name="d11q2" value="d"> No model can do this</label></div>
+  <div class="why">Object detection gives one box per item, so you can count pieces and place them on a map. Classification would only say "there is trash somewhere in this photo".</div></div>
+<div class="checkq" data-answer="a"><p class="qq">3 · A 3×3 filter slides over an image. What is one output pixel?</p>
+  <div class="opts"><label><input type="radio" name="d11q3" value="a"> The 9 filter weights times the 9 pixels under the window, all added up</label><label><input type="radio" name="d11q3" value="b"> The brightest of the 9 pixels</label><label><input type="radio" name="d11q3" value="c"> The center pixel, unchanged</label><label><input type="radio" name="d11q3" value="d"> The 9 weights added up, ignoring the pixels</label></div>
+  <div class="why">Convolution is a sliding dot product: multiply matching entries, add. It comes out large where the patch looks like the filter's pattern, such as an edge.</div></div>
+<div class="checkq" data-answer="d"><p class="qq">4 · Which of these is a vector?</p>
+  <div class="opts"><label><input type="radio" name="d11q4" value="a"> The loss \(\mathcal L\)</label><label><input type="radio" name="d11q4" value="b"> The learning rate \(\eta\)</label><label><input type="radio" name="d11q4" value="c"> A dot product \(\vec a\cdot\vec b\)</label><label><input type="radio" name="d11q4" value="d"> The gradient \(\vec\nabla\mathcal L\)</label></div>
+  <div class="why">The gradient has one component per weight, \((\partial\mathcal L/\partial w, \partial\mathcal L/\partial b)\), and a direction: steepest uphill. The loss, the learning rate and a dot product are single numbers (scalars). A dot product takes two vectors in but gives one scalar out.</div></div>
+<div class="checkq" data-answer="b"><p class="qq">5 · The loss is the average of squared residuals. If each residual is in cm/px, what unit is the loss in?</p>
+  <div class="opts"><label><input type="radio" name="d11q5" value="a"> cm/px</label><label><input type="radio" name="d11q5" value="b"> (cm/px)²</label><label><input type="radio" name="d11q5" value="c"> no units at all</label><label><input type="radio" name="d11q5" value="d"> cm</label></div>
+  <div class="why">Squaring squares the unit, and averaging (dividing by the count \(N\)) doesn't change it. That's why the square root of the loss gives a "typical miss" back in cm/px.</div></div>
+<div class="checkq" data-answer="b"><p class="qq">6 · Gradient descent: \(w \leftarrow w - \eta\, d\mathcal L/dw\). Right now \(d\mathcal L/dw\) is negative. What happens to \(w\)?</p>
+  <div class="opts"><label><input type="radio" name="d11q6" value="a"> It decreases</label><label><input type="radio" name="d11q6" value="b"> It increases</label><label><input type="radio" name="d11q6" value="c"> It stays the same</label><label><input type="radio" name="d11q6" value="d"> It becomes zero</label></div>
+  <div class="why">Minus a negative number is plus. A negative slope means the loss goes down as \(w\) grows, so the step moves \(w\) up, downhill on the loss. It's the Calc BC meaning of the derivative's sign.</div></div>
+<div class="checkq" data-answer="c"><p class="qq">7 · A true box and a predicted box each have area 40 px². They overlap in 20 px². IoU \(= A_\cap/(A_1 + A_2 - A_\cap)\). Is it a hit at the 0.5 rule?</p>
+  <div class="opts"><label><input type="radio" name="d11q7" value="a"> Yes, IoU = 0.5</label><label><input type="radio" name="d11q7" value="b"> Yes, IoU = 0.75</label><label><input type="radio" name="d11q7" value="c"> No, IoU = 1/3</label><label><input type="radio" name="d11q7" value="d"> No, IoU = 0.25</label></div>
+  <div class="why">Union = 40 + 40 − 20 = 60 px², so IoU = 20/60 = 1/3, below 0.5. The tempting 0.5 comes from dividing by one box's area instead of the union. Half-overlapping boxes score only 1/3.</div></div>
+<div class="checkq" data-answer="a"><p class="qq">8 · Your detector flags 10 boxes; 8 are real trash. There were 16 real items in total. Precision and recall?</p>
+  <div class="opts"><label><input type="radio" name="d11q8" value="a"> Precision 0.8, recall 0.5</label><label><input type="radio" name="d11q8" value="b"> Precision 0.5, recall 0.8</label><label><input type="radio" name="d11q8" value="c"> Both 0.8</label><label><input type="radio" name="d11q8" value="d"> Precision 0.625, recall 0.5</label></div>
+  <div class="why">Precision = of what you flagged, how much was real: 8/10 = 0.8. Recall = of what was real, how much you found: 8/16 = 0.5. Swapping the two is the most common mix-up.</div></div>
+<div class="checkq" data-answer="d"><p class="qq">9 · You split one flyby video's frames at random into training and test. Why is the test score probably too good?</p>
+  <div class="opts"><label><input type="radio" name="d11q9" value="a"> Because videos are always sharper than photos</label><label><input type="radio" name="d11q9" value="b"> Because the test set is too large</label><label><input type="radio" name="d11q9" value="c"> Because random numbers are biased</label><label><input type="radio" name="d11q9" value="d"> Because neighboring frames are almost the same picture, so test frames have near-copies in training</label></div>
+  <div class="why">At 15 m/s and 30 frames per second, the camera moves about 0.5 m between frames. That's data leakage: the test asks "do you remember?" instead of "can you find new trash?" Split by flight, site or day.</div></div>
+<div class="checkq" data-answer="c"><p class="qq">10 · Your model learned mostly from ground photos. What is the honest way to find out how well it works from your plane?</p>
+  <div class="opts"><label><input type="radio" name="d11q10" value="a"> Trust its confidence scores, since high confidence means it is right</label><label><input type="radio" name="d11q10" value="b"> Assume it is as good as on ground photos</label><label><input type="radio" name="d11q10" value="c"> Test it on labeled aerial images from sites it never trained on, and report precision and recall</label><label><input type="radio" name="d11q10" value="d"> Report its accuracy on all tiles, most of which have no trash</label></div>
+  <div class="why">Domain shift (new viewpoint, scale, background, light) is a reason to expect a change, but only a labeled aerial test measures it. Confidence isn't guaranteed to be calibrated, and accuracy hides misses when trash is rare.</div></div>
+<p><span class="quizscore"></span> <button type="button" class="ghost" data-quiz-reset>Try the quiz again</button></p>
+</section>
+
+<!-- 22 -->
+<section class="step" id="exercise" data-title="Exercise">
+<h2>22 · Exercise</h2>
+<p class="focus">Focus: explain, calculate and apply today's ideas in your own words. Answers save automatically.</p>
+<div class="q"><label for="q1">1 · In your own words: why does gradient descent use <i>minus</i> the gradient, and what does the learning rate control? <span class="hint">(no formulas needed)</span></label><textarea id="q1"></textarea></div>
+<div class="q"><label for="q2">2 · Units: in the GSD worked example, \(w\) was in (cm/px)/m and \(\mathcal L\) in (cm/px)². Show why \(\eta\) must be in m⁻². <span class="hint">(start from \(\eta\,d\mathcal L/dw\) having the units of \(w\))</span></label><textarea id="q2"></textarea></div>
+<div class="q"><label for="q3">3 · Calculation: true box (0, 0, 10, 10), predicted box (5, 0, 15, 10), in pixels. Find the intersection area, the union area and the IoU. Is it a hit at the 0.5 rule?</label><textarea id="q3"></textarea></div>
+<div class="q"><label for="q4">4 · Calculus: data points (1, 2) and (2, 3). Model \(\hat y = wx + b\). Write \(\mathcal L(w, b)\), find \(\partial\mathcal L/\partial w\) and \(\partial\mathcal L/\partial b\), and evaluate the gradient at \((w, b) = (0, 0)\). Which way does the first step move each weight?</label><textarea id="q4"></textarea></div>
+<div class="q"><label for="q5">5 · Vector or scalar? Classify: the loss \(\mathcal L\); the gradient \(\vec\nabla\mathcal L\); one pixel's (R, G, B); a dot product; the learning rate. For the pixel: in what sense is it a vector, and in what sense is it not like a Day 2 velocity?</label><textarea id="q5"></textarea></div>
+<div class="q"><label for="q6">6 · Code: in <code>gradient_descent_line</code>, what goes wrong if you update <code>w</code> first and then compute <code>dL_db</code> with the new <code>w</code>? Does it still find the minimum? What did your check() print?</label><textarea id="q6"></textarea></div>
+<div class="q"><label for="q7">7 · Mission: a survey near a creek has 40 real trash items. Your detector flags 60 boxes; 30 are real items. Find TP, FP, FN, precision and recall. For trash near water, which error would you rather reduce, and how would you move the threshold?</label><textarea id="q7"></textarea></div>
+<div class="q"><label for="q8">8 · Your data: describe how you would split the original flyby video (and any new flights) into train / validation / test so that no adjacent frames leak. What would you write down about the split?</label><textarea id="q8"></textarea></div>
+<div class="q"><label for="q9">9 · Reflection: What did you expect AI "learning" to be before today? What surprised you? What's still unclear? What would you ask next?</label><textarea id="q9"></textarea></div>
+<button type="button" data-copy="answers">Copy all my answers</button>
+</section>
+
+<!-- 23 -->
+<section class="step" id="wrap" data-title="Wrap-up">
+<h2>23 · Wrap-up</h2>
+<p class="focus">Focus: what you can now do, what is still unknown, and what's next.</p>
+<div class="scroll"><svg class="fig wide" viewBox="0 0 760 200" role="img" aria-label="Summary flow of the day: pixels, then dot product and convolution, then neuron and detector boxes; a learning loop of loss, gradient and gradient descent feeds back to the weights; boxes are scored with IoU, precision and recall, on an honest test set that avoids leakage and domain shift.">
+  <defs><marker id="d11ahs" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="f-acc"/></marker></defs>
+  <g class="f-card s-ink" stroke-width="1.5"><rect x="10" y="20" width="120" height="54" rx="8"/><rect x="160" y="20" width="140" height="54" rx="8"/><rect x="330" y="20" width="130" height="54" rx="8"/><rect x="490" y="20" width="120" height="54" rx="8"/><rect x="640" y="20" width="112" height="54" rx="8"/></g>
+  <text x="70" y="44" text-anchor="middle" class="b">pixels</text><text x="70" y="62" text-anchor="middle" class="sm m">H × W × 3 array</text>
+  <text x="230" y="44" text-anchor="middle" class="b">convolution</text><text x="230" y="62" text-anchor="middle" class="sm m">sliding dot product</text>
+  <text x="395" y="44" text-anchor="middle" class="b">neurons</text><text x="395" y="62" text-anchor="middle" class="sm m">w · x + b, then bend</text>
+  <text x="550" y="44" text-anchor="middle" class="b">boxes</text><text x="550" y="62" text-anchor="middle" class="sm m">class + confidence c</text>
+  <text x="696" y="44" text-anchor="middle" class="b">scoring</text><text x="696" y="62" text-anchor="middle" class="sm m">IoU, P, R</text>
+  <g class="s-acc" stroke-width="2"><line x1="132" y1="47" x2="156" y2="47" marker-end="url(#d11ahs)"/><line x1="302" y1="47" x2="326" y2="47" marker-end="url(#d11ahs)"/><line x1="462" y1="47" x2="486" y2="47" marker-end="url(#d11ahs)"/><line x1="612" y1="47" x2="636" y2="47" marker-end="url(#d11ahs)"/></g>
+  <path d="M550,76 C550,130 420,140 395,140 L260,140 C240,140 230,110 230,80" class="f-none s-acc" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#d11ahs)"/>
+  <text x="236" y="166" class="a sm b">learning loop: loss 𝓛 → gradient → w ← w − η∇𝓛</text>
+  <rect x="470" y="150" width="282" height="40" rx="8" class="f-soft s-line"/>
+  <text x="611" y="168" text-anchor="middle" class="sm b">honest test: split by flight/site (no leakage),</text><text x="611" y="183" text-anchor="middle" class="sm b">labeled aerial images (domain shift)</text>
+  <line x1="696" y1="76" x2="696" y2="146" class="s-ink" stroke-width="1.5" stroke-dasharray="4 3"/>
+</svg></div>
+<div class="grid2" style="margin-top:12px">
+  <div class="card"><h4>You should now be able to…</h4><ul>
+    <li>Describe an image as an H × W × 3 array of 0–255 values.</li>
+    <li>Compute a dot product, a convolution output pixel and a neuron's weighted sum by hand.</li>
+    <li>Explain loss as "one number for how wrong", with its units.</li>
+    <li>Take a partial derivative, form the gradient, and do one gradient-descent step, knowing why the sign is minus.</li>
+    <li>Compute IoU, precision and recall, and say why accuracy misleads when trash is rare.</li>
+    <li>Explain how data leakage and domain shift make a test look better than reality, and how to split data honestly.</li>
+  </ul></div>
+  <div class="card"><h4>What we assumed / what is still unknown</h4><ul>
+    <li>All datasets today are <span class="synth">SYNTHETIC</span>. No number here describes TamAir's real model.</li>
+    <li>The real model's performance on aerial images: <span class="unk">unknown</span> until tested on labeled aerial data.</li>
+    <li>The base rate of trash at your sites: <span class="unk">unknown</span>.</li>
+    <li>The 0.5 IoU rule, the thresholds and the altitude levels are choices <span class="assume">assumption</span>, to be stated in any report.</li>
+    <li>Whether the original model's confidences are calibrated: <span class="unk">unknown</span>.</li>
+    <li>How the original training set was split, and whether near-duplicates leaked: worth checking.</li>
+  </ul></div>
+</div>
+<div class="card" style="margin-top:12px"><h3>Explore further</h3><ul>
+<li><a href="https://www.3blue1brown.com/topics/neural-networks" target="_blank" rel="noopener">3Blue1Brown: Neural networks</a>: animated lessons on neurons, gradient descent and backpropagation, the same pictures as screens 5 to 9.</li>
+<li><a href="https://www.khanacademy.org/math/multivariable-calculus/multivariable-derivatives" target="_blank" rel="noopener">Khan Academy: Multivariable derivatives</a>: partial derivatives and the gradient, one step past Calc BC.</li>
+<li><a href="https://arxiv.org/abs/1506.02640" target="_blank" rel="noopener">Redmon et al., You Only Look Once (arXiv)</a>: the original YOLO detector paper; skim the figures.</li>
+<li><a href="https://www.airbus.com/en/newsroom/press-releases/2018-04-airbus-launches-advanced-indoor-inspection-drone-to-reduce-aircraft" target="_blank" rel="noopener">Airbus: indoor inspection drone</a>: camera inspection of airliners, a real aviation use of image checks.</li>
+<li><a href="https://hls.gsfc.nasa.gov/" target="_blank" rel="noopener">NASA Harmonized Landsat and Sentinel-2</a>: the 30 m satellite data that Earth-observation AI models like Prithvi train on.</li>
+<li><a href="https://www.epa.gov/trash-free-waters" target="_blank" rel="noopener">EPA Trash Free Waters</a>: the U.S. program your detector could one day feed with data.</li>
+</ul></div>
+<div class="soft" style="margin-top:12px"><b>Before you go:</b> on screen 22, press <b>Copy all my answers</b>, paste them into your chat with Claude, then open <a href="Day12_Hazard_Priority.html">Day 12</a>.</div>
+<div class="soft" style="margin-top:12px"><b>Next lesson, <a href="Day12_Hazard_Priority.html">Day 12</a> · Which debris matters most?</b> Next time you'll use today's weighted sum and confidence score to answer: which detections should you inspect first? A confident detection isn't the same as a dangerous one, so you'll build a transparent hazard score and keep confidence and hazard as separate numbers.</div>
+</section>
+
+</main>
+<footer id="lessonfoot" class="wrap"><p>Sources: ESA, "Digital Twin Earth, quantum computing and AI take centre stage at ESA's Φ-week" (esa.int, Sept 2020) for Φ-sat-1; Szwarcman et al., "Prithvi-EO-2.0" (NASA Technical Reports Server, <a href="https://ntrs.nasa.gov/citations/20240015391" target="_blank" rel="noopener">ntrs.nasa.gov/citations/20240015391</a>); Airbus press release, "<a href="https://www.airbus.com/en/newsroom/press-releases/2018-04-airbus-launches-advanced-indoor-inspection-drone-to-reduce-aircraft" target="_blank" rel="noopener">Airbus launches advanced indoor inspection drone</a>" (airbus.com, April 2018). All datasets, scenes and scores in this lesson are synthetic and labeled so. Lesson written by Claude (AI) for Justin; numbers tagged by source.</p></footer>
+<script src="lark-data.js"></script>
+<script src="course.js"></script>
+<script src="acronyms.js"></script>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/contrib/auto-render.min.js"></script>
+<script src="lab.js"></script>
+<script>
+{
+  const NS = "http://www.w3.org/2000/svg";
+  const el = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+  const $ = id => document.getElementById(id);
+  const fmt = Lab.fmt;
+  /* seeded random numbers so the synthetic data is the same every time */
+  function rng(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function gauss(r) { const u = Math.max(1e-12, r()), v = r(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+
+  /* ---------- hero grids ---------- */
+  (function hero() {
+    const gp = $("d11heroPix"), gk = $("d11heroK"), gf = $("d11heroF"); const R = rng(3);
+    for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++) { const bottle = (r === 2 || r === 3) && c >= 1 && c <= 4; const v = bottle ? 225 : 70 + Math.floor(R() * 50); el("rect", { x: 14 + c * 15, y: 50 + r * 15, width: 14, height: 14, fill: `rgb(${v},${v},${v})` }, gp); }
+    const K = [-1, -1, -1, 0, 0, 0, 1, 1, 1];
+    K.forEach((k, i) => { const r = Math.floor(i / 3), c = i % 3; el("rect", { x: 146 + c * 21, y: 64 + r * 21, width: 20, height: 20, class: "hl" }, gk); const t = el("text", { x: 156 + c * 21, y: 78 + r * 21, "text-anchor": "middle", style: "font-size:11px" }, gk); t.textContent = k; });
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) { const on = r === 0 || r === 3; el("rect", { x: 248 + c * 20, y: 55 + r * 20, width: 19, height: 19, class: on ? "ha" : "hl", opacity: on ? (r === 0 ? 0.9 : 0.45) : 1 }, gf); }
+  })();
+
+  /* ---------- synthetic aerial scene + pixel zoom ---------- */
+  const SW = 96, SH = 64; const scene = new Uint8ClampedArray(SW * SH * 4);
+  (function makeScene() {
+    const R = rng(11);
+    for (let r = 0; r < SH; r++) for (let c = 0; c < SW; c++) {
+      const creekC = 60 + 10 * Math.sin(r / 9); const d = Math.abs(c - creekC);
+      let px;
+      if (d < 6) { const g = R() * 14; px = [58 + g, 92 + g, 118 + g * 1.5]; if (R() < 0.04) px = [200, 210, 220]; }
+      else if (d < 8) { const g = R() * 20; px = [104 + g, 90 + g, 62 + g]; }
+      else { const g = R() * 30 - 15; px = [72 + g * 0.6, 118 + g, 52 + g * 0.5]; }
+      const i = (r * SW + c) * 4; scene[i] = px[0]; scene[i + 1] = px[1]; scene[i + 2] = px[2]; scene[i + 3] = 255;
+    }
+    const set = (r, c, p) => { const i = (r * SW + c) * 4; scene[i] = p[0]; scene[i + 1] = p[1]; scene[i + 2] = p[2]; };
+    for (let c = 20; c < 27; c++) { set(22, c, [214, 224, 228]); set(23, c, [196, 206, 212]); set(24, c, [52, 80, 40]); }
+    set(22, 27, [190, 200, 205]); set(23, 27, [180, 190, 196]); set(22, 28, [40, 90, 170]); set(23, 28, [40, 90, 170]);
+    for (let r = 44; r < 47; r++) for (let c = 30; c < 33; c++) set(r, c, [150 + (r - 44) * 10, 152, 160]);
+  })();
+  const sc = $("d11scene"), zc = $("d11zoom");
+  if (sc && zc) {
+    const ctx = sc.getContext("2d"); ctx.putImageData(new ImageData(scene, SW, SH), 0, 0);
+    const zx = zc.getContext("2d"); zx.imageSmoothingEnabled = false;
+    function pick(r, c) {
+      r = Math.max(0, Math.min(SH - 1, r)); c = Math.max(0, Math.min(SW - 1, c));
+      ctx.putImageData(new ImageData(scene, SW, SH), 0, 0);
+      ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 1; ctx.strokeRect(c - 3.5, r - 3.5, 8, 8);
+      zx.fillStyle = "#000"; zx.fillRect(0, 0, 140, 140);
+      for (let dr = -3; dr <= 3; dr++) for (let dc = -3; dc <= 3; dc++) {
+        const rr = r + dr, cc = c + dc; if (rr < 0 || cc < 0 || rr >= SH || cc >= SW) continue;
+        const i = (rr * SW + cc) * 4; zx.fillStyle = `rgb(${scene[i]},${scene[i + 1]},${scene[i + 2]})`; zx.fillRect((dc + 3) * 20, (dr + 3) * 20, 20, 20);
+      }
+      zx.strokeStyle = "#ffffff"; zx.lineWidth = 2; zx.strokeRect(60, 60, 20, 20);
+      const i = (r * SW + c) * 4;
+      $("d11pxRC").textContent = `row ${r}, col ${c}`; $("d11pxV").textContent = `[${scene[i]}, ${scene[i + 1]}, ${scene[i + 2]}]`;
+    }
+    const at = e => { const b = sc.getBoundingClientRect(); return [Math.floor((e.clientY - b.top) / b.height * SH), Math.floor((e.clientX - b.left) / b.width * SW)]; };
+    sc.addEventListener("pointermove", e => pick(...at(e)));
+    sc.addEventListener("pointerdown", e => pick(...at(e)));
+    $("d11goBottle").addEventListener("click", () => pick(22, 23));
+    $("d11goWater").addEventListener("click", () => pick(40, 57));
+    $("d11goGrass").addEventListener("click", () => pick(10, 12));
+    pick(22, 23);
+  }
+
+  /* ---------- convolution ---------- */
+  const IMG = [];
+  for (let r = 0; r < 12; r++) { const row = []; for (let c = 0; c < 12; c++) { let v = 90 + ((r * 7 + c * 13) % 5) * 4 - 8; if (r >= 4 && r <= 7 && c >= 2 && c <= 7) v = 220; if ((r === 5 || r === 6) && (c === 8 || c === 9)) v = 205; if ((r === 5 || r === 6) && c === 10) v = 150; row.push(v); } IMG.push(row); }
+  const KPRE = {
+    "Horizontal edge": [-1, -1, -1, 0, 0, 0, 1, 1, 1],
+    "Vertical edge": [-1, 0, 1, -1, 0, 1, -1, 0, 1],
+    "Blur (1/9 each)": [1 / 9, 1 / 9, 1 / 9, 1 / 9, 1 / 9, 1 / 9, 1 / 9, 1 / 9, 1 / 9],
+    "Sharpen": [0, -1, 0, -1, 5, -1, 0, -1, 0],
+    "Identity": [0, 0, 0, 0, 1, 0, 0, 0, 0]
+  };
+  let K = KPRE["Horizontal edge"].slice(), sel = [3, 1];
+  const kb = $("d11kbtns"), kg = $("d11kern");
+  Object.keys(KPRE).forEach(name => { const b = document.createElement("button"); b.type = "button"; b.className = "ghost"; b.textContent = name; b.addEventListener("click", () => { K = KPRE[name].slice(); syncK(); conv(); kb.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", x === b)); }); kb.appendChild(b); });
+  kb.querySelector("button").setAttribute("aria-pressed", "true");
+  const kin = [];
+  for (let i = 0; i < 9; i++) { const inp = document.createElement("input"); inp.type = "number"; inp.step = "0.1"; inp.setAttribute("aria-label", `filter weight row ${Math.floor(i / 3) + 1} column ${i % 3 + 1}`); inp.addEventListener("input", () => { const v = Number(inp.value); if (isFinite(v)) { K[i] = v; conv(); kb.querySelectorAll("button").forEach(x => x.setAttribute("aria-pressed", "false")); } }); kg.appendChild(inp); kin.push(inp); }
+  const kfmt = v => Math.abs(v - 1 / 9) < 1e-9 ? "0.111" : String(Math.round(v * 1000) / 1000);
+  function syncK() { kin.forEach((inp, i) => { inp.value = kfmt(K[i]); }); }
+  function outAt(r, c) { let s = 0; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) s += K[i * 3 + j] * IMG[r + i][c + j]; return s; }
+  function conv() {
+    const gin = $("d11convIn"), gout = $("d11convOut"); gin.innerHTML = ""; gout.innerHTML = "";
+    const cs = 20, show = $("d11showNum").checked;
+    IMG.forEach((row, r) => row.forEach((v, c) => { el("rect", { x: c * cs, y: r * cs, width: cs - 0.5, height: cs - 0.5, fill: `rgb(${v},${v},${v})` }, gin); if (show) { const t = el("text", { x: c * cs + cs / 2, y: r * cs + 13, "text-anchor": "middle", style: `font-size:7.5px;fill:${v > 150 ? "#10131a" : "#ffffff"}` }, gin); t.textContent = v; } }));
+    el("rect", { x: sel[1] * cs, y: sel[0] * cs, width: 3 * cs, height: 3 * cs, fill: "none", class: "s-acc", "stroke-width": 3 }, gin);
+    const O = []; let mx = 1; for (let r = 0; r < 10; r++) { O.push([]); for (let c = 0; c < 10; c++) { const v = outAt(r, c); O[r].push(v); mx = Math.max(mx, Math.abs(v)); } }
+    const cs2 = 24;
+    el("rect", { x: 0, y: 0, width: 240, height: 240, class: "f-card" }, gout);
+    O.forEach((row, r) => row.forEach((v, c) => {
+      const rect = el("rect", { x: c * cs2, y: r * cs2, width: cs2 - 1, height: cs2 - 1, class: v >= 0 ? "f-acc" : "f-mut", opacity: (0.06 + 0.94 * Math.abs(v) / mx).toFixed(3), style: "cursor:pointer", tabindex: "0", role: "button", "aria-label": `output row ${r} column ${c}: ${Math.round(v)}` }, gout);
+      const choose = () => { sel = [r, c]; conv(); };
+      rect.addEventListener("click", choose); rect.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); choose(); } });
+    }));
+    el("rect", { x: sel[1] * cs2, y: sel[0] * cs2, width: cs2 - 1, height: cs2 - 1, fill: "none", class: "s-ink", "stroke-width": 2.5 }, gout);
+    const [r, c] = sel; const terms = []; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) terms.push(`(${kfmt(K[i * 3 + j])})(${IMG[r + i][c + j]})`);
+    $("d11calc").textContent = `out[${r},${c}] = ${terms.slice(0, 3).join(" + ")}\n        + ${terms.slice(3, 6).join(" + ")}\n        + ${terms.slice(6).join(" + ")}\n        = ${fmt(O[r][c], 1)}`;
+  }
+  $("d11showNum").addEventListener("change", conv);
+  syncK(); conv();
+  Lab.onTheme(conv);
+
+
+  /* ---------- worked example: L(w) parabola with the steps ---------- */
+  (function worked() {
+    const H = [20, 40, 60], G = [1.1, 1.9, 3.1];
+    const Lw = w => H.reduce((a, h, i) => a + (w * h - G[i]) ** 2, 0) / 3;
+    const pts = []; for (let k = 0; k <= 60; k++) { const w = -0.005 + 0.11 * k / 60; pts.push([w, Lw(w)]); }
+    let w = 0; const steps = []; for (let k = 0; k < 3; k++) { steps.push({ x: w, y: Lw(w), label: "w" + "₀₁₂"[k] }); w -= 2e-4 * (2 / 3) * (5600 * w - 284); }
+    const draw = () => Lab.plot($("d11wchart"), { xLabel: "weight w ((cm/px)/m)", yLabel: "loss 𝓛 ((cm/px)²)", xMin: -0.005, xMax: 0.105, yMin: 0, yMax: 5.5, series: [{ pts, label: "𝓛(w)" }], points: steps, vlines: [{ x: 284 / 5600, label: "w*" }], legend: false });
+    draw(); Lab.onTheme(draw);
+  })();
+  /* ---------- gradient descent on a loss contour ---------- */
+  const GX = [], GY = []; { const R = rng(5); for (let i = 0; i < 10; i++) { const x = -1 + 3 * i / 9; GX.push(x); GY.push(1.5 * x + 0.5 + 0.35 * gauss(R)); } }
+  const N = GX.length, mx_ = GX.reduce((a, b) => a + b, 0) / N, mxx = GX.reduce((a, b) => a + b * b, 0) / N, my = GY.reduce((a, b) => a + b, 0) / N, mxy = GX.reduce((a, x, i) => a + x * GY[i], 0) / N;
+  const wStar = (mxy - mx_ * my) / (mxx - mx_ * mx_), bStar = my - wStar * mx_;
+  const lossF = (w, b) => GX.reduce((a, x, i) => a + (w * x + b - GY[i]) ** 2, 0) / N;
+  const Lmin = lossF(wStar, bStar);
+  const tr = mxx + 1, det = mxx - mx_ * mx_, lmax = (tr + Math.sqrt(tr * tr - 4 * det)) / 2, lmin = (tr - Math.sqrt(tr * tr - 4 * det)) / 2;
+  const etaMax = 1 / lmax;
+  const gd = { w0: -0.5, b0: 2.5 };
+  const WMIN = -1.2, WMAX = 4.2, BMIN = -2, BMAX = 3.4;
+  function gdRun(eta, steps, w0, b0) {
+    let w = w0, b = b0; const path = [[w, b]], Ls = [[0, lossF(w, b)]];
+    for (let k = 1; k <= steps; k++) {
+      let gw = 0, gb = 0; GX.forEach((x, i) => { const r = w * x + b - GY[i]; gw += 2 * r * x / N; gb += 2 * r / N; });
+      w -= eta * gw; b -= eta * gb; if (!isFinite(w) || Math.abs(w) > 1e6) break;
+      path.push([w, b]); Ls.push([k, lossF(w, b)]);
+    }
+    return { path, Ls };
+  }
+  function drawGD(v) {
+    const s = $("d11gdsvg"); s.innerHTML = "";
+    const m = { l: 40, r: 10, t: 12, b: 34 }, Wd = 420, Hd = 330;
+    const X = w => m.l + (Wd - m.l - m.r) * (w - WMIN) / (WMAX - WMIN), Y = b => m.t + (Hd - m.t - m.b) * (1 - (b - BMIN) / (BMAX - BMIN));
+    const defs = el("defs", {}, s); const cp = el("clipPath", { id: "d11gdclip" }, defs); el("rect", { x: m.l, y: m.t, width: Wd - m.l - m.r, height: Hd - m.t - m.b }, cp);
+    const mk = el("marker", { id: "d11gdah", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse" }, defs); el("path", { d: "M0,0 L10,5 L0,10 z", class: "f-acc" }, mk);
+    el("rect", { x: m.l, y: m.t, width: Wd - m.l - m.r, height: Hd - m.t - m.b, class: "f-soft" }, s);
+    for (let w = -1; w <= 4; w++) { el("line", { x1: X(w), x2: X(w), y1: Hd - m.b, y2: Hd - m.b + 4, class: "s-mut" }, s); const t = el("text", { x: X(w), y: Hd - m.b + 16, "text-anchor": "middle", class: "m sm" }, s); t.textContent = w; }
+    for (let b = -2; b <= 3; b++) { el("line", { x1: m.l - 4, x2: m.l, y1: Y(b), y2: Y(b), class: "s-mut" }, s); const t = el("text", { x: m.l - 7, y: Y(b) + 4, "text-anchor": "end", class: "m sm" }, s); t.textContent = b; }
+    const xl = el("text", { x: Wd - m.r, y: Hd - 4, "text-anchor": "end", class: "m sm" }, s); xl.textContent = "slope w →";
+    const yl = el("text", { x: m.l + 4, y: m.t + 12, class: "m sm" }, s); yl.textContent = "intercept b ↑";
+    const g = el("g", { "clip-path": "url(#d11gdclip)" }, s);
+    /* exact ellipses: L - Lmin = [dw db] H [dw db]^T with H = [[mxx, mx],[mx, 1]] */
+    const th = 0.5 * Math.atan2(2 * mx_, mxx - 1); const c1 = Math.cos(th), s1 = Math.sin(th);
+    const e1 = mxx * c1 * c1 + 2 * mx_ * c1 * s1 + s1 * s1, e2 = mxx * s1 * s1 - 2 * mx_ * c1 * s1 + c1 * c1;
+    [0.05, 0.2, 0.5, 1, 2, 4, 8, 16].forEach(lev => {
+      let d = ""; for (let k = 0; k <= 72; k++) { const t = 2 * Math.PI * k / 72; const u = Math.sqrt(lev / e1) * Math.cos(t), q = Math.sqrt(lev / e2) * Math.sin(t); const w = wStar + c1 * u - s1 * q, b = bStar + s1 * u + c1 * q; d += (k ? "L" : "M") + X(w).toFixed(1) + "," + Y(b).toFixed(1); }
+      el("path", { d, class: "f-none s-mut", "stroke-width": 1 }, g);
+    });
+    el("circle", { cx: X(wStar), cy: Y(bStar), r: 4, class: "f-ink" }, g);
+    const tm = el("text", { x: X(wStar) + 7, y: Y(bStar) + 15, class: "sm" }, g); tm.textContent = "minimum";
+    const run = gdRun(v.eta, v.steps, v.w0, v.b0);
+    el("polyline", { points: run.path.map(p => X(p[0]).toFixed(1) + "," + Y(p[1]).toFixed(1)).join(" "), class: "f-none s-ink", "stroke-width": 1.6 }, g);
+    run.path.forEach((p, i) => el("circle", { cx: X(p[0]), cy: Y(p[1]), r: i === 0 ? 5 : 3, class: i === 0 ? "f-ink" : "f-acc" }, g));
+    if (run.path.length > 1) { const [a, b2] = run.path[0], [c, d2] = run.path[1]; el("line", { x1: X(a), y1: Y(b2), x2: X(c), y2: Y(d2), class: "s-acc", "stroke-width": 3, "marker-end": "url(#d11gdah)" }, g); }
+    const st = el("text", { x: X(v.w0) + 8, y: Y(v.b0) - 8, class: "sm b" }, g); st.textContent = "start";
+    const last = run.path[run.path.length - 1]; const Lf = lossF(last[0], last[1]);
+    const diverged = run.path.length < v.steps + 1 || Lf > lossF(v.w0, v.b0) * 1.0001;
+    $("d11gdMax").textContent = fmt(etaMax, 3);
+    $("d11gdW").textContent = diverged && Math.abs(last[0]) > 1e3 ? "huge" : `(${fmt(last[0], 2)}, ${fmt(last[1], 2)})`;
+    $("d11gdL").textContent = Lf > 1e5 || !isFinite(Lf) ? "> 100000" : fmt(Lf, 3);
+    const ratio = v.eta / etaMax;
+    $("d11gdS").textContent = diverged ? "diverged" : ratio < 0.15 ? (Lf - Lmin > 0.05 ? "crawling" : "converged slowly") : ratio > 0.55 ? "zig-zag, converging" : "converged";
+    const L0 = lossF(v.w0, v.b0);
+    Lab.plot($("d11gdchart"), { xLabel: "step k", yLabel: "loss 𝓛", yMin: 0, yMax: L0 * 1.15, xMin: 0, xMax: v.steps, series: [{ pts: run.Ls, label: "𝓛 after each step" }], hlines: [{ y: Lmin, label: "minimum" }], legend: true });
+  }
+  const r3 = x => Math.round(x * 1000) / 1000;
+  const gdCtl = Lab.sliders($("d11gdctl"), [
+    { id: "eta", label: "Learning rate \\(\\eta\\)", min: 0.005, max: r3(etaMax * 1.25), step: 0.005, value: r3(etaMax * 0.5), digits: 3, note: "the one variable to change; dimensionless here because x and y are" },
+    { id: "steps", label: "Number of steps", min: 1, max: 60, step: 1, value: 20 },
+    { id: "w0", label: "Start \\(w_0\\)", min: -1, max: 4, step: 0.1, value: -0.5 },
+    { id: "b0", label: "Start \\(b_0\\)", min: -2, max: 3, step: 0.1, value: 2.5 }
+  ], drawGD, [
+    { label: "Too small", values: { eta: 0.02 } },
+    { label: "Good", values: { eta: r3(etaMax * 0.5) } },
+    { label: "Zig-zag", values: { eta: r3(etaMax * 0.9) } },
+    { label: "Diverges", values: { eta: r3(etaMax * 1.1) } }
+  ]);
+  Lab.onTheme(() => gdCtl.read());
+
+  /* ---------- leakage figure ---------- */
+  { const V = LARK.v("V"); $("d11V").textContent = V; $("d11V2").textContent = V; $("d11dx").textContent = fmt(V / 30, 1); }
+  (function leak() {
+    const A = $("d11leakA"), B = $("d11leakB"); const R = rng(21);
+    for (let f = 0; f < 3; f++) for (let k = 0; k < 12; k++) {
+      const x = 10 + f * 250 + k * 19;
+      const isTest = R() < 0.25;
+      el("rect", { x, y: 38, width: 16, height: 30, rx: 3, class: isTest ? "f-card s-ink" : "f-acc", "stroke-width": 1.5 }, A);
+      el("rect", { x, y: 128, width: 16, height: 30, rx: 3, class: f === 2 ? "f-card s-ink" : "f-acc", "stroke-width": 1.5 }, B);
+    }
+    ["flight 1", "flight 2", "flight 3"].forEach((t, f) => { const a = el("text", { x: 10 + f * 250, y: 84, class: "m sm" }, A); a.textContent = t + " (frames in time order)"; const b = el("text", { x: 10 + f * 250, y: 174 - 0, class: "m sm" }, B); b.textContent = f === 2 ? t + ": held out" : t; });
+    const w = el("text", { x: 400, y: 24, class: "a sm" }, A); w.textContent = "test frames sit next to near-identical training frames";
+  })();
+  (function dots() { const g = $("d11grassdots"); const R = rng(8); for (let i = 0; i < 70; i++) { const x = 420 + R() * 318, y = 26 + R() * 110; el("circle", { cx: x, cy: y, r: 1.6 }, g); } })();
+
+  /* ---------- IoU with draggable boxes ---------- */
+  const bx = { t: { x: 120, y: 80, w: 120, h: 80 }, p: { x: 160, y: 100, w: 120, h: 80 } };
+  const bs = $("d11boxes");
+  function drawBoxes() {
+    bs.innerHTML = "";
+    for (let x = 0; x <= 400; x += 20) el("line", { x1: x, x2: x, y1: 0, y2: 260, class: "s-line", "stroke-width": 0.6 }, bs);
+    for (let y = 0; y <= 260; y += 20) el("line", { x1: 0, x2: 400, y1: y, y2: y, class: "s-line", "stroke-width": 0.6 }, bs);
+    const T = bx.t, P = bx.p;
+    const ix1 = Math.max(T.x, P.x), iy1 = Math.max(T.y, P.y), ix2 = Math.min(T.x + T.w, P.x + P.w), iy2 = Math.min(T.y + T.h, P.y + P.h);
+    const iw = Math.max(0, ix2 - ix1), ih = Math.max(0, iy2 - iy1), inter = iw * ih, uni = T.w * T.h + P.w * P.h - inter, v = uni > 0 ? inter / uni : 0;
+    el("rect", { x: P.x, y: P.y, width: P.w, height: P.h, class: "f-acc2" }, bs);
+    if (inter > 0) el("rect", { x: ix1, y: iy1, width: iw, height: ih, class: "f-acc", opacity: 0.55 }, bs);
+    const tr_ = el("rect", { x: T.x, y: T.y, width: T.w, height: T.h, class: "f-none s-ink drag", "stroke-width": 2.5, "stroke-dasharray": "7 5", "pointer-events": "all", "data-k": "t", "data-m": "move" }, bs);
+    const pr_ = el("rect", { x: P.x, y: P.y, width: P.w, height: P.h, class: "f-none s-acc drag", "stroke-width": 3, "pointer-events": "all", "data-k": "p", "data-m": "move" }, bs);
+    [["t", T, "f-ink"], ["p", P, "f-acc"]].forEach(([k, B, cl]) => el("rect", { x: B.x + B.w - 7, y: B.y + B.h - 7, width: 14, height: 14, class: cl + " handle", "data-k": k, "data-m": "size" }, bs));
+    const lt = el("text", { x: T.x + 2, y: T.y - 6, class: "sm b" }, bs); lt.textContent = "truth";
+    const lp = el("text", { x: P.x + 2, y: P.y + P.h + 16, class: "sm b a" }, bs); lp.textContent = "prediction";
+    $("d11iA").textContent = Math.round(inter); $("d11iU").textContent = Math.round(uni); $("d11iI").textContent = fmt(v, 3);
+    $("d11iV").textContent = v >= 0.5 ? "hit (TP)" : "miss: FP + FN";
+  }
+  let drag = null;
+  const toSvg = e => { const pt = bs.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY; const m = bs.getScreenCTM(); return m ? pt.matrixTransform(m.inverse()) : { x: 0, y: 0 }; };
+  const snap = v => Math.round(v / 5) * 5;
+  bs.addEventListener("pointerdown", e => { const t = e.target; if (!t.dataset || !t.dataset.k) return; const p = toSvg(e); const B = bx[t.dataset.k]; drag = { k: t.dataset.k, m: t.dataset.m, ox: p.x, oy: p.y, start: { ...B } }; bs.setPointerCapture(e.pointerId); e.preventDefault(); });
+  bs.addEventListener("pointermove", e => {
+    if (!drag) return; const p = toSvg(e); const B = bx[drag.k], S = drag.start; const dx = p.x - drag.ox, dy = p.y - drag.oy;
+    if (drag.m === "move") { B.x = snap(Math.max(0, Math.min(400 - B.w, S.x + dx))); B.y = snap(Math.max(0, Math.min(260 - B.h, S.y + dy))); }
+    else { B.w = snap(Math.max(20, Math.min(400 - B.x, S.w + dx))); B.h = snap(Math.max(20, Math.min(260 - B.y, S.h + dy))); }
+    drawBoxes();
+  });
+  const endDrag = () => { drag = null; }; bs.addEventListener("pointerup", endDrag); bs.addEventListener("pointercancel", endDrag);
+  document.querySelectorAll("[data-iou]").forEach(b => b.addEventListener("click", () => {
+    const k = b.dataset.iou; bx.t = { x: 120, y: 80, w: 120, h: 80 };
+    bx.p = k === "perfect" ? { x: 120, y: 80, w: 120, h: 80 } : k === "half" ? { x: 180, y: 80, w: 120, h: 80 } : k === "big" ? { x: 60, y: 40, w: 240, h: 160 } : { x: 280, y: 180, w: 100, h: 60 };
+    if (k === "big") bx.t = { x: 120, y: 80, w: 120, h: 80 };
+    drawBoxes();
+  }));
+  drawBoxes();
+
+  /* ---------- precision / recall with a threshold ---------- */
+  const sig = z => 1 / (1 + Math.exp(-z));
+  const POS = [], NEG = []; { const R = rng(42); for (let i = 0; i < 200; i++) POS.push(sig(1.3 + 1.1 * gauss(R))); for (let i = 0; i < 2000; i++) NEG.push(sig(-2.0 + 1.2 * gauss(R))); }
+  const frac = (arr, t) => arr.filter(s => s >= t).length / arr.length;
+  const TOTAL = 10000;
+  function prUpdate(v) {
+    const t = v.th, pi = v.base / 100;
+    const tpr = frac(POS, t), fpr = frac(NEG, t);
+    const nP = Math.round(pi * TOTAL), nN = TOTAL - nP;
+    const TP = Math.round(tpr * nP), FN = nP - TP, FP = Math.round(fpr * nN), TN = nN - FP;
+    const P = TP + FP ? TP / (TP + FP) : 0, Rr = nP ? TP / nP : 0, F = P + Rr ? 2 * P * Rr / (P + Rr) : 0;
+    $("d11TP").textContent = "TP " + TP; $("d11FP").textContent = "FP " + FP; $("d11FN").textContent = "FN " + FN; $("d11TN").textContent = "TN " + TN;
+    $("d11P").textContent = TP + FP ? fmt(P, 3) : "— (none flagged)"; $("d11R").textContent = fmt(Rr, 3); $("d11F").textContent = fmt(F, 3); $("d11Acc").textContent = fmt(100 * (TP + TN) / TOTAL, 1) + "%";
+    /* histogram */
+    const h = $("d11hist"); h.innerHTML = ""; const nb = 20, Wd = 420, mid = 110, l = 30, r = 10;
+    const X = s => l + (Wd - l - r) * s;
+    const cnt = arr => { const c = new Array(nb).fill(0); arr.forEach(s => c[Math.min(nb - 1, Math.floor(s * nb))]++); return c.map(k => k / arr.length); };
+    const cp = cnt(POS), cn = cnt(NEG); const mxp = Math.max(...cp, ...cn);
+    for (let i = 0; i < nb; i++) {
+      const bw = (Wd - l - r) / nb - 2, x = X(i / nb) + 1, hp = 85 * cp[i] / mxp, hn = 85 * cn[i] / mxp, on = (i + 0.5) / nb >= t;
+      el("rect", { x, y: mid - hp, width: bw, height: hp, class: "f-acc", opacity: on ? 1 : 0.28 }, h);
+      el("rect", { x, y: mid, width: bw, height: hn, class: on ? "f-ink" : "f-mut", opacity: on ? 0.8 : 0.3 }, h);
+    }
+    el("line", { x1: l, x2: Wd - r, y1: mid, y2: mid, class: "s-ink" }, h);
+    el("line", { x1: X(t), x2: X(t), y1: 14, y2: 206, class: "s-ink", "stroke-width": 2, "stroke-dasharray": "5 4" }, h);
+    const a1 = el("text", { x: l, y: 16, class: "sm b" }, h); a1.textContent = "trash tiles ↑ (share per score bin)";
+    const a2 = el("text", { x: l, y: 214, class: "sm b" }, h); a2.textContent = "no-trash tiles ↓";
+    const a3 = el("text", { x: X(t) + 5, y: 30, class: "sm" }, h); a3.textContent = "threshold: flag if c ≥ " + fmt(t, 2);
+    const a4 = el("text", { x: Wd - r, y: 214, class: "m sm", "text-anchor": "end" }, h); a4.textContent = "confidence c → 1";
+    /* P and R vs threshold */
+    const Pp = [], Rp = [];
+    for (let k = 1; k < 100; k++) { const tt = k / 100, a = frac(POS, tt), b = frac(NEG, tt); const tp = a * nP, fp = b * nN; Rp.push([tt, a]); if (tp + fp > 0) Pp.push([tt, tp / (tp + fp)]); }
+    Lab.plot($("d11prchart"), { xLabel: "threshold c_th", yLabel: "0 to 1", xMin: 0, xMax: 1, yMin: 0, yMax: 1.3, series: [{ pts: Pp, label: "precision" }, { pts: Rp, dash: true, color: "ink", label: "recall" }], vlines: [{ x: t }], legend: true });
+  }
+  const prCtl = Lab.sliders($("d11prctl"), [
+    { id: "th", label: "Confidence threshold \\(c_{th}\\)", min: 0.05, max: 0.95, step: 0.01, value: 0.5, tag: "assume", note: "flag a tile if its confidence is at least this" },
+    { id: "base", label: "Share of tiles with trash \\(\\pi_{\\text{trash}}\\)", min: 0.5, max: 50, step: 0.5, value: 10, digits: 1, unit: "%", tag: "unknown", note: "for your sites this is not known; slide it to see the effect" }
+  ], prUpdate, [
+    { label: "Balanced (50%)", values: { base: 50 } },
+    { label: "Common (10%)", values: { base: 10 } },
+    { label: "Rare (0.5%)", values: { base: 0.5 } },
+    { label: "Strict threshold", values: { th: 0.85 } },
+    { label: "Loose threshold", values: { th: 0.2 } }
+  ]);
+  Lab.onTheme(() => prCtl.read());
+}
+</script>
+</body>
+</html>

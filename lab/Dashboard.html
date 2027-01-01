@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="../images/logo.png">
+<script src="firebase-config.js"></script>
+<script src="cloud.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TamAir Lab dashboard</title>
+<link rel="stylesheet" href="lessons/vendor/fonts/fonts.css">
+<style>
+:root{--bg:#fff;--ink:#10131a;--mut:#4d5566;--acc:#0b4f8a;--acc2:#e7f0fa;--line:#dbe1ea;--soft:#f4f7fb;--card:#fff;--warnbg:#fff6e0;--warn:#8a5a00}
+:root[data-theme=dark]{--bg:#0f1217;--ink:#e6e9ef;--mut:#a3abba;--acc:#7fb6ea;--acc2:#16283d;--line:#2a313d;--soft:#161b23;--card:#131820;--warnbg:#2a2210;--warn:#f0c060}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Literata,Georgia,serif;font-weight:600;line-height:1.1}
+h1{font-size:clamp(30px,5vw,46px);margin:0 0 6px}
+h2{font-size:22px;margin:0 0 12px}
+a{color:var(--acc)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 18px}
+header{background:var(--acc);color:#fff;padding:30px 0 26px;position:relative}
+:root[data-theme=dark] header{background:#0b2a47}
+header p{margin:0;opacity:.92}
+.top{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:26px;align-items:end}
+.big{display:flex;gap:26px;flex-wrap:wrap}
+.big div b{display:block;font-size:40px;font-family:Literata,serif;line-height:1}
+.big div span{font-size:13.5px;opacity:.9}
+.hbar{height:10px;background:rgba(255,255,255,.22);border-radius:6px;overflow:hidden;margin-top:12px}
+.hbar i{display:block;height:100%;background:#fff;border-radius:6px}
+.themebtn{position:absolute;top:12px;right:14px;background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:8px;padding:10px 14px;font:inherit;font-size:14px;cursor:pointer;min-height:44px}
+main.wrap{padding-top:24px;padding-bottom:60px}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+.s12{grid-column:span 12}.s8{grid-column:span 8}.s7{grid-column:span 7}.s6{grid-column:span 6}.s5{grid-column:span 5}.s4{grid-column:span 4}
+@media(max-width:900px){.s8,.s7,.s6,.s5,.s4{grid-column:span 12}.top{grid-template-columns:minmax(0,1fr)}}
+ul.clean{list-style:none;padding:0;margin:0}
+ul.clean li{padding:8px 0;border-bottom:1px solid var(--line)}
+ul.clean li:last-child{border:0}
+.btn,button{font:inherit;font-size:15px;background:var(--acc);color:#fff;border:0;border-radius:8px;padding:10px 16px;cursor:pointer;min-height:44px;text-decoration:none;display:inline-flex;align-items:center}
+:root[data-theme=dark] .btn,:root[data-theme=dark] button{color:#0f1217}
+button.ghost{background:transparent;color:var(--acc);border:1px solid var(--acc)}
+button:focus-visible,a:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.timer{font-family:"SF Mono",Menlo,monospace;font-size:40px;color:var(--acc);line-height:1.1;margin:6px 0 10px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.area{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) minmax(0,1fr);gap:4px 14px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.area:last-child{border:0}
+.area .n{font-weight:600;font-size:15px}
+.area .n small{display:block;font-weight:400;color:var(--mut);font-size:12.5px}
+.bar{height:12px;background:var(--soft);border-radius:6px;overflow:hidden;border:1px solid var(--line)}
+.bar i{display:block;height:100%;background:var(--acc)}
+.bar.sw i{background:repeating-linear-gradient(45deg,var(--mut) 0 4px,transparent 4px 8px)}
+.lbl{font-size:12.5px;color:var(--mut);margin-top:3px}
+.areahead{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) minmax(0,1fr);gap:14px;font-size:13px;color:var(--mut);font-weight:600;padding-bottom:4px}
+@media(max-width:640px){.area,.areahead{grid-template-columns:minmax(0,1fr)}.areahead span:not(:first-child){display:none}}
+.days{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,160px),1fr));gap:8px}
+.day{border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13.5px}
+.day b{display:block;font-size:12px;color:var(--mut)}
+.day.now{border:2px solid var(--acc);background:var(--acc2)}
+.day.done{background:var(--soft)}
+.pill{display:inline-block;font-size:12px;border-radius:999px;padding:2px 8px;background:var(--soft);color:var(--mut);font-weight:600;margin-left:6px;white-space:nowrap}
+.pill.open{background:var(--warnbg);color:var(--warn)}
+.pill.done{background:var(--acc2);color:var(--acc)}
+textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;min-height:70px}
+.mut{color:var(--mut);font-size:14px}
+.how{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:10px;margin:0;padding:0}
+.how li{list-style:none;background:var(--soft);border-radius:10px;padding:12px 14px;font-size:14.5px}
+.how li b{display:block;color:var(--acc);font-size:15px;margin-bottom:2px}
+.path{list-style:none;margin:0;padding:0;position:relative}
+.path li{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:4px 14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.path li:last-child{border:0}
+.path .dot{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:15px;border:2px solid var(--acc);color:var(--acc);background:var(--card)}
+.path li.done .dot{background:var(--acc);color:var(--bg)}
+.path li.part .dot{background:var(--acc2)}
+.path li.next{background:var(--acc2);border-radius:10px;padding-left:8px;padding-right:8px;border-bottom-color:transparent}
+.path .t{font-weight:600;font-size:16px}
+.path .t small{display:block;font-weight:400;color:var(--mut);font-size:13.5px}
+.path .mini{height:6px;background:var(--soft);border:1px solid var(--line);border-radius:4px;overflow:hidden;margin-top:6px;max-width:320px}
+.path .mini i{display:block;height:100%;background:var(--acc)}
+.path a.go{white-space:nowrap}
+@media(max-width:560px){.path li{grid-template-columns:44px minmax(0,1fr)}.path a.go{grid-column:2}}
+.continue{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:16px}
+.continue .btn{background:#fff;color:#0b4f8a;font-weight:700;font-size:17px;padding:13px 22px}
+:root[data-theme=dark] .continue .btn{background:#e6e9ef;color:#0b2a47}
+.continue span{opacity:.92;font-size:14.5px}
+h2.section{font-size:26px;margin:34px 0 4px}
+p.sub{color:var(--mut);margin:0 0 14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr));gap:10px;margin:12px 0 16px}
+.kpis div{background:var(--soft);border-radius:10px;padding:12px 14px}
+.kpis b{display:block;font-family:Literata,serif;font-size:30px;color:var(--acc);line-height:1.05}
+.kpis span{font-size:13px;color:var(--mut)}
+.bigbar{height:16px;background:var(--soft);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.bigbar i{display:block;height:100%;background:var(--acc);transition:width .4s}
+table.prog{border-collapse:collapse;width:100%;font-size:14.5px}
+table.prog th,table.prog td{border-bottom:1px solid var(--line);padding:8px 8px;text-align:left;vertical-align:middle}
+table.prog th{font-size:12.5px;color:var(--mut);font-weight:600}
+table.prog td.n{white-space:nowrap;font-variant-numeric:tabular-nums}
+table.prog .mb{display:inline-block;width:70px;height:7px;background:var(--soft);border:1px solid var(--line);border-radius:4px;overflow:hidden;vertical-align:middle;margin-right:6px}
+table.prog .mb i{display:block;height:100%;background:var(--acc)}
+table.prog tr.none td{color:var(--mut)}
+.tscroll{overflow-x:auto}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,34px));gap:5px;margin-top:8px}
+.cal span{height:34px;border-radius:6px;background:var(--soft);border:1px solid var(--line);display:grid;place-items:center;font-size:11px;color:var(--mut)}
+.cal span.on{background:var(--acc);border-color:var(--acc);color:var(--bg);font-weight:700}
+.cal span.today{outline:2px solid var(--acc);outline-offset:1px}
+.calhead{display:grid;grid-template-columns:repeat(7,minmax(0,34px));gap:5px;font-size:11px;color:var(--mut);text-align:center}
+.scale{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mut);margin-top:10px}
+</style>
+</head>
+<body>
+<header>
+<button class="themebtn" id="themebtn" type="button">Dark mode</button>
+<div class="wrap top">
+<div>
+<p>TamAir Research &amp; Learning Lab · dashboard</p>
+<h1>Your aerospace lab</h1>
+<p>One lesson a day, one screen at a time. Your progress saves itself to your account.</p>
+<div class="continue"><a class="btn" id="contBtn" href="lessons/Reference_Notation_Units.html">Start here →</a><span id="contTxt"></span><a href="Curriculum.html" style="color:#fff;font-size:14.5px">Curriculum &amp; progress</a></div>
+</div>
+<div>
+<div class="big">
+<div><b id="kDays">0/16</b><span>lessons finished</span></div>
+<div><b id="kTime">0 h</b><span>time logged</span></div>
+</div>
+<div class="hbar" aria-label="Curriculum progress"><i id="hbar" style="width:0%"></i></div>
+</div>
+</div>
+</header>
+
+<main class="wrap"><div class="grid">
+
+<div class="card s8">
+<h2>Your path, step by step</h2>
+<ol class="how">
+<li><b>1 · Open the next lesson</b>Use the big button above. A lesson takes about 2 hours. You can stop at any screen, because everything saves, and the button brings you back to the same screen.</li>
+<li><b>2 · One screen at a time</b>Read the <i>Focus</i> line first. Make your prediction (you can't see the answer before), try the picture or slider, then press <i>Done, next screen →</i>.</li>
+<li><b>3 · Check yourself</b>Answer the quick checks and the 10-question quiz near the end: you see right away whether you're right, with an explanation. The Python lab runs in the page: press <i>Run</i>, fill in the lines marked TODO, run again until it says PASS.</li>
+<li><b>4 · Send it to Claude</b>On the last screen press <i>Copy all my answers</i> and paste them into a chat with Claude. Claude gives you feedback. Your progress updates by itself.</li>
+</ol>
+<p class="mut" style="margin:8px 0 0">Stuck on a word? Hover over any acronym, or open <a href="lessons/Glossary.html">Key terms</a> (photos + definitions). Want the big picture? Open <a href="Curriculum.html">Curriculum &amp; progress</a>.</p>
+<ul class="path" id="path" style="margin-top:14px"></ul>
+</div>
+<div class="card s4">
+<h2>Study timer</h2>
+<div class="timer" id="clock">0:00:00</div>
+<div class="row"><button type="button" id="startBtn">Start</button><button type="button" class="ghost" id="resetBtn">Reset today</button></div>
+<p class="mut" style="margin-top:10px">Today: <b id="todayMin">0</b> min · saved to your account. <button type="button" class="ghost" id="copyTime" style="margin-top:8px">Copy time for Claude</button> <span id="copiedT" class="mut"></span></p>
+</div>
+
+<div class="card s12" id="allprog">
+<h2>All your progress</h2>
+<p class="mut">Every lesson in one place. This updates automatically as you work, from what's saved in your account.</p>
+<div class="bigbar" aria-label="Overall course progress"><i id="pAll" style="width:0%"></i></div>
+<p class="mut" id="pAllTxt" style="margin:6px 0 0"></p>
+<div class="kpis">
+<div><b id="pScreens">0</b><span>screens done</span></div>
+<div><b id="pPred">0</b><span>predictions made</span></div>
+<div><b id="pAns">0</b><span>exercise answers written</span></div>
+<div><b id="pQuiz">–</b><span>quiz answers correct</span></div>
+<div><b id="pPy">0</b><span>Python labs run</span></div>
+<div><b id="pDays">0</b><span>days you studied</span></div>
+<div><b id="pTime">0 h</b><span>time on the study timer</span></div>
+</div>
+<a class="btn" href="Curriculum.html">See your full curriculum &amp; progress →</a>
+<p class="mut" style="margin-top:8px">It shows the six training phases, what you've done, what's left, the tools you've learned, and each step of your simulator.</p>
+</div>
+<div class="card s6">
+<h2>Your questions</h2>
+<p class="mut" style="margin-top:10px">Got a new question? Jot it here, then copy it to Claude. Curiosity counts as progress.</p>
+<textarea id="newq" aria-label="New question"></textarea>
+<div class="row" style="margin-top:8px"><button type="button" id="addq">Save question</button><button type="button" class="ghost" id="copyq">Copy my saved questions</button><span id="copiedQ" class="mut"></span></div>
+<ul class="clean" id="localqs"></ul>
+</div>
+</div></main>
+
+<script src="lessons/course.js"></script>
+<script>
+{
+const root=document.documentElement,tb=document.getElementById('themebtn');
+const setTheme=t=>{root.dataset.theme=t;tb.textContent=t==='dark'?'Light mode':'Dark mode';try{localStorage.setItem('tamair-theme',t)}catch(e){}};
+let th='light';try{th=localStorage.getItem('tamair-theme')||'light'}catch(e){}setTheme(th);
+tb.addEventListener('click',()=>setTheme(root.dataset.theme==='dark'?'light':'dark'));
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const C0=0;
+if(!window.COURSE){document.querySelector('main').insertAdjacentHTML('afterbegin','<div class="card">The course list did not load. Reload the page.</div>')}else{
+const NM=window.COURSE_NAME,LB=window.COURSE_LABEL;const C=window.COURSE||[];let P={};try{P=JSON.parse(localStorage.getItem('tamair-progress')||'{}')}catch(e){}
+const stateOf=c=>{const p=P[c.day];let cur=0;try{cur=(JSON.parse(localStorage.getItem('tamair-day'+c.day)||'{}').cur)||0}catch(e){}
+  if(!p||!p.total)return{k:'new',done:0,total:0,cur};return{k:p.done>=p.total?'done':(p.done>0||cur>0)?'part':'new',done:p.done,total:p.total,qa:p.qa,qt:p.qt,cur,last:p.last}};
+const lessons=C;const fin=lessons.filter(c=>stateOf(c).k==='done').length;
+$('kDays').textContent=`${fin}/${lessons.length}`;$('hbar').style.width=(100*fin/lessons.length)+'%';
+const nextC=C.find(c=>stateOf(c).k!=='done')||C[C.length-1];
+if(nextC){const st=stateOf(nextC);$('contBtn').href='lessons/'+nextC.file;
+  $('contBtn').textContent=st.k==='part'?`Continue ${nextC.ref?'the reference':NM(nextC)} →`:(nextC.ref?'Start here →':`Start ${NM(nextC)} →`);
+  $('contTxt').textContent=`${NM(nextC)}: `+nextC.title+(st.k==='part'&&st.total?` · screen ${st.cur+1} of ${st.total}`:'');}
+$('path').innerHTML=C.map(c=>{const st=stateOf(c);const isNext=c===nextC;
+  const sub=c.ref?'Start here, and come back anytime. Units, vectors, symbols, constants, acronyms.':(st.k==='new'?'Not started':st.k==='done'?`Finished${st.last?' · '+st.last:''}`:`In progress · ${st.done}/${st.total} screens${st.qt?` · ${st.qa}/${st.qt} answers`:''}`);
+  const pct=st.total?Math.round(100*st.done/st.total):0;
+  return `<li class="${st.k}${isNext?' next':''}"><span class="dot">${LB(c)}</span><div><div class="t">${NM(c)} · ${esc(c.title)}<small>${esc(sub)}</small></div>${st.total?`<div class="mini"><i style="width:${pct}%"></i></div>`:''}</div><a class="btn go ${isNext?'':'ghost'}" style="${isNext?'':'background:transparent;color:var(--acc);border:1px solid var(--acc)'}" href="lessons/${esc(c.file)}">${st.k==='done'?'Review':st.k==='part'?'Continue':'Open'}</a></li>`}).join('');
+}
+/* all progress */
+{
+const C=window.COURSE||[];let P={},A={},TLg={};try{P=JSON.parse(localStorage.getItem('tamair-progress')||'{}');A=JSON.parse(localStorage.getItem('tamair-activity')||'{}');TLg=JSON.parse(localStorage.getItem('tamair-timelog')||'{}')}catch(e){}
+let sd=0,st=0,pr=0,an=0,py=0,fin=0,qr=0,qd=0;const est=c=>c.screens||18;
+const mb=(a,b)=>b?`<span class="mb"><i style="width:${Math.round(100*a/b)}%"></i></span>${a}/${b}`:'—';
+const _pt=document.createElement('tbody');_pt.innerHTML=C.map(c=>{const p=P[c.day];const tot=p&&p.total?p.total:est(c);st+=tot;
+  if(!p||!p.total)return `<tr class="none"><td><a href="lessons/${esc(c.file)}">${window.COURSE_NAME(c)}</a> · ${esc(c.short||c.title)}</td><td class="n">not started</td><td></td><td></td><td></td><td></td></tr>`;
+  sd+=p.done;pr+=p.pr||0;an+=p.qa||0;py+=p.py||0;qr+=p.qz||0;qd+=p.qzd||0;if(p.done>=p.total)fin++;
+  return `<tr><td><a href="lessons/${esc(c.file)}">${window.COURSE_NAME(c)}</a> · ${esc(c.short||c.title)}${p.done>=p.total?' ✓':''}</td><td class="n">${mb(p.done,p.total)}</td><td class="n">${mb(p.pr||0,p.pt||0)}</td><td class="n">${mb(p.qa||0,p.qt||0)}</td><td class="n">${p.pyt?mb(p.py||0,p.pyt):'—'}</td><td class="n">${esc(p.last||'')}</td></tr>`}).join('');
+const pct=st?Math.round(100*sd/st):0;$('pAll').style.width=pct+'%';
+$('pAllTxt').textContent=`${pct}% of the course · ${fin} of ${C.length} pages finished (reference + 15 lessons)`;
+$('pScreens').textContent=sd;$('pPred').textContent=pr;$('pAns').textContent=an;$('pPy').textContent=py;$('pQuiz').textContent=qd?`${qr}/${qd}`:'–';
+const days=Object.keys(A);$('pDays').textContent=days.length;
+const now=new Date();const tl=Object.assign({},TLg);let ms=Object.values(tl).reduce((a,b)=>a+b,0);$('kTime').textContent=$('pTime').textContent=(ms/3600000).toFixed(1)+' h';
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const start=new Date(now);start.setDate(now.getDate()-27-((now.getDay()+6)%7)+6- (6-((now.getDay()+6)%7)));
+const s0=new Date(now);s0.setDate(now.getDate()-((now.getDay()+6)%7)-21);
+let cells='';for(let i=0;i<28;i++){const d=new Date(s0);d.setDate(s0.getDate()+i);const k=iso(d);const on=A[k]&&A[k].length;const fut=d>now;
+  cells+=`<span class="${on?'on':''}${k===iso(now)?' today':''}" title="${k}${on?': '+A[k].map(x=>{const c=C.find(y=>y.day===x);return c?window.COURSE_NAME(c):'Day '+x}).join(', '):''}" style="${fut?'opacity:.35':''}">${d.getDate()}</span>`}
+
+}
+/* timer */
+const K='tamair-timer';let T={day:'',ms:0,start:0};try{T=Object.assign(T,JSON.parse(localStorage.getItem(K)||'{}'))}catch(e){}
+const d=new Date(),today=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+let TL={};try{TL=JSON.parse(localStorage.getItem('tamair-timelog')||'{}')}catch(e){}
+if(T.day!==today){if(T.day&&T.ms)TL[T.day]=Math.max(TL[T.day]||0,T.ms+(T.start?0:0));T={day:today,ms:0,start:0}}
+const saveT=()=>{try{localStorage.setItem(K,JSON.stringify(T));TL=JSON.parse(localStorage.getItem('tamair-timelog')||'{}');TL[today]=T.ms;localStorage.setItem('tamair-timelog',JSON.stringify(TL))}catch(e){}};
+const cur=()=>T.ms+(T.start?Date.now()-T.start:0);
+const tick=()=>{const s=Math.floor(cur()/1000);$('clock').textContent=`${Math.floor(s/3600)}:${String(Math.floor(s/60)%60).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;$('todayMin').textContent=Math.floor(s/60);$('startBtn').textContent=T.start?'Pause':'Start'};
+$('startBtn').addEventListener('click',()=>{if(T.start){T.ms+=Date.now()-T.start;T.start=0}else T.start=Date.now();saveT();tick()});
+$('resetBtn').addEventListener('click',()=>{T={day:today,ms:0,start:0};saveT();tick()});
+setInterval(tick,1000);tick();
+async function copy(text,out){try{await navigator.clipboard.writeText(text);out.textContent='Copied.'}catch(e){out.textContent='Copy failed. Select the text manually.'}}
+$('copyTime').addEventListener('click',()=>copy(`Study time ${today}: ${Math.floor(cur()/60000)} minutes`,$('copiedT')));
+/* local questions */
+const QK='tamair-questions';let Q=[];try{Q=JSON.parse(localStorage.getItem(QK)||'[]')}catch(e){}
+const drawQ=()=>{$('localqs').innerHTML=Q.map((q,i)=>`<li>${esc(q.t)} <span class="mut">(${esc(q.d)}, not sent yet)</span></li>`).join('')};
+$('addq').addEventListener('click',()=>{const t=$('newq').value.trim();if(!t)return;try{Q=JSON.parse(localStorage.getItem(QK)||'[]')}catch(e){}Q.push({t,d:today});try{localStorage.setItem(QK,JSON.stringify(Q))}catch(e){}$('newq').value='';drawQ()});
+$('copyq').addEventListener('click',()=>copy('MY QUESTIONS\n'+Q.map(q=>`- ${q.t} (${q.d})`).join('\n'),$('copiedQ')));
+drawQ();
+/* keep an already-open dashboard up to date with lessons finished in other windows */
+let stale=false;window.addEventListener('storage',e=>{if(e.key==='tamair-progress')stale=true});
+const refresh=()=>{if(stale&&document.visibilityState==='visible'&&!$('newq').value.trim()){stale=false;location.reload()}};
+window.addEventListener('focus',refresh);document.addEventListener('visibilitychange',refresh);window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+}
+</script>
+</body>
+</html>

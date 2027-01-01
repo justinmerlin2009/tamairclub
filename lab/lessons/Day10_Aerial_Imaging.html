@@ -1,0 +1,1119 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="../../images/logo.png">
+<script src="../firebase-config.js"></script>
+<script src="../cloud.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 10 · The physics of aerial photos</title>
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="lab.css">
+<style>
+/* Day 10 figure styles: everything takes its color from the shared theme variables */
+svg.d10 text{font:13px Inter,system-ui,sans-serif;fill:var(--ink)}
+svg.d10 .tm{fill:var(--mut)} svg.d10 .ta{fill:var(--acc);font-weight:600} svg.d10 .tb{font-weight:700}
+svg.d10 .ts{font-size:11.5px}
+svg.d10 .ln{stroke:var(--ink);fill:none;stroke-width:1.6}
+svg.d10 .lm{stroke:var(--mut);fill:none;stroke-width:1.2}
+svg.d10 .la{stroke:var(--acc);fill:none;stroke-width:2.2}
+svg.d10 .dash{stroke-dasharray:6 4} svg.d10 .dot{stroke-dasharray:2 4}
+svg.d10 .fa{fill:var(--acc)} svg.d10 .fs{fill:var(--acc2)} svg.d10 .fi{fill:var(--ink)} svg.d10 .fc{fill:var(--card)} svg.d10 .fo{fill:var(--soft)}
+svg.d10 .cone{fill:var(--acc);fill-opacity:.13;stroke:var(--acc);stroke-width:1.4;stroke-dasharray:5 4}
+.hero .heroviz svg.d10{background:transparent}
+.figrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;align-items:start;margin:12px 0}
+figure.fg{margin:10px 0}
+figure.fg figcaption{font-size:13.5px;color:var(--mut);margin-top:6px}
+#d10pix{max-width:330px;margin:0 auto}
+.pixview{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}
+@media(max-width:600px){.pixview{grid-template-columns:minmax(0,1fr)}}
+.compare td,.compare th{font-size:14.5px}
+.mini{font-size:14px;color:var(--mut)}
+.big{font-size:18px}
+.grid2 figure.photo img{max-height:300px;object-fit:contain}
+@media(max-width:600px){svg.d10 text{font-size:15px} svg.d10 .ts{font-size:14px}}
+.goingfurther::before{content:"Going further (optional, not quizzed)";display:block;font-weight:700;color:var(--acc);font-size:14px;margin-bottom:4px}
+main .scroll{position:relative}
+#worked .steps>li{overflow-x:auto;overflow-y:hidden}
+</style>
+</head>
+<body data-day="10">
+<header class="lesson-head"><div class="hero">
+  <div>
+    <div id="coursepath"></div>
+    <span class="tag">TamAir Research Lab · Day 10 of 14</span>
+    <h1>The physics of aerial photos</h1>
+    <p>A bottle in a creek is about 6.5 cm across. From your Lark, will it be eight pixels wide, two pixels, or a smear? Today you work it out from light, triangles and the speed of your plane, and you add a camera to your simulator.</p>
+    <div class="plan"><span>10 min · last time + the question</span><span>10 min · light and color</span><span>20 min · camera and GSD</span><span>15 min · blur and noise</span><span>10 min · sun, water, survey</span><span>10 min · Calc BC</span><span>15 min · lab</span><span>15 min · simulator code</span><span>5 min · bigger machines, mission</span><span>10 min · quiz + exercise</span></div>
+  </div>
+  <figure class="heroviz">
+    <svg class="d10" viewBox="0 0 480 300" role="img" aria-label="Side view: the drone flies at height H over land and water; a downward camera sees a cone whose footprint is the swath. An inset shows the lens, focal length f and pixel pitch p.">
+      <defs><marker id="ahH" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="fi"/></marker>
+      <marker id="ahHa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="fa"/></marker></defs>
+      <path class="cone" d="M262,86 L168,262 L356,262 Z"/>
+      <line class="ln" x1="10" y1="262" x2="470" y2="262"/>
+      <g class="lm"><path d="M20,262v-7M34,262v-5M48,262v-8M62,262v-5M76,262v-7M90,262v-6M104,262v-8M118,262v-5M132,262v-7M146,262v-6M160,262v-8M174,262v-5M188,262v-7M202,262v-6M216,262v-7"/></g>
+      <g class="lm"><path d="M240,272q10,-6 20,0t20,0t20,0t20,0t20,0t20,0t20,0t20,0t20,0t20,0t20,0"/><path d="M250,284q10,-6 20,0t20,0t20,0t20,0t20,0t20,0t20,0t20,0t20,0t20,0"/></g>
+      <rect x="244" y="252" width="20" height="9" rx="3" class="fa"/>
+      <text x="270" y="250" class="ts">bottle, 6.5 cm</text>
+      <text x="60" y="290" class="tm ts">land</text><text x="400" y="296" class="tm ts">water</text>
+      <!-- plane -->
+      <g transform="translate(262,78)"><path d="M-44,0 L30,0" class="ln" style="stroke-width:3"/><ellipse cx="-4" cy="-2" rx="26" ry="5" class="fi"/><path d="M-44,0 L-50,-12 L-38,0" class="fi"/><line x1="33" y1="-9" x2="33" y2="9" class="ln" style="stroke-width:2.2"/><rect x="-3" y="3" width="7" height="6" class="fa"/></g>
+      <line x1="300" y1="54" x2="352" y2="54" class="la" marker-end="url(#ahHa)"/><text x="306" y="46" class="ta">V⃗g</text>
+      <line x1="420" y1="88" x2="420" y2="258" class="ln" marker-start="url(#ahH)" marker-end="url(#ahH)"/><text x="428" y="178" class="tb">H</text>
+      <line x1="168" y1="276" x2="356" y2="276" class="ln" marker-start="url(#ahH)" marker-end="url(#ahH)" style="display:none"/>
+      <text x="196" y="236" class="ta">swath w</text>
+      <!-- inset -->
+      <rect x="8" y="8" width="178" height="132" rx="8" class="fo" style="stroke:var(--line)"/>
+      <text x="18" y="27" class="tb ts">inside the camera</text>
+      <line x1="40" y1="46" x2="150" y2="46" class="ln" style="stroke-width:3"/><text x="154" y="50" class="ts">sensor</text>
+      <rect x="88" y="42" width="14" height="8" class="fa"/><text x="86" y="38" class="ta ts">p</text>
+      <path d="M88,50 L95,104 L102,50" class="la" style="stroke-width:1.2"/>
+      <circle cx="95" cy="104" r="3" class="fi"/><text x="104" y="108" class="ts">lens</text>
+      <line x1="56" y1="50" x2="56" y2="104" class="ln" marker-start="url(#ahH)" marker-end="url(#ahH)"/><text x="40" y="82" class="tb">f</text>
+      <text x="18" y="130" class="ta">GSD = H · p / f</text>
+    </svg>
+  </figure>
+</div></header>
+<main class="wrap">
+
+<!-- ================= 1 · THE QUESTION ================= -->
+<section class="step" id="q" data-title="The question">
+  <h2>1 · Can your camera see one bottle?</h2>
+  <p class="focus">Focus: today's question, and what you already know that helps answer it.</p>
+  <div class="card"><h3>Today at a glance</h3>
+    <p><b>What it's about:</b> how a camera on your plane turns a bottle into pixels, and what height, speed and wobble do to that picture. <b>Time:</b> about 2 hours (23 screens). Your answers save as you go, so you can stop after any screen and come back. <b>By the end you'll be able to:</b> work out how many pixels a bottle gets from a given height (GSD), how much blur a given speed and pitch rate cause, and pick a height and speed for a survey.</p></div>
+  <p class="lead">TamAir's mission is to find trash near water. Your artificial intelligence (AI) model needs a clear enough picture of each object. Today's question: <b>how high and how fast can you fly and still get a bottle that is several pixels wide and not smeared?</b></p>
+  <div class="card lastnext">
+    <h3>Last time → today</h3>
+    <p><a href="Day09_Hover_vs_Cruise_VTOL.html">Day 9</a>: a rotor has to throw a small stream of air down hard, so hovering a 1.5 kg aircraft took about 240 W, while the Lark's wing cruised at 15 m/s on about 45 W. Hovering costs about 5 times the power.</p>
+    <div class="checkq" data-answer="c"><p class="qq">Warm-up 1 (Day 9): for the same 1.5 kg aircraft, hovering needed about how many times the battery power of cruising?</p>
+      <div class="opts"><label><input type="radio" name="d10w1" value="a"> about the same</label><label><input type="radio" name="d10w1" value="b"> about 2 times</label><label><input type="radio" name="d10w1" value="c"> about 5 times</label><label><input type="radio" name="d10w1" value="d"> about 50 times</label></div>
+      <div class="why">About 5 times: roughly 240 W in hover against 45 W in cruise, with Day 9's assumptions. Hovering is possible on a battery, just expensive.</div></div>
+    <div class="checkq" data-answer="b"><p class="qq">Warm-up 2 (Day 9): why does the wing hold the plane up so much more cheaply than rotors?</p>
+      <div class="opts"><label><input type="radio" name="d10w2" value="a"> the wing has no drag</label><label><input type="radio" name="d10w2" value="b"> the wing works on far more air each second, so it only has to speed that air up a little</label><label><input type="radio" name="d10w2" value="c"> rotors are badly made</label><label><input type="radio" name="d10w2" value="d"> the battery gives more power in cruise</label></div>
+      <div class="why">The wing moves about 25 times more air per second than the rotors. The push is the same, so each kilogram of air needs a much smaller speed change, and energy goes with speed squared. The wing does have drag; that drag is what cruise power pays for.</div></div>
+    <p><b>How today uses it:</b> hovering keeps the camera still. Today you find out how much sharper that makes the picture, so later (Day 13) you can decide when the extra power is worth it.</p>
+  </div>
+  <div class="grid2">
+    <figure class="photo"><img src="img/photos/d11_plastic_bottle_riverbank.jpg" alt="A white plastic bottle lying in shallow water among dry plant stems at a riverbank." loading="lazy">
+      <figcaption>The target: a plastic bottle caught at a riverbank, where the current slows and trash collects. <span class="credit">"Plastic bottle stuck on edge of river" by Ivan Radic, CC BY 2.0, via Wikimedia Commons (resized).</span></figcaption></figure>
+    <div class="card">
+      <h3>Today's plan</h3>
+      <p>Light and color → the pinhole camera → ground sampling distance (GSD), the ground one pixel covers → field of view (FOV), the angle the camera sees → blur → light, sun and water → survey patterns. Then calculus, a live lab, and step 9 of your simulator: a camera model.</p>
+      <p class="mini">From earlier days: ground speed \(V_g\) vs airspeed \(V\) (<a href="Day02_Vectors_Radio_Sensors.html">Day 2</a>), pitch rate \(\omega = d\theta/dt\) (<a href="Day05_Rotation_Stability.html">Day 5</a>), and a time-stepping simulator (<a href="Day03_Calculus_of_Motion.html">Day 3</a>).</p>
+    </div>
+  </div>
+  <div class="predict">
+    <h4>Prediction 1 · your gut feeling</h4>
+    <p>A good small survey camera looks straight down from 30 m (about 100 ft). How many pixels wide is a 6.5 cm bottle in the photo?</p>
+    <div class="opts">
+      <label><input type="radio" name="d10p1" value="a"> less than 1</label>
+      <label><input type="radio" name="d10p1" value="b"> about 2</label>
+      <label><input type="radio" name="d10p1" value="c"> about 8</label>
+      <label><input type="radio" name="d10p1" value="d"> about 50</label>
+    </div>
+    <button type="button" class="ghost" data-reveal="d10r1">Check</button>
+    <div class="reveal" id="d10r1">About 8 pixels, for the DJI Phantom 4 RTK survey camera (8.8 mm lens, 2.41 µm pixels). Each pixel covers about 8.2 mm of ground at 30 m, and 65 mm ÷ 8.2 mm ≈ 8. A wide first-person-view (FPV) camera at the same height gives only about 2. By screen 5 you will be able to do this yourself.</div>
+  </div>
+</section>
+
+<!-- ================= 2 · INTUITION ================= -->
+<section class="step" id="intuition" data-title="Intuition">
+  <h2>2 · Higher means bigger pixels on the ground</h2>
+  <p class="focus">Focus: the picture. Every pixel looks at a small patch of ground. Fly higher and each patch grows.</p>
+  <div class="figrow">
+    <figure class="fg">
+      <svg class="fig d10" viewBox="0 0 460 260" role="img" aria-label="Two heights. At height H one pixel's cone covers a small patch; at 2H the same pixel covers a patch twice as wide.">
+        <line class="ln" x1="10" y1="230" x2="450" y2="230"/>
+        <circle cx="120" cy="130" r="4" class="fi"/><text x="128" y="128" class="ts">camera at H</text>
+        <path class="cone" d="M120,130 L100,230 L140,230 Z"/>
+        <text x="96" y="248" class="ta ts">1 pixel's patch</text>
+        <circle cx="330" cy="30" r="4" class="fi"/><text x="338" y="28" class="ts">camera at 2H</text>
+        <path class="cone" d="M330,30 L290,230 L370,230 Z"/>
+        <text x="296" y="248" class="ta ts">twice as wide</text>
+        <rect x="111" y="222" width="18" height="8" rx="2" class="fa"/><rect x="321" y="222" width="18" height="8" rx="2" class="fa"/>
+        <text x="20" y="22" class="tm ts">Same camera, same bottle (filled).</text>
+      </svg>
+      <figcaption>Each pixel sees a thin cone. Double the height and the cone's footprint doubles in width. The bottle stays the same size, so it fills fewer pixels.</figcaption>
+    </figure>
+    <div class="card">
+      <h3>Three things that make a photo useful</h3>
+      <ol>
+        <li><b>Enough pixels on the object.</b> Set by height, lens and sensor.</li>
+        <li><b>A sharp image.</b> The plane moves and rotates while the shutter is open. That smears the picture.</li>
+        <li><b>Enough light and contrast.</b> Too little light gives a noisy image. Sun glare on water can hide the object.</li>
+      </ol>
+      <p>Everyday version: hold your phone close to a soda can and it fills the screen. Step back ten paces and it is a few dots. Shake your hand while the shutter is open and the dots smear.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 3 · LIGHT & COLOR ================= -->
+<section class="step" id="light" data-title="Light & color">
+  <h2>3 · Light is a wave, and each surface reflects its own mix</h2>
+  <p class="focus">Focus: light has a wavelength \(\lambda\). Reflectance \(R(\lambda)\) is the fraction a surface sends back at each wavelength, and it differs for plants, water and plastic.</p>
+  <div class="grid2">
+    <div>
+      <svg class="fig d10" viewBox="0 0 440 130" role="img" aria-label="A wave with one wavelength lambda marked between two crests.">
+        <defs><marker id="ahW" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="fi"/></marker></defs>
+        <path class="la" d="M20,70 q30,-60 60,0 t60,0 t60,0 t60,0 t60,0 t60,0 t60,0"/>
+        <line x1="50" y1="22" x2="170" y2="22" class="ln" marker-start="url(#ahW)" marker-end="url(#ahW)"/>
+        <text x="100" y="16" class="tb">λ</text>
+        <line x1="50" y1="26" x2="50" y2="40" class="lm"/><line x1="170" y1="26" x2="170" y2="40" class="lm"/>
+        <text x="250" y="122" class="tm ts">moves at c → (in vacuum)</text>
+      </svg>
+      <svg class="fig d10" viewBox="0 0 440 150" style="margin:10px 0 12px" role="img" aria-label="Wavelength scale from 300 to 2600 nanometers with the visible, near-infrared and short-wave infrared bands marked.">
+        <line class="ln" x1="20" y1="80" x2="430" y2="80"/>
+        <g class="lm"><path d="M38,80v6M109,80v6M180,80v6M252,80v6M323,80v6"/></g>
+        <text x="38" y="102" text-anchor="middle" class="ts tm">500</text><text x="109" y="102" text-anchor="middle" class="ts tm">1000</text><text x="180" y="102" text-anchor="middle" class="ts tm">1500</text><text x="252" y="102" text-anchor="middle" class="ts tm">2000</text><text x="323" y="102" text-anchor="middle" class="ts tm">2500</text>
+        <text x="394" y="102" text-anchor="middle" class="ts tm">nm</text>
+        <rect x="21" y="50" width="46" height="26" class="fa"/><text x="22" y="40" class="ta ts">visible</text>
+        <rect x="67" y="50" width="56" height="26" class="fs" style="stroke:var(--acc)"/><text x="78" y="68" class="ts">NIR</text>
+        <rect x="109" y="56" width="214" height="20" class="fo" style="stroke:var(--mut);stroke-dasharray:4 3"/><text x="200" y="70" class="ts">SWIR</text>
+        <text x="20" y="126" class="ts tm">visible ≈ 380–700 nm · NIR ≈ 700–1,100 nm</text>
+        <text x="20" y="144" class="ts tm">SWIR ≈ 1,000–2,500 nm (edges vary by source)</text>
+      </svg>
+      <p><b>Everyday example.</b> A ripple on a pond has crests; the crest-to-crest distance is the <i>wavelength</i> \(\lambda\) ("lambda") [m], a scalar. Light is a ripple in electric and magnetic fields, an <i>electromagnetic wave</i>. Your eyes see about 380–700 nm (1 nm = \(10^{-9}\) m). Just longer is near-infrared (NIR); longer still is short-wave infrared (SWIR). An ordinary camera sensor sees visible light and a little NIR.</p>
+      <p class="mini">Ranges: visible 380–700 nm and NIR 0.7–1.1 µm from the National Aeronautics and Space Administration (NASA) <span class="ver">doc</span>. SWIR about 1,000–2,500 nm <span class="ver">doc</span> (Landsat 8/9 SWIR bands sit at 1.57–1.65 and 2.11–2.29 µm, per the U.S. Geological Survey, USGS).</p>
+    </div>
+    <div>
+      <figure class="fg">
+      <svg class="fig d10" viewBox="0 0 460 280" role="img" aria-label="Schematic reflectance curves. Vegetation is low in visible light then jumps high in near-infrared. Water is low everywhere and near zero in near-infrared. Plastic is moderately high with dips near 1215 and 1732 nanometers.">
+        <line class="ln" x1="50" y1="230" x2="445" y2="230"/><line class="ln" x1="50" y1="30" x2="50" y2="230"/>
+        <text x="8" y="40" class="ts tm">high</text><text x="12" y="228" class="ts tm">0</text>
+        <text x="50" y="248" class="ts tm">400</text><text x="190" y="248" class="ts tm">1,200</text><text x="330" y="248" class="ts tm">2,000</text><text x="395" y="248" class="ts tm">nm</text>
+        <text x="50" y="268" class="ts tm">wavelength λ →</text>
+        <text x="58" y="20" class="ta">SCHEMATIC SHAPES ONLY: not measured data</text>
+        <!-- vegetation: x = 50 + (lam-400)*0.1786 -->
+        <path class="la" d="M50,222 L68,220 L77,212 L86,218 L100,224 L105,214 L111,150 L118,120 L140,112 L175,116 L210,140 L222,190 L235,170 L260,150 L296,206 L310,214 L355,180 L425,218"/>
+        <text x="118" y="104" class="ta ts">vegetation</text>
+        <path class="ln dash" d="M50,218 L68,220 L86,224 L105,228 L130,229 L445,229"/>
+        <text x="318" y="224" class="ts">water (≈ 0 in NIR)</text>
+        <path class="ln dot" style="stroke-width:2" d="M50,140 L180,138 L195,160 L210,140 L265,142 L288,175 L305,150 L350,152 L392,168 L425,172"/>
+        <text x="300" y="138" class="ts">plastic (one type)</text>
+        <line x1="195" y1="160" x2="195" y2="182" class="lm"/><text x="199" y="182" class="ts tm">~1,215 nm</text>
+        <line x1="288" y1="175" x2="288" y2="196" class="lm"/><text x="292" y="198" class="ts tm">~1,732 nm</text>
+      </svg>
+      <figcaption>Shapes drawn by hand from the descriptions in the cited sources, to show the idea. Real curves depend on the plant, the water (mud, algae), the plastic and whether it is wet.</figcaption>
+      </figure>
+      <div class="eq">\[ R(\lambda) = \frac{\text{light power reflected at }\lambda}{\text{light power arriving at }\lambda} \qquad\text{(scalar, 0 to 1)} \]</div>
+      <div class="units">\(\frac{\text{W}}{\text{W}}\) = no unit. Reflectance is a pure number, often written as a percent.</div>
+      <p><b>Number check.</b> 1,000 units of red light hit a leaf and 40 come back: \(R = 40/1000 = 0.04 = 4\%\). A camera pixel stores only three numbers, red, green and blue (RGB), not the full curve.</p>
+    </div>
+  </div>
+  <div class="grid2">
+    <div class="card"><b>What the sources say</b>
+      <ul>
+        <li><b>Plants:</b> chlorophyll "strongly absorbs visible light (from 0.4 to 0.7 µm)", while leaf structure "strongly reflects near-infrared light (from 0.7 to 1.1 µm)" (NASA Earth Observatory) <span class="ver">doc</span>.</li>
+        <li><b>Water:</b> "clear water is efficient at absorbing light in the near infrared" (Biermann et al., 2020) <span class="ver">doc</span>. In NIR, water looks dark, so things floating on it stand out.</li>
+        <li><b>Plastics:</b> airborne SWIR images of ocean plastics showed absorption dips near 1,215 and 1,732 nm (Garaba et al., 2018) <span class="ver">doc</span>. Spotting plastic by its spectrum is still a <b>research topic</b>, and a spectrum can't tell you whether an object is hazardous.</li>
+      </ul>
+    </div>
+    <div class="card goingfurther"><p><b>Speed, frequency and wavelength.</b> Crests move at the speed of light \(c = 299\,792\,458\) m/s <span class="ver">constant</span> (exact, because the meter is defined from it). If \(\nu\) ("nu", Hz) crests pass per second, each \(\lambda\) long, then \(c = \nu\lambda\) (scalar equation; units \(\tfrac1{\text s}\cdot\text m\) = m/s ✓). Green light, 550 nm: \(\nu = 3.00\times10^8/5.50\times10^{-7} = 5.45\times10^{14}\) Hz. (Textbooks often call frequency \(f\); here \(f\) is focal length.)</p>
+    <p><b>Wet plastic</b> carries a water film that absorbs NIR and SWIR, and a clear PET (polyethylene terephthalate) bottle partly shows what is under it. Both make spectral detection harder.</p></div>
+  </div>
+</section>
+
+<!-- ================= 4 · PINHOLE & SENSOR ================= -->
+<section class="step" id="pinhole" data-title="Pinhole & sensor">
+  <h2>4 · A camera is two similar triangles and a grid of pixels</h2>
+  <p class="focus">Focus: derive image size = object size × \(f\) / distance from two similar triangles, and meet the three camera numbers \(f\), \(p\) and \(s_w\).</p>
+  <div class="grid2">
+    <figure class="fg">
+      <svg class="fig d10" viewBox="0 0 460 240" role="img" aria-label="A tree of height h_o at distance d from a pinhole forms an upside-down image of height h_i on a screen a distance f behind the pinhole.">
+        <defs><marker id="ahP" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="fi"/></marker></defs>
+        <line class="lm dash" x1="20" y1="130" x2="450" y2="130"/>
+        <line x1="50" y1="130" x2="50" y2="44" class="la" style="stroke-width:4"/><circle cx="50" cy="40" r="10" class="fa"/>
+        <text x="62" y="80" class="ta">h<tspan baseline-shift="sub" font-size="10">o</tspan></text>
+        <rect x="318" y="60" width="6" height="64" class="fi"/><rect x="318" y="136" width="6" height="64" class="fi"/>
+        <text x="300" y="52" class="ts">pinhole</text>
+        <line x1="420" y1="50" x2="420" y2="210" class="ln" style="stroke-width:3"/><text x="414" y="44" text-anchor="end" class="ts">sensor</text>
+        <line x1="50" y1="40" x2="420" y2="163" class="la" style="stroke-width:1.3"/>
+        <line x1="50" y1="130" x2="420" y2="130" class="la" style="stroke-width:1.3"/>
+        <line x1="420" y1="130" x2="420" y2="163" class="la" style="stroke-width:4"/>
+        <text x="428" y="152" class="ta">h<tspan baseline-shift="sub" font-size="10">i</tspan></text>
+        <line x1="50" y1="180" x2="321" y2="180" class="ln" marker-start="url(#ahP)" marker-end="url(#ahP)"/><text x="180" y="174" class="tb">d</text>
+        <line x1="321" y1="222" x2="420" y2="222" class="ln" marker-start="url(#ahP)" marker-end="url(#ahP)"/><text x="364" y="216" class="tb">f</text>
+      </svg>
+      <figcaption>The ray from the treetop passes straight through the hole and lands below the axis. The image is upside down.</figcaption>
+    </figure>
+    <div>
+      <p><b>Everyday example.</b> Sunlight through small gaps between leaves makes round spots on the ground: little pictures of the Sun. A tiny hole makes an image without any glass.</p>
+      <p><b>Derivation.</b> Light travels in straight lines. The ray from the treetop passes through the hole. The angles at the pinhole are equal (vertical angles) and both triangles have a right angle, so they are <i>similar</i>: same shape, different size. Big triangle: \(h_o\) over \(d\). Small one: \(h_i\) over \(f\).</p>
+      <div class="eq">\[ \frac{h_i}{f} = \frac{h_o}{d} \quad\Longrightarrow\quad h_i = h_o\,\frac{f}{d} \qquad\text{(scalar equation, sizes)} \]</div>
+      <div class="units">\([h_o f / d] = \text{m}\cdot\text{m}/\text{m} = \text{m}\). ✓ The ratio \(f/d\) has no unit: it is a <i>scale factor</i>.</div>
+      <p><b>Number check.</b> A 10 m tree, 50 m away, \(f = 8.8\) mm \(= 0.0088\) m: \(h_i = 10\times0.0088/50 = 0.00176\) m \(= 1.76\) mm. A whole tree fits in under 2 mm of sensor.</p>
+    </div>
+  </div>
+  <div class="grid2">
+    <figure class="photo"><img src="img/photos/d10_ccd_image_sensor.jpg" alt="A rectangular sensor chip in a black package with gold pins, its center a shimmering green and purple pixel array." loading="lazy">
+      <figcaption>The <b>image sensor</b>: the shimmering rectangle is a grid of millions of pixels. Its width is \(s_w\); the spacing of its pixels is the <b>pixel pitch</b> \(p\). (This one is a CCD, a charge-coupled device; drone cameras mostly use the CMOS, complementary metal-oxide-semiconductor, type, which does the same job.) <span class="credit">"CCD SONY ICX493AQA sensor side" by User:Andrzej_w_k_2, CC BY 4.0, via Wikimedia Commons (resized).</span></figcaption></figure>
+    <div class="card">
+      <h3>The three camera numbers</h3>
+      <ul>
+        <li><b>Focal length</b> \(f\) [m]: lens to sensor. A real lens gathers far more light than a pinhole, but for ground that is far away the sharp image forms at distance \(f\), so the pinhole triangles still hold.</li>
+        <li><b>Pixel pitch</b> \(p\) [m]: center-to-center pixel spacing, usually in micrometers (1 µm = \(10^{-6}\) m).</li>
+        <li><b>Sensor width</b> \(s_w\) [m], and pixels across \(n_x = s_w/p\) (a count).</li>
+      </ul>
+      <p><b>Today's example camera:</b> DJI's Phantom 4 RTK survey drone lists an 8.8 mm lens and 5,472-pixel-wide images <span class="mfr">manufacturer</span>. From DJI's rule "GSD = H/36.5 cm/pixel" (next screen), \(p = 8.8\text{ mm}/3650 = 2.41\) µm <span class="ver">derived</span>, so \(s_w = 5472\times2.41\) µm \(= 13.19\) mm <span class="ver">derived</span>, matching the 13.2 mm "1-inch" sensor class DJI names.</p>
+    </div>
+  </div>
+  <div class="card goingfurther"><p><b>The thin-lens equation.</b> \(\tfrac1f = \tfrac1d + \tfrac1{d_i}\) (scalar), where \(d_i\) is the lens-to-sensor distance for a sharp image. As \(d\to\infty\), \(1/d\to0\) and \(d_i\to f\). With \(f = 8.8\) mm and \(d = 30\) m: \(1/d_i = 113.636 - 0.033 = 113.603\) per meter, so \(d_i = 8.8026\) mm, only 2.6 µm (about one pixel) from \(f\). <b>Saved-image pixels:</b> if a camera shrinks its sensor image to 1920-pixel-wide video, the effective \(p\) is \(s_w/1920\), larger than the physical pixel.</p></div>
+</section>
+
+<!-- ================= 7 · GSD ================= -->
+<section class="step" id="gsd" data-title="GSD">
+  <h2>5 · Ground sampling distance: GSD = H·p / f</h2>
+  <p class="focus">Focus: the most important equation today, and doing its unit conversions without a mistake.</p>
+  <div class="grid2">
+    <figure class="fg">
+      <svg class="fig d10" viewBox="0 0 420 308" role="img" aria-label="One pixel of width p sits a distance f above the lens. Rays through the lens reach the ground a distance H below and cover a width GSD.">
+        <defs><marker id="ahG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="fi"/></marker></defs>
+        <line x1="120" y1="30" x2="300" y2="30" class="ln" style="stroke-width:3"/><text x="306" y="34" class="ts">sensor</text>
+        <rect x="200" y="24" width="20" height="10" class="fa"/><text x="202" y="18" class="ta">p</text>
+        <circle cx="210" cy="80" r="4" class="fi"/><text x="220" y="84" class="ts">lens</text>
+        <path d="M200,34 L250,280 M220,34 L170,280" class="la" style="stroke-width:1.2"/>
+        <line x1="20" y1="280" x2="400" y2="280" class="ln"/>
+        <rect x="170" y="274" width="80" height="6" class="fs" style="stroke:var(--acc)"/>
+        <text x="180" y="298" class="ta">GSD</text>
+        <line x1="90" y1="34" x2="90" y2="80" class="ln" marker-start="url(#ahG)" marker-end="url(#ahG)"/><text x="72" y="62" class="tb">f</text>
+        <line x1="90" y1="80" x2="90" y2="278" class="ln" marker-start="url(#ahG)" marker-end="url(#ahG)"/><text x="70" y="185" class="tb">H</text>
+        <text x="270" y="170" class="ts tm">drawing not to scale:</text><text x="270" y="186" class="ts tm">real H is ~3,000× f</text>
+      </svg>
+      <figcaption>The same two-triangle picture as the pinhole, with one pixel as the "image" and its patch of ground as the "object".</figcaption>
+    </figure>
+    <div>
+      <p><b>Derivation.</b> Use \(h_i = h_o f/d\) from screen 4 with the camera looking straight down (called <i>nadir</i>). The "image" is one pixel, \(h_i = p\). The "object" is the patch of ground that pixel sees; call its width GSD. The distance is the height above ground, \(d = H\):</p>
+      <div class="eq">\[ p = \mathrm{GSD}\cdot\frac{f}{H} \quad\Longrightarrow\quad \mathrm{GSD} = \frac{H\,p}{f} \qquad\text{(scalar equation)} \]</div>
+      <div class="units">\([Hp/f] = \text{m}\cdot\text{m}/\text{m} = \text{m}\) (per pixel). But specs come in mixed units: H in m, p in µm, f in mm. <b>Convert first:</b> \(p = 2.41\text{ }\mu\text{m} = 2.41\times10^{-6}\text{ m}\), \(f = 8.8\text{ mm} = 8.8\times10^{-3}\text{ m}\). Shortcut: µm/mm \(= 10^{-6}/10^{-3} = 10^{-3}\), so \(\mathrm{GSD}\,[\text{mm}] = H[\text{m}]\cdot p[\text{}\mu\text{m}]/f[\text{mm}]\).</div>
+      <p><b>Number check.</b> \(H = 30\) m: \(\mathrm{GSD} = 30\times2.41\times10^{-6}/8.8\times10^{-3} = 8.2\times10^{-3}\) m \(= 8.2\) mm per pixel. With the shortcut: \(30\times2.41/8.8 = 8.2\) mm. ✓</p>
+      <p><b>Check against DJI.</b> DJI's rule "GSD = H/36.5 cm" means \(p/f = 1/3650\). At 100 m: \(100/36.5 = 2.74\) cm, exactly the 2.74 cm DJI quotes <span class="mfr">manufacturer</span>.</p>
+      <p>Pixels across a bottle of width \(D\): \(n_b = D/\mathrm{GSD}\). With \(D = 0.065\) m <span class="assume">assumption: typical bottle</span>: \(n_b = 0.065/0.0082 = 7.9\) pixels.</p>
+    </div>
+  </div>
+  <div class="predict">
+    <h4>Prediction 2 · double the height</h4>
+    <p>You climb from 30 m to 60 m with the same camera. What happens to the number of pixels across the bottle, and to the number of pixels the bottle covers in total (its area)?</p>
+    <div class="opts">
+      <label><input type="radio" name="d10p2" value="a"> both halve</label>
+      <label><input type="radio" name="d10p2" value="b"> width halves, area drops to a quarter</label>
+      <label><input type="radio" name="d10p2" value="c"> width drops to a quarter, area halves</label>
+    </div>
+    <button type="button" class="ghost" data-reveal="d10r2">Check</button>
+    <div class="reveal" id="d10r2">Width halves, area drops to a quarter. GSD is proportional to \(H\), so at 60 m GSD = 16.4 mm and \(n_b\) = 4.0 pixels across. The bottle's area in pixels is about \(\tfrac{\pi}{4}n_b^2\), which goes as \(1/H^2\): from about 49 pixels to about 12. Twice the height, a quarter of the evidence for the AI.</div>
+  </div>
+  <div class="grid2">
+    <div class="scroll"><table class="compare">
+      <tr><th colspan="2">Same idea, different ways to write it</th></tr>
+      <tr><td>\(\mathrm{GSD} = \dfrac{Hp}{f}\)</td><td>this course, textbooks</td></tr>
+      <tr><td>"GSD = H/36.5 cm/pixel"</td><td>DJI's spec sheet (\(f/p = 3650\) folded in)</td></tr>
+      <tr><td>"8.2 mm/px" or "0.82 cm/px"</td><td>survey software, mapping reports</td></tr>
+      <tr><td>\(\mathrm{GSD} = \dfrac{H\,s_w}{f\,n_x}\)</td><td>photogrammetry guides (sensor width ÷ pixels = \(p\))</td></tr>
+      <tr><td><code>gsd = H * p / f</code></td><td>Python, SI units: <code>2.41e-6</code>, <code>8.8e-3</code></td></tr>
+    </table></div>
+    <div class="checkq" data-answer="d"><p class="qq">Quick check: a camera has \(p = 2\) µm and \(f = 4\) mm. Using GSD[mm] = H[m]·p[µm]/f[mm], what is the GSD at \(H = 20\) m?</p>
+      <div class="opts"><label><input type="radio" name="d10c1" value="a"> 0.1 mm</label><label><input type="radio" name="d10c1" value="b"> 40 mm</label><label><input type="radio" name="d10c1" value="c"> 1 cm per meter</label><label><input type="radio" name="d10c1" value="d"> 10 mm</label></div>
+      <div class="why">\(20\times2/4 = 10\) mm per pixel. The shortcut works because µm/mm = \(10^{-3}\), turning meters into millimeters. 40 mm comes from multiplying by \(f\) instead of dividing.</div></div>
+  </div>
+</section>
+
+<!-- ================= 8 · FOV & SWATH ================= -->
+<section class="step" id="fov" data-title="Field of view">
+  <h2>6 · Field of view and swath: how much ground fits in one photo</h2>
+  <p class="focus">Focus: use the whole sensor width instead of one pixel. That gives the field of view (FOV) angle \(\phi\) and the swath width \(w\).</p>
+  <div class="grid2">
+    <figure class="fg">
+      <svg class="fig d10" viewBox="0 -8 420 300" role="img" aria-label="The sensor of width s_w sits a distance f above the lens. Edge rays make the full field-of-view angle phi and reach the ground a distance H below, covering the swath width w.">
+        <defs><marker id="ahF" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="fi"/></marker></defs>
+        <line x1="180" y1="30" x2="240" y2="30" class="ln" style="stroke-width:3"/>
+        <line x1="180" y1="16" x2="240" y2="16" class="ln" marker-start="url(#ahF)" marker-end="url(#ahF)"/><text x="196" y="12" class="tb">s_w</text>
+        <circle cx="210" cy="70" r="4" class="fi"/>
+        <path class="cone" d="M210,70 L50,250 L370,250 Z"/>
+        <path d="M180,30 L370,250 M240,30 L50,250" class="lm" style="stroke-width:1"/>
+        <path d="M186,97 A36,36 0 0 0 234,97" class="la"/><text x="203" y="122" class="ta">φ</text>
+        <line x1="210" y1="70" x2="210" y2="250" class="lm dash"/>
+        <line x1="20" y1="250" x2="400" y2="250" class="ln"/>
+        <line x1="50" y1="270" x2="370" y2="270" class="ln" marker-start="url(#ahF)" marker-end="url(#ahF)"/><text x="190" y="286" class="tb">w (swath)</text>
+        <line x1="390" y1="72" x2="390" y2="248" class="ln" marker-start="url(#ahF)" marker-end="url(#ahF)"/><text x="396" y="165" class="tb">H</text>
+        <text x="250" y="56" class="tb">f</text>
+      </svg>
+      <figcaption>Half the cone is a right triangle with opposite side \(s_w/2\) and adjacent side \(f\) inside the camera, and \(w/2\) and \(H\) outside.</figcaption>
+    </figure>
+    <div>
+      <p><b>Trig refresher (Day 2).</b> In a right triangle, \(\tan(\text{angle}) = \text{opposite}/\text{adjacent}\), and \(\arctan\) undoes \(\tan\).</p>
+      <p class="mini">Symbol note: on Days 0 and 2, \(\phi\) was the direction angle of a vector. Today \(\phi\) is the camera's field-of-view angle. On Day 13 the bank angle gets its own subscript, \(\phi_b\).</p>
+  <p>Inside the camera, half the angle \(\phi/2\) has opposite side \(s_w/2\) and adjacent side \(f\):</p>
+      <div class="eq">\[ \tan\frac{\phi}{2} = \frac{s_w/2}{f} \quad\Longrightarrow\quad \phi = 2\arctan\!\left(\frac{s_w}{2f}\right) \qquad\text{(scalar, radians)} \]</div>
+      <p>Outside, the same angle has opposite side \(w/2\) and adjacent side \(H\):</p>
+      <div class="eq">\[ w = 2H\tan\frac{\phi}{2} = 2H\cdot\frac{s_w}{2f} = \frac{H\,s_w}{f} \qquad\text{(scalar equation)} \]</div>
+      <div class="units">\(\phi\): \(\arctan\) of m/m, a pure number, so the angle is in radians. \(w\): m·m/m = m. ✓ Also \(w = n_x\cdot\mathrm{GSD}\): the swath is just pixels across times ground per pixel.</div>
+      <p><b>Number check (survey camera).</b> \(\phi = 2\arctan(13.19/17.6) = 2\times36.9^\circ = 73.7^\circ\) across. At \(H = 30\) m, \(w = 30\times13.19/8.8 = 45.0\) m. Sanity check: on the diagonal, \(2\arctan(15.86/17.6) = 84.0^\circ\), matching DJI's listed "FOV 84°" <span class="mfr">manufacturer</span>.</p>
+      <div class="card"><b>Small-angle approximation (Day 4's Taylor idea).</b> For small \(x\) in radians, \(\tan x \approx x\). Near the image center this makes "angle per pixel" \(\approx p/f\). At the edge of a 73.7° view, \(x = 0.643\) rad but \(\tan x = 0.749\): 16% off. So use the exact \(\tan\) for the swath, and the small-angle form only for small turns, like rotation blur on screen 8.</div>
+      <p class="mini"><b>FPV camera warning.</b> Walksnail lists its Avatar HD Pro camera at a 160° FOV <span class="ver">verify</span>. A lens that wide is a <i>fisheye</i>, which does not follow \(\tan\): \(\tan 80^\circ = 5.7\) would predict an absurd swath. Pinhole formulas hold only near the center of a fisheye image. Your own Walksnail camera model is <span class="unk">unknown</span>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 9 · TRANSLATION BLUR ================= -->
+<section class="step" id="blurt" data-title="Motion blur">
+  <h2>7 · Motion blur: the ground slides while the shutter is open</h2>
+  <p class="focus">Focus: blur in pixels = distance the plane moves during the exposure ÷ GSD.</p>
+  <div class="grid2">
+    <figure class="fg">
+      <svg class="fig d10" viewBox="0 0 440 246" role="img" aria-label="The plane moves a distance V_g times t_exp while the shutter is open, so the bottle's image slides across several ground pixels.">
+        <defs><marker id="ahB" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="fi"/></marker>
+        <marker id="ahBa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="fa"/></marker></defs>
+        <circle cx="120" cy="50" r="5" class="fm" style="fill:var(--mut)"/><text x="84" y="36" class="ts tm">shutter opens</text>
+        <circle cx="290" cy="50" r="5" class="fi"/><text x="262" y="36" class="ts">shutter closes</text>
+        <line x1="126" y1="50" x2="284" y2="50" class="la" marker-end="url(#ahBa)"/><text x="170" y="70" class="ta">V⃗g, for time t_exp</text>
+        <line x1="120" y1="96" x2="290" y2="96" class="ln" marker-start="url(#ahB)" marker-end="url(#ahB)"/><text x="170" y="90" class="tb">V_g · t_exp</text>
+        <g class="lm"><path d="M40,170h360M40,200h360"/><path d="M40,170v30M70,170v30M100,170v30M130,170v30M160,170v30M190,170v30M220,170v30M250,170v30M280,170v30M310,170v30M340,170v30M370,170v30M400,170v30"/></g>
+        <rect x="100" y="170" width="90" height="30" class="fs"/><rect x="100" y="170" width="160" height="30" class="fa" style="fill-opacity:.25"/>
+        <text x="40" y="222" class="ts tm">ground pixels, each one GSD wide;</text><text x="40" y="240" class="ts tm">the bottle smears over extra pixels</text>
+      </svg>
+    </figure>
+    <div>
+      <p><b>Everyday example.</b> Take a photo out of a car window. Close things blur. Far things look sharp, because each pixel covers more ground far away.</p>
+      <p><b>Derivation.</b> The shutter stays open for the <b>exposure time</b> \(t_{\text{exp}}\) [s]. Over that time the camera moves a distance \(V_g t_{\text{exp}}\) over the ground (distance = speed × time, Day 3). Use the <i>ground</i> speed \(V_g = |\vec V_g|\), a magnitude, because the picture is of the ground. To count pixels, divide by the ground size of one pixel:</p>
+      <div class="eq">\[ b_t = \frac{V_g\,t_{\text{exp}}}{\mathrm{GSD}} = \frac{V_g\,t_{\text{exp}}\,f}{H\,p} \qquad\text{(scalar, pixels)} \]</div>
+      <div class="units">\(\frac{(\text{m/s})\cdot\text{s}}{\text{m}} = \frac{\text{m}}{\text{m}}\): a pure number, the count of pixels the image slides. ✓</div>
+      <p><b>Number check.</b> Lark cruise in calm air, \(V_g = V = 15\) m/s (about 29 kt or 34 mph) <span class="assume">assumption (shared cruise value)</span>, \(t_{\text{exp}} = 1/1000\) s <span class="assume">assumption</span>, GSD = 8.2 mm: \(b_t = 15\times0.001/0.0082 = 1.8\) pixels.</p>
+      <p><b>Wind matters.</b> With a 5 m/s headwind, \(\vec V_g = \vec V_a + \vec V_w\) (vector equation, Day 2) gives \(V_g = 10\) m/s, so less blur flying upwind and more downwind.</p>
+      <p><b>Hovering (Day 9).</b> \(V_g = 0\) gives \(b_t = 0\). That is the image-quality payoff of hovering, paid for in power.</p>
+      <div class="checkq" data-answer="a"><p class="qq">Quick check: \(V_g = 10\) m/s, \(t_{\text{exp}} = 1\) ms \(= 0.001\) s, GSD = 1 cm. How many pixels of motion blur?</p>
+        <div class="opts"><label><input type="radio" name="d10c2" value="a"> 1 pixel</label><label><input type="radio" name="d10c2" value="b"> 10 pixels</label><label><input type="radio" name="d10c2" value="c"> 0.1 pixel</label><label><input type="radio" name="d10c2" value="d"> 100 pixels</label></div>
+        <div class="why">The plane slides \(10\times0.001 = 0.01\) m = 1 cm while the shutter is open. That is exactly one GSD, so 1 pixel. Always turn ms into s and cm into m first.</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 10 · ROTATION BLUR ================= -->
+<section class="step" id="blurr" data-title="Rotation blur">
+  <h2>8 · Rotation blur: a pitching plane swings the camera</h2>
+  <p class="focus">Focus: blur from rotation is \(\omega\,t_{\text{exp}}\,f/p\) pixels, and it does <i>not</i> depend on height.</p>
+  <div class="grid2">
+    <div>
+      <figure class="fg">
+      <svg class="fig d10" viewBox="0 0 400 220" role="img" aria-label="The camera rotates by a small angle omega times t_exp; the image of a ground point moves across the sensor by f times that angle.">
+        <defs><marker id="ahR" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="fi"/></marker></defs>
+        <line x1="120" y1="40" x2="300" y2="40" class="ln" style="stroke-width:3"/><text x="306" y="44" class="ts">sensor</text>
+        <circle cx="210" cy="150" r="4" class="fi"/><text x="220" y="160" class="ts">lens</text>
+        <line x1="210" y1="40" x2="210" y2="212" class="la"/>
+        <line x1="250" y1="40" x2="185" y2="212" class="ln dash"/>
+        <path d="M210,108 A42,42 0 0 1 224,111" class="la"/><text x="226" y="104" class="ta ts">Δθ = ω·t_exp</text>
+        <line x1="210" y1="26" x2="250" y2="26" class="ln" marker-start="url(#ahR)" marker-end="url(#ahR)"/><text x="196" y="18" class="ts tb">f·Δθ on the sensor</text>
+        <line x1="90" y1="40" x2="90" y2="148" class="ln" marker-start="url(#ahR)" marker-end="url(#ahR)"/><text x="74" y="98" class="tb">f</text>
+        <text x="20" y="200" class="ts tm">ray to the same ground point, before and after</text>
+      </svg>
+      </figure>
+      <p>The camera turns by \(\Delta\theta = \omega\,t_{\text{exp}}\) during the exposure. The ray from one ground point now enters at angle \(\Delta\theta\), so its image moves by \(f\tan\Delta\theta \approx f\,\Delta\theta\) on the sensor (small angle, screen 6). In pixels:</p>
+      <div class="eq">\[ b_r = \frac{f\,\omega\,t_{\text{exp}}}{p} \qquad\text{(scalar, pixels; use } |\omega|\text{)} \]</div>
+      <div class="units">\(\frac{\text{m}\cdot(\text{rad/s})\cdot\text{s}}{\text{m}} = \text{rad}\), and a radian is a pure number (arc length ÷ radius). ✓ No \(H\) appears: the camera turns the whole view at once, whatever the height.</div>
+    </div>
+    <div>
+      <p><b>Connect to Days 5–6.</b> A pitch wobble looks like \(\theta(t) = \theta_0 e^{-\zeta\omega_n t}\cos(\omega_d t)\). Its rate is \(\omega = d\theta/dt\). For light damping the peak rate is about \(\theta_0\,\omega_d\) (the derivative of \(\cos\) brings out the factor \(\omega_d\)).</p>
+      <p><b>Number check.</b> Say the wobble is \(\theta_0 = 5^\circ = 0.087\) rad at 1 cycle per second, so \(\omega_d = 2\pi\) rad/s <span class="assume">assumption: illustrative only</span>. Peak \(\omega \approx 0.087\times6.28 = 0.55\) rad/s (31°/s). With the survey camera at \(t_{\text{exp}} = 1\) ms: \(b_r = 0.0088\times0.55\times0.001/(2.41\times10^{-6}) = 2.0\) pixels. That is the same size as the translation blur.</p>
+      <p><b>A real stick input.</b> INAV (the open-source flight-control firmware on your SpeedyBee board) has a default fixed-wing pitch rate setting of 200°/s, or 3.49 rad/s, at full stick <span class="ver">doc</span>. That gives \(b_r = 0.0088\times3.49\times0.001/2.41\times10^{-6} \approx 13\) pixels at 1 ms. Don't take survey photos during hard maneuvers.</p>
+      <div class="card"><b>What about Flight 2?</b> Early in its climb, Flight 2 oscillated. No logs or video exist, so its size and frequency are <span class="unk">unknown</span>, and so is its cause. What you can say: a wobble of a few degrees per cycle would put pixels of rotation blur into a survey photo. A camera <b>gimbal</b> (a motorized mount that holds the camera level) or a shorter exposure reduces it.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 9 · EXPOSURE, NOISE, ROLLING SHUTTER ================= -->
+<section class="step" id="expo" data-title="Exposure & noise">
+  <h2>9 · Shorter exposure: less blur, more noise</h2>
+  <p class="focus">Focus: the trade-off. Halving \(t_{\text{exp}}\) halves blur but cuts the signal-to-noise ratio (SNR) by \(\sqrt2\).</p>
+  <div class="grid2">
+    <figure class="fg">
+      <svg class="fig d10" viewBox="0 0 440 250" role="img" aria-label="Bar chart: at 2 ms exposure, blur 3.7 pixels and SNR 141; at 1 ms, blur 1.8 pixels and SNR 100; at 0.5 ms, blur 0.9 pixels and SNR 71.">
+        <text x="20" y="20" class="tb ts">Lark at 15 m/s, 30 m, survey camera</text>
+        <text x="150" y="44" class="ta ts">blur (pixels), less is better</text>
+        <text x="300" y="44" class="ts">SNR, more is better</text>
+        <g>
+          <text x="20" y="84" class="ts">t_exp = 2 ms</text>
+          <rect x="150" y="70" width="111" height="20" class="fa"/><text x="150" y="106" class="ta ts">3.7 px</text>
+          <rect x="300" y="70" width="127" height="20" class="fo" style="stroke:var(--ink)"/><text x="300" y="106" class="ts">141</text>
+          <text x="20" y="144" class="ts">t_exp = 1 ms</text>
+          <rect x="150" y="130" width="55" height="20" class="fa"/><text x="150" y="166" class="ta ts">1.8 px</text>
+          <rect x="300" y="130" width="90" height="20" class="fo" style="stroke:var(--ink)"/><text x="300" y="166" class="ts">100</text>
+          <text x="20" y="204" class="ts">t_exp = 0.5 ms</text>
+          <rect x="150" y="190" width="27" height="20" class="fa"/><text x="150" y="226" class="ta ts">0.9 px</text>
+          <rect x="300" y="190" width="64" height="20" class="fo" style="stroke:var(--ink)"/><text x="300" y="226" class="ts">71</text>
+        </g>
+        <text x="20" y="246" class="ts tm">SNR: 10,000 photons at 1 ms (example)</text>
+      </svg>
+      <figcaption>Blur falls in step with \(t_{\text{exp}}\); SNR falls only as \(\sqrt{t_{\text{exp}}}\). A short exposure is usually the better deal in daylight.</figcaption>
+    </figure>
+    <div>
+      <p><b>Exposure.</b> Light arrives as tiny packets called <b>photons</b>. A pixel counts the photons \(N_{\text{ph}}\) that land on it while the shutter is open, so roughly \(N_{\text{ph}} \propto t_{\text{exp}}\). "Shutter speed 1/1000" means \(t_{\text{exp}} = 1\) ms.</p>
+      <p><b>Shot noise.</b> Photons arrive at random, like raindrops on a tile. Expect \(N_{\text{ph}}\) and the real count varies by about \(\sqrt{N_{\text{ph}}}\). No camera avoids this.</p>
+      <div class="eq">\[ \mathrm{SNR} = \frac{N_{\text{ph}}}{\sqrt{N_{\text{ph}}}} = \sqrt{N_{\text{ph}}} \qquad\text{(scalar)} \]</div>
+      <div class="units">photons ÷ photons: a pure number. ✓</div>
+      <p><b>Number check.</b> 10,000 photons: SNR = 100. A quarter of the exposure: 2,500 photons, SNR = 50. Real sensors add more noise, so this is the best case.</p>
+      <div class="card"><b>So what do you choose?</b> Bright day: 1/1000 s or shorter. Dusk or shade: you need longer exposures, so fly slower, fly higher or hover. Record \(H\), \(V_g\), \(t_{\text{exp}}\) and the time with every photo; Day 11 needs them.</div>
+    </div>
+  </div>
+  <div class="grid2">
+    <div class="card goingfurther"><p><b>ISO</b> (named for the International Organization for Standardization) is the camera's brightness gain. It multiplies signal and noise together, so the picture gets brighter but shot-noise SNR does not improve. <b>Calc link:</b> \(d(\mathrm{SNR})/dN_{\text{ph}} = 1/(2\sqrt{N_{\text{ph}}})\): each extra photon helps less than the one before.</p></div>
+    <div class="card goingfurther"><p><b>Rolling shutter "jello".</b> Many small cameras read rows one after another over a readout time \(t_r\). The first and last rows then differ by about \(V_g t_r/\mathrm{GSD}\) pixels: with \(t_r = 20\) ms <span class="assume">assumption: illustrative</span>, 15 m/s and 8.2 mm, about 37 pixels. Steady motion only slants the image; vibration makes it wobble. A global (all-at-once) shutter, like the Phantom 4 RTK's mechanical one (8 s to 1/2000 s <span class="mfr">manufacturer</span>), avoids this.</p></div>
+  </div>
+</section>
+
+<!-- ================= 12 · SUN, GLARE, WATER ================= -->
+<section class="step" id="glare" data-title="Sun & water">
+  <h2>10 · Sun angle, shadows and glare on water</h2>
+  <p class="focus">Focus: water reflects like a mirror. The mirror rule tells you where sun glint lands in your photo.</p>
+  <div class="grid2">
+    <figure class="fg">
+      <svg class="fig d10" viewBox="0 0 440 260" role="img" aria-label="Sunlight hits calm water at angle z from vertical and reflects at the same angle. A camera straight overhead sees glint at a point offset from below it by H times tan z. On land, a bottle casts a shadow of length h over tan epsilon.">
+        <defs><marker id="ahS" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="fa"/></marker>
+        <marker id="ahS2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="fi"/></marker></defs>
+        <circle cx="142" cy="22" r="14" class="fa"/><text x="162" y="18" class="ta ts">Sun</text>
+        <line x1="152" y1="34" x2="257" y2="205" class="la" marker-end="url(#ahS)"/>
+        <line x1="260" y1="210" x2="366" y2="38" class="la" marker-end="url(#ahS)"/>
+        <circle cx="370" cy="30" r="5" class="fi"/><text x="380" y="26" class="ts">camera</text>
+        <line x1="370" y1="36" x2="370" y2="210" class="lm dash"/>
+        <line x1="260" y1="210" x2="260" y2="90" class="lm dash"/><text x="236" y="84" class="ts tm">normal</text>
+        <text x="240" y="150" class="ta ts">z</text><text x="268" y="150" class="ta ts">z</text>
+        <line x1="180" y1="210" x2="430" y2="210" class="ln"/>
+        <path d="M190,222q10,-6 20,0t20,0t20,0t20,0t20,0t20,0t20,0t20,0t20,0t20,0t20,0t20,0" class="lm"/>
+        <line x1="260" y1="242" x2="370" y2="242" class="ln" marker-start="url(#ahS2)" marker-end="url(#ahS2)"/><text x="290" y="256" class="ts tb">H·tan z</text>
+        <line x1="10" y1="210" x2="170" y2="210" class="ln"/>
+        <rect x="60" y="196" width="12" height="14" class="fa"/><path d="M72,210 L118,210 L72,196 Z" class="fi" style="fill-opacity:.35"/>
+        <text x="40" y="236" class="ts">bottle and shadow</text><text x="40" y="250" class="ts tm">length = h / tan ε</text>
+        <text x="196" y="202" class="ts tm">glint</text>
+      </svg>
+      <figcaption>\(z\) is the Sun's angle from straight up (its zenith angle). The Sun's elevation above the horizon is \(\varepsilon = 90^\circ - z\).</figcaption>
+    </figure>
+    <div>
+      <p><b>Specular reflection.</b> Smooth water acts like a mirror: the angle in equals the angle out, measured from the <i>normal</i> (the line perpendicular to the surface). For a camera at height \(H\) looking straight down, the reflected sunlight reaches it from a point that is \(H\tan z\) away, toward the Sun. That point appears at angle \(z\) from the image center.</p>
+      <p><b>Rule (calm water).</b> Glint appears in the photo when \(z\) is less than half the FOV. For the survey camera, half of 73.7° across is 36.9°, so glint shows up when the Sun is more than about 53° above the horizon. Waves spread the glint into a wide sparkly patch.</p>
+      <div class="card goingfurther"><p><b>How much light does water reflect?</b> Straight on, the fraction is \(R = \left(\frac{n-1}{n+1}\right)^2\), with water's refractive index \(n \approx 1.33\) <span class="ver">constant</span>: \(R = (0.33/2.33)^2 = 0.020\), only 2%. It rises steeply at grazing angles. The Sun is so bright that even 2% of it swamps a bottle's diffuse reflection.</p><p><b>Shadows.</b> An object of height \(h\) casts a shadow of length \(h/\tan\varepsilon\). A bottle lying down (6.5 cm tall) with the Sun 30° up: \(0.065/\tan30^\circ = 0.11\) m, about 14 pixels at 8.2 mm GSD. The shadow can help the AI by adding a shape, or confuse it by doubling the object.</p></div>
+    </div>
+  </div>
+  <figure class="photo"><img src="img/photos/d10_sunglint_taiwan_modis.jpg" alt="Satellite view of the island of Taiwan, with a bright silver-white glare covering the sea to its east." loading="lazy">
+    <figcaption><b>Sun glint</b> (specular reflection) seen from orbit: the bright silvery patch on the sea east of Taiwan is sunlight bouncing straight up to the camera. The same mirror rule decides where glint lands in your drone photo. <span class="credit">"Sunglint in the sea of eastern Taiwan 2012-5-14" by NASA, MODIS Rapid Response System, Public domain, via Wikimedia Commons (resized).</span></figcaption></figure>
+  <div class="predict">
+    <h4>Prediction 3 · the best time to survey a creek</h4>
+    <p>You can fly at 9 a.m. (Sun low, about 30° up) or at noon in summer (Sun high, about 75° up). Which time keeps sun glint out of a straight-down survey photo with a 74° FOV?</p>
+    <div class="opts">
+      <label><input type="radio" name="d10p3" value="a"> 9 a.m.</label>
+      <label><input type="radio" name="d10p3" value="b"> noon</label>
+      <label><input type="radio" name="d10p3" value="c"> it makes no difference</label>
+    </div>
+    <button type="button" class="ghost" data-reveal="d10r3">Check</button>
+    <div class="reveal" id="d10r3">9 a.m. At noon \(z = 90^\circ - 75^\circ = 15^\circ\), well inside the 36.9° half-angle, so the glint lands in the frame. At 9 a.m. \(z = 60^\circ\), outside it. The trade-off is longer shadows and less light, so you may need a longer exposure. Where does "about 75°" come from? At local noon near the June solstice, elevation ≈ 90° − latitude + 23.4°. At about 38° N (Marin County) that is about 75° <span class="ver">derived</span>.</div>
+  </div>
+</section>
+
+<!-- ================= 13 · SURVEY GEOMETRY ================= -->
+<section class="step" id="survey" data-title="Survey geometry">
+  <h2>11 · Covering an area: overlap, line spacing, georeferencing</h2>
+  <p class="focus">Focus: a survey is a "lawnmower" pattern of photos that overlap. Line spacing = swath × (1 − sidelap).</p>
+  <div class="grid2">
+    <figure class="fg">
+      <svg class="fig d10" viewBox="0 0 440 280" role="img" aria-label="Top view of a lawnmower survey pattern. Rectangular photo footprints overlap along each flight line and between neighboring lines.">
+        <defs><marker id="ahV" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" class="fi"/></marker>
+        <marker id="ahVa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="fa"/></marker></defs>
+        <g style="fill:var(--acc);fill-opacity:.10;stroke:var(--acc);stroke-width:1">
+          <rect x="40" y="40" width="90" height="70"/><rect x="80" y="40" width="90" height="70"/><rect x="120" y="40" width="90" height="70"/><rect x="160" y="40" width="90" height="70"/><rect x="200" y="40" width="90" height="70"/>
+          <rect x="40" y="82" width="90" height="70"/><rect x="80" y="82" width="90" height="70"/><rect x="120" y="82" width="90" height="70"/><rect x="160" y="82" width="90" height="70"/><rect x="200" y="82" width="90" height="70"/>
+        </g>
+        <path d="M30,75 L300,75 Q330,75 330,96 Q330,117 300,117 L30,117" class="la dash" marker-end="url(#ahVa)"/>
+        <line x1="350" y1="75" x2="350" y2="117" class="ln" marker-start="url(#ahV)" marker-end="url(#ahV)"/><text x="358" y="94" class="ts tb">line</text><text x="358" y="108" class="ts tb">spacing</text>
+        <line x1="40" y1="170" x2="80" y2="170" class="ln" marker-start="url(#ahV)" marker-end="url(#ahV)"/><text x="30" y="188" class="ts tb">photo spacing B</text>
+        <line x1="40" y1="210" x2="130" y2="210" class="ln" marker-start="url(#ahV)" marker-end="url(#ahV)"/><text x="40" y="228" class="ts">footprint along track ℓ</text>
+        <text x="200" y="196" class="ts tm">footprint across track = swath w</text>
+        <text x="150" y="250" class="ts tm">Top view (looking down). Not to scale.</text>
+      </svg>
+    </figure>
+    <div>
+      <p><b>Why overlap?</b> <i>Photogrammetry</i> is measuring and mapping from photos. Software finds the same ground features in several overlapping photos, works out where each camera was, and stitches them into one map (an <i>orthomosaic</i>), even into 3D.</p>
+      <ul>
+        <li><b>Front overlap</b> \(o_f\): the fraction shared by consecutive photos on one line.</li>
+        <li><b>Side overlap</b> (sidelap) \(o_s\): the fraction shared by neighboring lines.</li>
+      </ul>
+      <div class="eq">\[ \text{line spacing } = w\,(1-o_s), \qquad B = \ell\,(1-o_f), \qquad \Delta t_{\text{photo}} = \frac{B}{V_g} \qquad\text{(scalar equations)} \]</div>
+      <div class="units">m × (no unit) = m; m ÷ (m/s) = s. ✓</div>
+      <p>Pix4D, a photogrammetry software maker, recommends at least 75% front and 60% side overlap for the general case <span class="ver">doc</span>.</p>
+      <p><b>Number check.</b> Survey camera at 30 m: \(w = 45.0\) m. Along the track the sensor is 8.80 mm (3,648 px), so \(\ell = 30\times8.80/8.8 = 30.0\) m. Line spacing \(= 45.0\times0.40 = 18.0\) m. \(B = 30.0\times0.25 = 7.5\) m. At 15 m/s, one photo every 0.50 s.</p>
+      <div class="card"><b>Georeferencing</b> means giving each pixel a map position. You need the camera's position (from GPS, the Global Positioning System), its attitude (pitch, roll and heading), and the camera model (\(f\), \(p\)). A pitch error \(\theta\) shifts the whole footprint by about \(H\tan\theta\): 5° at 30 m is \(30\times0.087 = 2.6\) m. That is more than 300 GSDs. Survey drones use precise GPS (the "RTK" in Phantom 4 RTK means real-time kinematic) and surveyed ground control points to pin the map down.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 14 · CHOOSING A CAMERA ================= -->
+<section class="step" id="choose" data-title="Choosing a camera">
+  <h2>12 · Choosing a camera: the options and their trade-offs</h2>
+  <p class="focus">Focus: four design choices for a survey camera, each with its pros and cons. Know what the Lark has now and what is still unknown.</p>
+  <div class="grid2">
+  <figure class="photo"><img src="img/photos/d07_fpv_camera_runcam.jpg" alt="A small black camera with a wide lens, mounted in a bracket with an angle scale on its side." loading="lazy">
+    <figcaption>An <b>FPV camera</b> (first-person-view camera) in its tilt bracket: built for low delay and a wide view, not for sharp survey stills. Yours is a Walksnail Avatar HD camera. <span class="credit">"Runcam Eagle black FPV camera with bracket" by Lucasbosch, CC BY-SA 3.0, via Wikimedia Commons (resized).</span></figcaption></figure>
+  <p><b>What the camera does on your uncrewed aerial vehicle (UAV).</b> Right now the Lark carries a Walksnail Avatar HD camera that points forward for flying by first-person view (FPV). It sends live video to your Goggles X. Its exact camera model is <span class="unk">unknown</span>. For a survey you would add, or swap in, a camera pointing down. Here are the choices.</p>
+  </div>
+  <div class="scroll"><table class="compare">
+    <tr><th>Type</th><th>Example (source)</th><th>Sensor, pixels</th><th>Shutter</th><th>Weight</th><th>Pros</th><th>Cons</th></tr>
+    <tr><td><b>FPV camera</b></td><td>Walksnail Avatar HD Pro (caddxfpv.com) <span class="ver">verify</span></td><td>1/1.8-inch, 8 megapixels (MP), 160° FOV</td><td>rolling (video) <span class="assume">assumption: not listed</span></td><td>9.5 g</td><td>very light, low delay, already in your system</td><td>fisheye distortion, compressed video, no geotags</td></tr>
+    <tr><td><b>Action camera</b></td><td>GoPro HERO13 Black (gopro.com) <span class="mfr">manufacturer</span></td><td>1/1.9-inch, 27.6 MP</td><td>rolling <span class="assume">assumption: GoPro doesn't list it</span></td><td>159 g with battery</td><td>sharp stills, interval timer, cheap, own battery</td><td>wide lens, rolling shutter, heavy for a Lark, no link to the flight controller (FC)</td></tr>
+    <tr><td><b>Survey camera</b></td><td>Phantom 4 RTK (dji.com) <span class="mfr">manufacturer</span></td><td>1-inch, 20 MP, 84° diagonal</td><td>mechanical (global)</td><td>built into the drone</td><td>low distortion, sharp while moving, precise geotags</td><td>tied to one drone, costly, not a Lark payload</td></tr>
+  </table></div>
+  <div class="grid3" style="margin-top:14px">
+    <div class="card">
+      <h3>Global vs rolling shutter</h3>
+      <p><b>Global:</b> every pixel starts and stops at once. No jello. Survey cameras get this from a mechanical shutter, or a global electronic one. Costs more and weighs more.</p>
+      <p><b>Rolling:</b> rows read one after another (screen 9). Cheap, small, fine for video. But fast motion or vibration bends the image.</p>
+    </div>
+    <div class="card">
+      <h3>RGB vs multispectral vs thermal</h3>
+      <p><b>RGB:</b> red, green and blue, like your eyes. The most pixels for the money and weight. Ordinary photos, like the ones your current AI model learned from.</p>
+      <p><b>Multispectral:</b> a few narrow bands. Example: the DJI Mavic 3 Multispectral has four 5 MP single-band cameras at 560, 650, 730 and 860 nm, next to a 20 MP RGB camera <span class="mfr">manufacturer</span>. Strong for vegetation and water (screen 3). Fewer pixels per band.</p>
+      <p><b>Thermal:</b> senses heat given off by surfaces at about 8–14 µm, not reflected sunlight. Example: the Teledyne FLIR Boson core has 640 × 512 or 320 × 256 pixels at a 12 µm pitch <span class="mfr">manufacturer</span>. Few pixels and a big pitch: with \(p\) = 12 µm, GSD = Hp/f is five times coarser than a 2.41 µm sensor behind the same lens. Could help spot warm objects such as a battery fire, but not plastic type.</p>
+    </div>
+    <div class="card">
+      <h3>Fixed mount vs gimbal</h3>
+      <p><b>Fixed (hard-mounted):</b> light, simple and nothing to break. The camera tilts with the plane, so pitch wobble gives rotation blur (screen 8) and moves the footprint by \(H\tan\theta\).</p>
+      <p><b>Gimbal:</b> motors hold the camera level and pointed down. Less rotation blur and steadier footprints. Costs weight, power and money, which matters on a 1.5 kg <span class="assume">assumption</span> Lark (Day 8 energy budget).</p>
+    </div>
+  </div>
+  <p class="mini"><b>What you use now:</b> Walksnail Avatar HD, forward-facing and hard-mounted. <b>Unknown:</b> the camera model, lens, recording settings, and whether onboard recording was on (no digital video recorder (DVR) footage known). <b>A sensible first step</b> for the paired study: a downward RGB camera with fixed exposure and a short shutter, plus a log of \(H\), \(V_g\) and attitude. Measure before buying anything multispectral.</p>
+</section>
+
+<!-- ================= 15 · QUANTITIES ================= -->
+<section class="step" id="model" data-title="Quantities">
+  <h2>13 · The model on one page</h2>
+  <p class="focus">Focus: every symbol in today's lesson, what kind of quantity it is, its unit and where its value comes from.</p>
+  <div class="eq">\[ \mathrm{GSD} = \frac{Hp}{f},\quad \phi = 2\arctan\frac{s_w}{2f},\quad w = \frac{Hs_w}{f},\quad n_b = \frac{D}{\mathrm{GSD}},\quad b_t = \frac{V_g t_{\text{exp}}}{\mathrm{GSD}},\quad b_r = \frac{f|\omega| t_{\text{exp}}}{p} \]</div>
+  <p class="mini">All are scalar equations. The only vectors today are velocities: \(\vec V_g\) (its magnitude \(V_g\) enters the blur) and \(\vec V_a\), \(\vec V_w\) in the wind triangle.</p>
+  <div class="scroll"><table class="qty">
+    <tr><th>Symbol</th><th>Quantity</th><th>Scalar or vector</th><th>SI unit</th><th>Value used</th><th>Where it comes from</th></tr>
+    <tr><td>\(\lambda\)</td><td>wavelength of light</td><td>scalar</td><td>m</td><td>550 nm (green)</td><td>example</td></tr>
+    <tr><td>\(\nu\)</td><td>frequency of light</td><td>scalar</td><td>Hz = 1/s</td><td>\(5.45\times10^{14}\)</td><td>derived, \(c/\lambda\)</td></tr>
+    <tr><td>\(c\)</td><td>speed of light</td><td>scalar (speed)</td><td>m/s</td><td>299,792,458</td><td>constant (SI definition)</td></tr>
+    <tr><td>\(R(\lambda)\)</td><td>reflectance</td><td>scalar</td><td>none (0–1)</td><td>varies</td><td>material property</td></tr>
+    <tr><td>\(h_o, h_i\)</td><td>object and image size</td><td>scalar</td><td>m</td><td>10 m, 1.76 mm</td><td>example, derived</td></tr>
+    <tr><td>\(d, d_i\)</td><td>object distance, lens-to-sensor distance</td><td>scalar</td><td>m</td><td>30 m, 8.8026 mm</td><td>example, derived</td></tr>
+    <tr><td>\(f\)</td><td>focal length</td><td>scalar</td><td>m</td><td>8.8 mm</td><td>manufacturer (Phantom 4 RTK)</td></tr>
+    <tr><td>\(p\)</td><td>pixel pitch</td><td>scalar</td><td>m</td><td>2.41 µm</td><td>derived from DJI's GSD rule</td></tr>
+    <tr><td>\(s_w, s_h\)</td><td>sensor width, height</td><td>scalar</td><td>m</td><td>13.19, 8.80 mm</td><td>derived (pixels × p)</td></tr>
+    <tr><td>\(n_x\)</td><td>pixels across the image</td><td>count</td><td>none</td><td>5,472</td><td>manufacturer</td></tr>
+    <tr><td>\(H\)</td><td>height above ground</td><td>scalar</td><td>m</td><td>30 m</td><td>assumption (your choice)</td></tr>
+    <tr><td>GSD</td><td>ground sampling distance</td><td>scalar</td><td>m (per pixel)</td><td>8.2 mm</td><td>derived</td></tr>
+    <tr><td>\(\phi\)</td><td>field of view (full angle)</td><td>scalar</td><td>rad</td><td>1.29 rad = 73.7°</td><td>derived</td></tr>
+    <tr><td>\(w, \ell\)</td><td>swath (across), footprint along track</td><td>scalar</td><td>m</td><td>45.0 m, 30.0 m</td><td>derived</td></tr>
+    <tr><td>\(D\)</td><td>bottle diameter</td><td>scalar</td><td>m</td><td>0.065 m</td><td>assumption (typical bottle)</td></tr>
+    <tr><td>\(n_b\)</td><td>pixels across the bottle</td><td>scalar (count-like)</td><td>none</td><td>7.9</td><td>derived</td></tr>
+    <tr><td>\(N\)</td><td>pixels the AI needs across an object</td><td>scalar</td><td>none</td><td>parameter</td><td>unknown (Day 11 will study it)</td></tr>
+    <tr><td>\(\vec V_g\), \(V_g\)</td><td>ground velocity, ground speed</td><td>vector, magnitude</td><td>m/s</td><td>15 m/s</td><td>assumption (calm air, cruise V)</td></tr>
+    <tr><td>\(t_{\text{exp}}\)</td><td>exposure time</td><td>scalar</td><td>s</td><td>1 ms</td><td>assumption</td></tr>
+    <tr><td>\(\theta, \omega\)</td><td>pitch angle, pitch rate</td><td>scalars (signed)</td><td>rad, rad/s</td><td>\(\theta_0\) = 5°, peak 0.55 rad/s</td><td>assumption (illustrative)</td></tr>
+    <tr><td>\(b_t, b_r\)</td><td>blur from translation, rotation</td><td>scalar</td><td>none (pixels)</td><td>1.8 px, 2.0 px</td><td>derived</td></tr>
+    <tr><td>\(N_{\text{ph}}\)</td><td>photons counted by one pixel</td><td>count</td><td>none</td><td>10,000</td><td>example</td></tr>
+    <tr><td>SNR</td><td>signal-to-noise ratio</td><td>scalar</td><td>none</td><td>100</td><td>derived, \(\sqrt{N_{\text{ph}}}\)</td></tr>
+    <tr><td>\(t_r\)</td><td>rolling-shutter readout time</td><td>scalar</td><td>s</td><td>20 ms</td><td>assumption (illustrative)</td></tr>
+    <tr><td>\(z, \varepsilon\)</td><td>Sun zenith angle, Sun elevation</td><td>scalar</td><td>rad</td><td>15°, 75°</td><td>derived (geometry)</td></tr>
+    <tr><td>\(n\)</td><td>refractive index of water</td><td>scalar</td><td>none</td><td>1.33</td><td>constant (visible light)</td></tr>
+    <tr><td>\(o_f, o_s\)</td><td>front and side overlap</td><td>scalar</td><td>none</td><td>0.75, 0.60</td><td>doc (Pix4D recommendation)</td></tr>
+    <tr><td>\(B, \Delta t_{\text{photo}}\)</td><td>photo spacing, time between photos</td><td>scalar</td><td>m, s</td><td>7.5 m, 0.50 s</td><td>derived</td></tr>
+  </table></div>
+</section>
+
+<!-- ================= 15 · WORKED EXAMPLE ================= -->
+<section class="step" id="worked" data-title="Worked example">
+  <h2>14 · Worked example: one survey photo from 30 m</h2>
+  <p class="focus">Focus: one full calculation with units at every step, then a sanity check.</p>
+  <p><b>Setup.</b> A Phantom-4-RTK-class camera (\(f = 8.8\) mm <span class="mfr">manufacturer</span>, \(p = 2.41\) µm <span class="ver">derived</span>, \(s_w = 13.19\) mm <span class="ver">derived</span>) is mounted pointing straight down on a Lark-sized plane. \(H = 30\) m, calm air so \(V_g = 15\) m/s <span class="assume">assumption</span>, \(t_{\text{exp}} = 1\) ms <span class="assume">assumption</span>, pitch rate \(\omega = 0.3\) rad/s at the moment of the photo <span class="assume">assumption</span>, bottle \(D = 0.065\) m <span class="assume">assumption</span>. (This camera is an example, not something on your Lark.)</p>
+  <ol class="steps">
+    <li><span class="where">GSD</span><br>\(\mathrm{GSD} = \dfrac{(30\text{ m})(2.41\times10^{-6}\text{ m})}{8.8\times10^{-3}\text{ m}} = 8.22\times10^{-3}\text{ m} = \) <span class="num">8.2 mm per pixel</span></li>
+    <li><span class="where">Swath</span><br>\(w = \dfrac{(30\text{ m})(13.19\times10^{-3}\text{ m})}{8.8\times10^{-3}\text{ m}} = \) <span class="num">45.0 m</span>. Check: \(5472 \times 8.22\text{ mm} = 45.0\) m ✓</li>
+    <li><span class="where">Pixels on the bottle</span><br>\(n_b = \dfrac{0.065\text{ m}}{8.22\times10^{-3}\text{ m}} = \) <span class="num">7.9 pixels across</span>, about \(\tfrac{\pi}{4}(7.9)^2 \approx 49\) pixels in area</li>
+    <li><span class="where">Translation blur</span><br>\(b_t = \dfrac{(15\text{ m/s})(0.001\text{ s})}{8.22\times10^{-3}\text{ m}} = \) <span class="num">1.8 pixels</span></li>
+    <li><span class="where">Rotation blur</span><br>\(b_r = \dfrac{(8.8\times10^{-3}\text{ m})(0.3\text{ rad/s})(0.001\text{ s})}{2.41\times10^{-6}\text{ m}} = \) <span class="num">1.1 pixels</span></li>
+    <li><span class="where">Worst case</span><br>Pitching and flying forward both smear the image along the track. If they line up, they add: <span class="num">2.9 pixels</span>. If they oppose, they partly cancel.</li>
+  </ol>
+  <div class="card"><b>Sanity check.</b> DJI's own number is 2.74 cm per pixel at 100 m. Ours is 0.82 cm at 30 m, and 2.74 × 30/100 = 0.82 ✓. A blur of about 3 pixels on an 8-pixel bottle is noticeable: the edges go soft and the bottle looks stretched along the track. To halve it, use \(t_{\text{exp}} = 0.5\) ms if the light allows.</div>
+</section>
+
+<!-- ================= 16 · CALC BC ================= -->
+<section class="step" id="calc" data-title="Calc BC">
+  <h2>15 · Calc BC: derivatives and related rates for the camera</h2>
+  <p class="focus">Focus: use derivatives to answer "how fast does image quality change as you climb?"</p>
+  <aside class="link">
+    <p>Survey camera numbers throughout: \(f = 8.8\) mm, \(p = 2.41\) µm, \(s_w = 13.19\) mm, \(s_h = 8.80\) mm, bottle \(D = 0.065\) m.</p>
+    <h4>(a) How sensitive is GSD to height?</h4>
+    <p>\(\mathrm{GSD}(H) = \dfrac{p}{f}H\) is linear in \(H\), so \(\dfrac{d\,\mathrm{GSD}}{dH} = \dfrac{p}{f} = \dfrac{2.41\times10^{-6}}{8.8\times10^{-3}} = 2.74\times10^{-4}\) m per m. Every extra meter of height adds 0.27 mm to each pixel. A constant derivative means no surprises.</p>
+    <h4>(b) Related rates: how fast does the footprint grow in a climb?</h4>
+    <p>Climb at \(dH/dt = 2\) m/s <span class="assume">assumption</span>. Swath \(w = (s_w/f)H\), so by the chain rule \(\dfrac{dw}{dt} = \dfrac{s_w}{f}\dfrac{dH}{dt} = \dfrac{13.19}{8.8}\times2 = 3.0\) m/s.</p>
+    <p>Footprint area \(A = w\,\ell = \dfrac{s_w s_h}{f^2}H^2\). Now the rate depends on \(H\):</p>
+    <div class="eq">\[ \frac{dA}{dt} = \frac{s_w s_h}{f^2}\cdot 2H\cdot\frac{dH}{dt} = 1.499\times2\times30\times2 = 180\ \text{m}^2/\text{s at } H = 30\text{ m} \]</div>
+    <div class="units">\(\frac{\text{m}\cdot\text{m}}{\text{m}^2}\cdot\text{m}\cdot\frac{\text{m}}{\text{s}} = \frac{\text{m}^2}{\text{s}}\) ✓</div>
+    <h4>(c) How fast does the bottle shrink in pixels?</h4>
+    <p>\(n_b(H) = \dfrac{Df}{p}\cdot\dfrac{1}{H}\). Power rule: \(\dfrac{dn_b}{dH} = -\dfrac{Df}{p}\dfrac{1}{H^2} = -\dfrac{n_b}{H}\). At 30 m: \(-7.9/30 = -0.26\) pixels per meter. Chain rule in the 2 m/s climb: \(\dfrac{dn_b}{dt} = \dfrac{dn_b}{dH}\dfrac{dH}{dt} = -0.53\) pixels per second. At 10 m the same formula gives \(-23.7/10 = -2.4\) pixels per meter: <b>height matters most when you are low</b>.</p>
+    <svg class="chart" id="d10calc" role="img" aria-label="Pixels across the bottle against height, a 1 over H curve, with the tangent line at 30 meters."></svg>
+    <p class="mini">The curve \(n_b(H)\) for the survey camera, with its tangent line at \(H = 30\) m (slope \(-0.26\) px/m, dashed). The curve is steep when low and flat when high.</p>
+    <h4>(d) Optimization: the best survey height and speed</h4>
+    <p>The AI needs \(n_b \ge N\), so \(H \le H_{\text{max}} = \dfrac{Df}{Np}\). Blur must stay at or below \(b_{\text{max}}\) pixels, so \(V_g \le \dfrac{b_{\text{max}}\,\mathrm{GSD}}{t_{\text{exp}}}\). Area covered per second is swath × speed:</p>
+    <div class="eq">\[ \dot A_{\text{cov}} = w\,V_g \le \frac{s_w H}{f}\cdot\frac{b_{\text{max}}\,pH}{f\,t_{\text{exp}}} \;\propto\; H^2 \]</div>
+    <p>This bound grows with \(H\), with \(\dfrac{d\dot A_{\text{cov}}}{dH} > 0\) everywhere. There is no turning point inside the allowed range, so the maximum sits at the edge: <b>fly at \(H_{\text{max}}\), as fast as the blur limit allows.</b> That is a boundary maximum, like the closed-interval test in class. (If the blur limit allows more speed than the plane can fly, the plane's own speed becomes the cap.)</p>
+  </aside>
+</section>
+
+<!-- ================= 17 · LAB ================= -->
+<section class="step" id="lab" data-title="Lab">
+  <h2>16 · Lab: fly the camera</h2>
+  <p class="focus">Focus: change ONE slider at a time and watch GSD, swath, pixels on the bottle and blur.</p>
+  <p class="mini">Formulas used here: \(\mathrm{GSD} = Hp/f\), \(w = Hs_w/f\), \(n_b = D/\mathrm{GSD}\) with \(D\) = 6.5 cm <span class="assume">assumption</span>, \(b_t = V_g t_{\text{exp}}/\mathrm{GSD}\), \(b_r = f|\omega| t_{\text{exp}}/p\). The side view is drawn to scale (pinhole model).</p>
+  <div class="lab">
+    <div class="ctrl" id="d10ctl"></div>
+    <div>
+      <svg class="fig d10" id="d10side" viewBox="0 0 640 300" role="img" aria-label="Live side view of the drone over land and water with its camera cone"></svg>
+      <div class="readout" id="d10ro"></div>
+    </div>
+  </div>
+  <div class="pixview" style="margin-top:14px">
+    <div>
+      <svg class="fig d10" id="d10pix" viewBox="0 0 260 260" role="img" aria-label="What the bottle looks like in pixels, including blur"></svg>
+      <p class="mini" id="d10pixcap"></p>
+    </div>
+    <div>
+      <svg class="chart" id="d10chart"></svg>
+      <p class="mini">Pixels across the bottle against height for the current camera. The dot is where you are.</p>
+    </div>
+  </div>
+  <p class="mini">Presets. <b>FPV camera</b>: generic values, \(f\) = 2.5 mm, effective \(p\) = 3.0 µm, \(s_w\) = 5.8 mm <span class="assume">assumption</span> (your Walksnail camera's specs are unknown, and a fisheye only fits this model near the image center). <b>Small survey camera</b>: Phantom 4 RTK, 8.8 mm <span class="mfr">manufacturer</span>, 2.41 µm, 13.19 mm <span class="ver">derived</span>. <b>Phone-class camera</b>: a 1/2.3-inch sensor, typically about 6.17 mm wide <span class="ver">verify</span>, rounded to 6.2 mm; with 4,000 pixels across that gives \(p\) = 1.55 µm <span class="ver">derived</span> (the same camera Day 13 uses); \(f\) = 4.5 mm <span class="assume">assumption</span>.</p>
+  <div class="grid2">
+    <div class="predict">
+      <h4>Prediction 4 · climbing and blur</h4>
+      <p>Start from "Small survey camera", 15 m/s, 1 ms, ω = 0. You climb from 30 m to 60 m. What happens to translation blur in pixels? Predict, then move only the height slider.</p>
+      <div class="opts">
+        <label><input type="radio" name="d10p4" value="a"> doubles</label>
+        <label><input type="radio" name="d10p4" value="b"> halves</label>
+        <label><input type="radio" name="d10p4" value="c"> stays the same</label>
+      </div>
+      <button type="button" class="ghost" data-reveal="d10r4">Check</button>
+      <div class="reveal" id="d10r4">It halves, from 1.8 to 0.9 pixels. The plane slides the same 15 mm during the exposure, but each pixel now covers twice as much ground. Climbing sharpens the image in pixel terms, and it also halves the pixels on the bottle. That's the core trade-off of aerial imaging.</div>
+    </div>
+    <div class="predict">
+      <h4>Prediction 5 · climbing and rotation blur</h4>
+      <p>Now set ground speed to 0 (hover) and pitch rate to 0.5 rad/s. You climb from 30 m to 60 m. What happens to rotation blur?</p>
+      <div class="opts">
+        <label><input type="radio" name="d10p5" value="a"> doubles</label>
+        <label><input type="radio" name="d10p5" value="b"> halves</label>
+        <label><input type="radio" name="d10p5" value="c"> stays the same</label>
+      </div>
+      <button type="button" class="ghost" data-reveal="d10r5">Check</button>
+      <div class="reveal" id="d10r5">It stays the same. \(b_r = f\omega t_{\text{exp}}/p\) has no \(H\) in it: turning the camera sweeps the whole view through the same angle at any height. Height can't fix rotation blur. Only a steadier aircraft, a gimbal or a shorter exposure can. A wobbling hover can still give blurry photos.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= 18 · SIMULATOR ================= -->
+<section class="step" id="sim" data-title="Simulator step 9">
+  <h2>17 · Simulator step 9: a camera that reads the flight state</h2>
+  <p class="focus">Focus: the simulator already produces \(H\), \(V_g\) and \(\omega\) at every time step. Today you feed each state through camera physics.</p>
+  <div>
+      <h3>The algorithm in words</h3>
+      <p>Your simulator (Days 3–6) steps through time and stores a <b>state</b> at each step. The camera model is a <b>pure function</b> (Day 1's idea): one state and one camera description go in, image-quality numbers come out. Run it over every state and you get image quality along the whole flight.</p>
+      <p class="mini"><b>Provided from earlier days:</b> a flight-state generator in the Day 3–6 style (time steps, height, ground speed, pitch wobble). Day 9's power model isn't needed for the camera; on Day 13 the camera and the energy model run together in one mission simulator.</p>
+      <h3>Pseudocode</h3>
+<pre class="soft"><code>states = fly_survey_leg(H, Vg, wobble...)   # provided (Days 3-6 style)
+for each state s:
+    g   = gsd(s.H, cam.p, cam.f)             # YOUR CODE
+    w   = swath_width(s.H, cam.sensor_w, cam.f)   # YOUR CODE
+    n_b = D / g
+    b_t = blur_translation_px(s.Vg, t_exp, g)     # YOUR CODE
+    b_r = blur_rotation_px(s.omega, t_exp, cam.f, cam.p)  # YOUR CODE
+    worst = b_t + b_r
+plot blur vs time; find H_max for N pixels   # YOUR CODE: max_altitude_for_pixels</code></pre>
+      <p class="mini">The pitch wobble in the provided generator is \(\theta(t) = \theta_0 e^{-\zeta\omega_n t}\cos(\omega_d t)\), with \(\omega\) from the product rule. \(\theta_0\) = 5°, 1 Hz and \(\zeta\) = 0.15 are <span class="assume">assumptions</span> for illustration only.</p>
+      <h3>The new piece: one function that joins the two worlds</h3>
+<pre class="soft"><code>def camera_frame(state, cam, t_exp, D):
+    """One simulator state in, image-quality numbers out."""
+    g  = gsd(state["H"], cam["p"], cam["f"])
+    bt = blur_translation_px(state["Vg"], t_exp, g)
+    br = blur_rotation_px(state["omega"], t_exp, cam["f"], cam["p"])
+    return {"t": state["t"], "gsd": g,
+            "swath": swath_width(state["H"], cam["sensor_w"], cam["f"]),
+            "px_on_bottle": pixels_on_object(D, g),
+            "blur_t": bt, "blur_r": br,
+            "blur_worst": bt + br}</code></pre>
+      <ul class="mini">
+        <li><code>state["H"]</code> etc.: a Python dictionary, looked up by name, so the code reads like the physics.</li>
+        <li>Everything is in SI: <code>8.8e-3</code> is 8.8 mm. Get this wrong and GSD is off by a factor of 1,000.</li>
+        <li><code>blur_worst = bt + br</code>: both smear along the track, so the worst case is the sum.</li>
+        <li><code>check()</code> compares your five functions with the hand numbers from screen 14 and prints PASS or FAIL.</li>
+      </ul>
+  </div>
+  <p>File: <code>exercises/day10_camera_model.py</code>. <b>What to do:</b> press <b>Run my code</b> once. You'll see "TODO" lines: that's expected. Fill in the five <code>YOUR CODE</code> lines, press <b>Run my code</b> again, then look for <b>PASS</b> at the end of the output. If you see FAIL, the line above it says which function to fix.</p>
+  <div class="pylab" data-file="day10_camera_model.py"></div>
+</section>
+
+<!-- ================= 19 · BIGGER MACHINES ================= -->
+<section class="step" id="bigger" data-title="Bigger machines">
+  <h2>18 · Same physics, bigger machines</h2>
+  <p class="focus">Focus: satellites and survey aircraft use the same \(\mathrm{GSD} = Hp/f\). Their \(H\) is so large that a bottle disappears inside one pixel.</p>
+  <div class="card">
+    <h3>Same physics, bigger machines</h3>
+    <div class="grid3">
+      <div>
+        <h4>Landsat 8 and 9 (spacecraft)</h4>
+        <p>These USGS and NASA satellites image Earth at 30 m for their visible, NIR and SWIR bands, and 15 m for the panchromatic (black-and-white) band <span class="ver">doc</span>. A 6.5 cm bottle is 0.002 of a pixel across.</p>
+      </div>
+      <div>
+        <h4>Sentinel-2 (spacecraft)</h4>
+        <p>The European Space Agency (ESA) satellites have 10 m pixels in 4 visible and NIR bands, 20 m and 60 m in the others. They fly at 786 km and see a 290 km swath <span class="ver">doc</span>. From GSD = Hp/f, their \(p/f = 10/786{,}000 = 1.3\times10^{-5}\) <span class="ver">derived</span>, about 22 times finer per pixel angle than the Phantom camera's \(1/3650\). Biermann et al. (2020) could detect floating patches of mixed debris with Sentinel-2. Plastic signatures showed up only when bottles or bags filled at least about 30% of a 10 m pixel. They note that "individual pieces of marine litter will likely remain below detectable limits" <span class="ver">doc</span>.</p>
+      </div>
+      <div>
+        <h4>Full-size survey aircraft</h4>
+        <p>The U.S. National Agriculture Imagery Program (NAIP) collects aerial imagery: 1 m GSD from 2003 to 2017, 0.6 m since 2018, with a 0.3 m option for coastal states, in color or color plus NIR (USGS) <span class="ver">doc</span>. Garaba et al. (2018) flew RGB and SWIR cameras on a C-130 cargo plane at 400 m and 140 knots over the "Great Pacific Garbage Patch". They studied the largest items, 0.6–6.8 m long <span class="ver">doc</span>.</p>
+      </div>
+    </div>
+    <figure class="photo"><img src="img/photos/d10_sf_bay_area_satellite_usgs.jpg" alt="Satellite view of the San Francisco Bay and surrounding hills, cities and coastline." loading="lazy">
+      <figcaption>A <b>satellite image</b> of the San Francisco Bay Area, Marin County at the top left. At this scale one pixel covers many meters, far bigger than a bottle. <span class="credit">"BayareaUSGS" by U.S. Geological Survey, Public domain (USGS), via Wikimedia Commons (resized).</span></figcaption></figure>
+    <p><b>Why satellites can't see bottles.</b> A bottle lying on its side covers about 0.065 m × 0.2 m = 0.013 m² <span class="assume">assumption: 20 cm long</span>. A 10 m pixel is 100 m². The bottle fills 0.013% of it, so its light is swamped by the water around it. To reach 30% plastic in one pixel you need about 30 m² of bottles.</p>
+    <p><b>For your UAV this means:</b> at 30 m your drone gives an 8 mm GSD. That's about 75 times finer than NAIP's 0.6 m and over 1,000 times finer than Sentinel-2. Small drones are the right tool for single bottles. Satellites are the right tool for big patches and wide areas.</p>
+    <div class="card"><h3>Real aviation &amp; rockets</h3>
+      <p><b>Rockets carry the cameras up.</b> Landsat 9 rode a United Launch Alliance (ULA) Atlas V rocket from Vandenberg Space Force Base, California, on September 27, 2021 <span class="ver">doc</span>, to map forests, burn scars and water. <b>Full-size aircraft:</b> NASA's ER-2 cruises near 65,000 ft (about 20 km) carrying Earth-science imagers <span class="ver">doc</span>. Same GSD = Hp/f, with a huge \(H\). <b>Model rockets</b> often fly small cameras (under the National Association of Rocketry (NAR) safety code, with adult supervision); their spin is screen 8's rotation blur. Your Lark: small \(H\), centimeter GSD.</p></div>
+  </div>
+</section>
+
+<!-- ================= 20 · MISSION ================= -->
+<section class="step" id="mission" data-title="Your mission">
+  <h2>19 · Your mission: what height and speed resolve a bottle?</h2>
+  <p class="focus">Focus: pick \(N\), the pixels your AI needs across a bottle. The physics then gives the highest you can fly and the fastest you can go.</p>
+  <div class="grid2">
+    <div>
+      <p>Two limits, from screen 15:</p>
+      <div class="eq">\[ H_{\text{max}} = \frac{D\,f}{N\,p}, \qquad V_{g,\text{max}} = \frac{b_{\text{max}}\,\mathrm{GSD}(H_{\text{max}})}{t_{\text{exp}}} \]</div>
+      <p><b>\(N\) is not known yet</b> <span class="unk">unknown</span>. It depends on the AI model, the background and the lighting. Day 11 shows how to measure it with your own data. For context only: the widely used Common Objects in Context (COCO) benchmark labels objects smaller than 32 × 32 = 1,024 pixels in area as "small", and reports detector scores for them separately (COCO evaluation code) <span class="ver">doc</span>. That is a label, not a requirement.</p>
+      <p>Where these numbers come from: \(D\) = 6.5 cm <span class="assume">assumption</span>. Camera sliders start at the survey camera (8.8 mm, 2.41 µm, 13.19 mm). The Lark's cruise airspeed is 15 m/s <span class="assume">assumption</span>, and in calm air that is also its ground speed.</p>
+      <div class="ctrl" id="d10mctl"></div>
+    </div>
+    <div>
+      <div class="readout" id="d10mro"></div>
+      <svg class="chart" id="d10mchart"></svg>
+      <p class="mini">Highest allowed height against the required pixels \(N\), for the camera on the left.</p>
+      <div class="card" id="d10mverdict"></div>
+    </div>
+  </div>
+  <p><b>Why this serves the mission:</b> GSD decides the smallest piece of litter your Lark can count along a creek or shoreline, and the blur limit decides how much bank you can cover on one battery. Sharp, honest pixels are what make a cleanup map worth trusting.</p>
+  <p class="mini">Honest label: these are geometry and blur limits only. Real detection also depends on contrast, glare, shadow, background clutter and the model. Treat the answer as a starting plan for the paired aerial study, not a result.</p>
+</section>
+
+<!-- ================= 20 · KEY TERMS ================= -->
+<section class="step" id="keyterms" data-title="Key terms">
+  <h2>20 · Key terms</h2>
+  <p class="focus">Focus: the official names for today's ideas. Say each one out loud and point to it on a figure from today.</p>
+  <div class="keyterms" data-terms="gsd,focal-length,pixel-pitch,fov,swath,motion-blur,overlap,fpv-camera,ground-speed,radian,derivative,chain-rule"></div>
+</section>
+
+<!-- ================= 21 · QUIZ ================= -->
+<section class="step" id="quiz" data-title="Check your understanding">
+  <h2>21 · Check your understanding</h2>
+  <p class="focus">Focus: ten short questions on today's foundations. Each answer explains itself, so a miss is a chance to learn.</p>
+  <span class="quizscore"></span>
+  <div class="checkq" data-answer="b"><p class="qq">1. What does ground sampling distance (GSD) measure?</p>
+    <div class="opts"><label><input type="radio" name="d10q1" value="a"> how far the camera can see</label><label><input type="radio" name="d10q1" value="b"> how much ground one pixel covers</label><label><input type="radio" name="d10q1" value="c"> the distance between two photos</label><label><input type="radio" name="d10q1" value="d"> the width of the whole photo on the ground</label></div>
+    <div class="why">GSD is the ground width of one pixel, like 8.2 mm per pixel. The whole photo's width is the swath, and the distance between photos is the photo spacing \(B\).</div></div>
+  <div class="checkq" data-answer="d"><p class="qq">2. GSD = H·p/f comes from which idea?</p>
+    <div class="opts"><label><input type="radio" name="d10q2" value="a"> Newton's second law</label><label><input type="radio" name="d10q2" value="b"> the wind triangle</label><label><input type="radio" name="d10q2" value="c"> the speed of light</label><label><input type="radio" name="d10q2" value="d"> two similar triangles meeting at the lens</label></div>
+    <div class="why">One pixel \(p\) at distance \(f\) inside the camera and its ground patch at distance \(H\) outside make two triangles with the same shape, so \(\mathrm{GSD}/H = p/f\).</div></div>
+  <figure class="photo" style="max-width:420px"><img src="img/photos/d10_ccd_image_sensor.jpg" alt="A rectangular sensor chip in a black package with gold pins, its center a shimmering green and purple pixel array." loading="lazy"><figcaption>Used in question 3. <span class="credit">"CCD SONY ICX493AQA sensor side" by User:Andrzej_w_k_2, CC BY 4.0, via Wikimedia Commons (resized).</span></figcaption></figure>
+  <div class="checkq" data-answer="a"><p class="qq">3. Which part is this, and which camera number is the spacing of its tiny squares?</p>
+    <div class="opts"><label><input type="radio" name="d10q3" value="a"> the image sensor; the spacing is the pixel pitch \(p\)</label><label><input type="radio" name="d10q3" value="b"> the lens; the spacing is the focal length \(f\)</label><label><input type="radio" name="d10q3" value="c"> the video transmitter; the spacing is the swath</label><label><input type="radio" name="d10q3" value="d"> the image sensor; the spacing is the GSD</label></div>
+    <div class="why">It is the image sensor, a grid of pixels. The center-to-center spacing of those pixels is the pixel pitch \(p\), a few micrometers. GSD is the matching size on the <i>ground</i>, not on the chip.</div></div>
+  <div class="checkq" data-answer="c"><p class="qq">4. A specification lists \(p = 2.41\) µm. What is that in meters, ready for the formula?</p>
+    <div class="opts"><label><input type="radio" name="d10q4" value="a"> \(2.41\times10^{-3}\) m</label><label><input type="radio" name="d10q4" value="b"> \(2.41\times10^{-9}\) m</label><label><input type="radio" name="d10q4" value="c"> \(2.41\times10^{-6}\) m</label><label><input type="radio" name="d10q4" value="d"> 2.41 m</label></div>
+    <div class="why">"Micro" means \(10^{-6}\). Milli (mm) is \(10^{-3}\) and nano (nm) is \(10^{-9}\). Mixing them up makes the GSD wrong by a factor of 1,000.</div></div>
+  <div class="checkq" data-answer="b"><p class="qq">5. You climb from 20 m to 40 m with the same camera. The bottle's width in pixels…</p>
+    <div class="opts"><label><input type="radio" name="d10q5" value="a"> doubles</label><label><input type="radio" name="d10q5" value="b"> halves</label><label><input type="radio" name="d10q5" value="c"> drops to a quarter</label><label><input type="radio" name="d10q5" value="d"> stays the same</label></div>
+    <div class="why">GSD grows in proportion to \(H\), so twice the height means each pixel covers twice the ground and the bottle spans half as many. Its <i>area</i> in pixels drops to a quarter, which is the tempting wrong answer.</div></div>
+  <div class="checkq" data-answer="a"><p class="qq">6. Why does motion blur use the ground speed \(V_g\) and not the airspeed \(V\)?</p>
+    <div class="opts"><label><input type="radio" name="d10q6" value="a"> the photo is of the ground, so what matters is how fast the ground slides under the camera</label><label><input type="radio" name="d10q6" value="b"> airspeed is a vector and ground speed is not</label><label><input type="radio" name="d10q6" value="c"> they are always equal</label><label><input type="radio" name="d10q6" value="d"> the pitot tube can't measure airspeed</label></div>
+    <div class="why">Blur is the ground moving across the pixels. Wind changes \(\vec V_g = \vec V_a + \vec V_w\), so upwind you get less blur and downwind more. Both \(V\) and \(V_g\) are magnitudes (scalars) of velocity vectors.</div></div>
+  <div class="checkq" data-answer="d"><p class="qq">7. Hovering at 0 m/s, the plane wobbles in pitch. If you climb higher, the rotation blur in pixels…</p>
+    <div class="opts"><label><input type="radio" name="d10q7" value="a"> halves</label><label><input type="radio" name="d10q7" value="b"> doubles</label><label><input type="radio" name="d10q7" value="c"> disappears</label><label><input type="radio" name="d10q7" value="d"> stays the same</label></div>
+    <div class="why">\(b_r = f\omega t_{\text{exp}}/p\) has no \(H\) in it. Turning the camera swings the whole view through the same angle at any height. Only a steadier plane, a gimbal or a shorter exposure helps.</div></div>
+  <div class="checkq" data-answer="c"><p class="qq">8. You halve the exposure time to cut blur. What is the cost?</p>
+    <div class="opts"><label><input type="radio" name="d10q8" value="a"> the GSD doubles</label><label><input type="radio" name="d10q8" value="b"> the swath shrinks</label><label><input type="radio" name="d10q8" value="c"> fewer photons, so a noisier image (SNR drops by about \(\sqrt2\))</label><label><input type="radio" name="d10q8" value="d"> there is no cost</label></div>
+    <div class="why">Half the time collects half the photons, and SNR \(= \sqrt{N_{\text{ph}}}\) drops by \(\sqrt2 \approx 1.4\). GSD and swath depend only on \(H\), \(p\), \(f\) and \(s_w\), not on the shutter.</div></div>
+  <div class="checkq" data-answer="b"><p class="qq">9. Calculus: \(\mathrm{GSD}(H) = (p/f)\,H\). What is \(d\,\mathrm{GSD}/dH\)?</p>
+    <div class="opts"><label><input type="radio" name="d10q9" value="a"> \(H\)</label><label><input type="radio" name="d10q9" value="b"> \(p/f\), a constant</label><label><input type="radio" name="d10q9" value="c"> \(p/f^2\)</label><label><input type="radio" name="d10q9" value="d"> \(-p/(fH^2)\)</label></div>
+    <div class="why">GSD is a straight line in \(H\), so its slope is the constant \(p/f\) (\(2.74\times10^{-4}\) for the survey camera: 0.27 mm more per pixel for each meter of climb). The \(-1/H^2\) shape belongs to \(n_b\), the pixels on the bottle.</div></div>
+  <div class="checkq" data-answer="a"><p class="qq">10. Your mission: the AI needs more pixels across each bottle than it gets. Which change helps most directly, with the same camera?</p>
+    <div class="opts"><label><input type="radio" name="d10q10" value="a"> fly lower</label><label><input type="radio" name="d10q10" value="b"> fly faster</label><label><input type="radio" name="d10q10" value="c"> use a longer exposure</label><label><input type="radio" name="d10q10" value="d"> reduce the side overlap</label></div>
+    <div class="why">Lower \(H\) means a smaller GSD, so more pixels on the bottle. The cost is a narrower swath, so more flight lines and more battery for the same area. That is the trade-off Day 13 weighs.</div></div>
+  <button type="button" class="ghost" data-quiz-reset>Try the quiz again</button>
+</section>
+
+<!-- ================= 21 · EXERCISE ================= -->
+<section class="step" id="exercise" data-title="Exercise">
+  <h2>22 · Exercise</h2>
+  <p class="focus">Focus: answer in your own words. Show units on every number. Then press "Copy all my answers".</p>
+  <p class="mini">Useful numbers: survey camera \(f\) = 8.8 mm, \(p\) = 2.41 µm; bottle 6.5 cm; Lark cruise 15 m/s (assumption).</p>
+  <div class="q"><label for="q1">1 · Explain: why does a bottle fill fewer pixels when you fly higher? Use the two similar triangles. <span class="hint">No formula needed: words and a sketch description.</span></label><textarea id="q1"></textarea></div>
+  <div class="q"><label for="q2">2 · Units: a phone-class camera has p = 1.55 µm and f = 4.5 mm. Find the GSD at H = 50 m. Write every conversion to meters. <span class="hint">Then repeat it with the shortcut GSD[mm] = H[m]·p[µm]/f[mm].</span></label><textarea id="q2"></textarea></div>
+  <div class="q"><label for="q3">3 · Calculation: at GSD = 1.0 cm and V_g = 15 m/s, how much translation blur does t_exp = 2 ms give? What is the longest exposure that keeps blur at or below 0.5 pixel?</label><textarea id="q3"></textarea></div>
+  <div class="q"><label for="q4">4 · Calculus: for the survey camera, n_b(H) = D f / (H p). Find dn_b/dH at H = 25 m. If you climb at 3 m/s, how fast is n_b changing (pixels per second)? <span class="hint">Chain rule.</span></label><textarea id="q4"></textarea></div>
+  <div class="q"><label for="q5">5 · Vector or scalar: is GSD a vector or a scalar? Is \(\vec V_g\)? Why does blur use ground speed V_g and not airspeed V? Work it out for a 15 m/s airspeed into a 5 m/s headwind, then with a 5 m/s tailwind.</label><textarea id="q5"></textarea></div>
+  <div class="q"><label for="q6">6 · Code: paste your blur_rotation_px line. Why does it use abs(omega)? Why can rotation blur and translation blur add up in camera_frame?</label><textarea id="q6"></textarea></div>
+  <div class="q"><label for="q7">7 · Mission: your Walksnail FPV camera vs a downward survey camera. Give two physics reasons the FPV camera is a poor survey camera, and list what you would record with every photo in a paired aerial study.</label><textarea id="q7"></textarea></div>
+  <div class="q"><label for="q8">8 · Your flights: Flight 2 oscillated early in the climb (no logs, so size and cause are unknown). Describe a test you could run with props off, or on a later supervised flight, to find out how much pitch wobble blurs your images. Which quantity would you measure?</label><textarea id="q8"></textarea></div>
+  <div class="q"><label for="q9">9 · Reflection: what did you expect before today? What surprised you? What's still unclear? What would you ask next?</label><textarea id="q9"></textarea></div>
+  <button type="button" data-copy="answers">Copy all my answers</button>
+</section>
+
+<!-- ================= 22 · WRAP ================= -->
+<section class="step" id="wrap" data-title="Wrap-up">
+  <h2>23 · Wrap-up</h2>
+  <p class="focus">Focus: what you can do now, what is still assumed, and what comes next.</p>
+  <figure class="fg">
+    <div class="scroll"><svg class="fig d10" style="min-width:600px" viewBox="0 0 640 200" role="img" aria-label="Concept map of the day: camera numbers f, p, s_w and flight state H, V_g, omega feed GSD and swath and blur, which decide pixels on the bottle and sharpness, which feed the AI on Day 11.">
+      <defs><marker id="ahZ" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" class="fi"/></marker></defs>
+      <rect x="10" y="20" width="150" height="60" rx="8" class="fo" style="stroke:var(--line)"/><text x="22" y="44" class="tb ts">Camera</text><text x="22" y="66" class="ts">f, p, s_w</text>
+      <rect x="10" y="120" width="150" height="60" rx="8" class="fo" style="stroke:var(--line)"/><text x="22" y="144" class="tb ts">Flight state (sim)</text><text x="22" y="166" class="ts">H, V_g, ω</text>
+      <rect x="220" y="10" width="170" height="52" rx="8" class="fc" style="stroke:var(--acc)"/><text x="232" y="32" class="ta ts">GSD = Hp/f</text><text x="232" y="52" class="ts tm">similar triangles</text>
+      <rect x="220" y="74" width="170" height="52" rx="8" class="fc" style="stroke:var(--acc)"/><text x="232" y="96" class="ta ts">swath w = H s_w/f</text><text x="232" y="116" class="ts tm">FOV, overlap</text>
+      <rect x="220" y="138" width="170" height="52" rx="8" class="fc" style="stroke:var(--acc)"/><text x="232" y="160" class="ta ts">blur: motion + rotation</text><text x="232" y="180" class="ts tm">V_g t_exp/GSD, fωt_exp/p</text>
+      <rect x="440" y="40" width="80" height="120" rx="8" class="fo" style="stroke:var(--line)"/><text x="450" y="80" class="tb ts">pixels</text><text x="450" y="98" class="tb ts">on the</text><text x="450" y="116" class="tb ts">bottle,</text><text x="450" y="134" class="tb ts">sharp?</text>
+      <rect x="550" y="60" width="80" height="80" rx="8" class="fa"/><text x="560" y="96" class="ts" style="fill:var(--card);font-weight:700">AI</text><text x="560" y="116" class="ts" style="fill:var(--card)">Day 11</text>
+      <path d="M160,50 L190,100 L160,150" class="ln"/><circle cx="190" cy="100" r="3" class="fi"/>
+      <line x1="190" y1="100" x2="217" y2="38" class="ln" marker-end="url(#ahZ)"/><line x1="190" y1="100" x2="217" y2="100" class="ln" marker-end="url(#ahZ)"/><line x1="190" y1="100" x2="217" y2="162" class="ln" marker-end="url(#ahZ)"/>
+      <line x1="390" y1="36" x2="437" y2="78" class="ln" marker-end="url(#ahZ)"/><line x1="390" y1="100" x2="437" y2="100" class="ln" marker-end="url(#ahZ)"/><line x1="390" y1="164" x2="437" y2="122" class="ln" marker-end="url(#ahZ)"/><line x1="520" y1="100" x2="547" y2="100" class="ln" marker-end="url(#ahZ)"/>
+    </svg></div>
+    <figcaption>Today in one picture: camera numbers and the simulator's flight state go in; GSD, swath and blur come out; together they decide whether the bottle is big and sharp enough for the AI.</figcaption>
+  </figure>
+  <div class="grid2">
+    <div class="card">
+      <h3>You should now be able to…</h3>
+      <ul>
+        <li>explain light as a wave with a wavelength, and reflectance \(R(\lambda)\) as the reason for color and NIR contrast;</li>
+        <li>derive \(\mathrm{GSD} = Hp/f\) from similar triangles and do its unit conversions correctly;</li>
+        <li>compute FOV, swath and footprint, and know when the small-angle and pinhole models fail (fisheye);</li>
+        <li>compute translation blur \(V_g t_{\text{exp}}/\mathrm{GSD}\) and rotation blur \(f\omega t_{\text{exp}}/p\), and explain why only the first depends on height;</li>
+        <li>use derivatives and related rates to say how image quality changes in a climb, and find the best survey height and speed;</li>
+        <li>plan overlap and line spacing, and explain why satellites can't see one bottle.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>What we assumed / what is still unknown</h3>
+      <ul>
+        <li>Pinhole, distortion-free camera pointing straight down over flat ground.</li>
+        <li>Bottle diameter 6.5 cm; exposure 1 ms; calm air (\(V_g = V\)); readout time 20 ms: all assumptions.</li>
+        <li>The pitch wobble size and frequency are illustrative. None of your flights has logs.</li>
+        <li>Your Walksnail camera model, lens and settings: unknown. FPV preset values are generic.</li>
+        <li>The pixels the AI needs (\(N\)): unknown until you measure it (Day 11).</li>
+        <li>Spectral plastic detection: research-grade, with real caveats. It can't show whether something is hazardous.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="card" style="margin-top:14px"><h3>Explore further</h3><ul>
+    <li><a href="https://science.nasa.gov/ems/" target="_blank" rel="noopener">NASA Science: Tour of the Electromagnetic Spectrum</a>: light, wavelength and the bands from visible to infrared, one short page each.</li>
+    <li><a href="https://www.khanacademy.org/math/ap-calculus-ab/ab-contextual-applications-new" target="_blank" rel="noopener">Khan Academy: AP Calculus contextual applications</a>: related rates practice, the same chain-rule move as the climbing footprint on screen 15.</li>
+    <li><a href="https://landsat.gsfc.nasa.gov/landsat-9" target="_blank" rel="noopener">NASA Landsat 9</a>: the satellite, its 30 m bands and its Atlas V launch.</li>
+    <li><a href="https://www.nasa.gov/aeronautics/er-2-aircraft/" target="_blank" rel="noopener">NASA ER-2 aircraft</a>: a full-size survey plane that flies at 65,000 ft with cameras like yours, just much higher.</li>
+    <li><a href="https://marinedebris.noaa.gov/" target="_blank" rel="noopener">NOAA Marine Debris Program</a>: what U.S. scientists know about trash in waterways, and why finding it matters.</li>
+  </ul></div>
+  <div class="soft" style="margin-top:14px"><b>Before you go:</b> on screen 22, press <b>Copy all my answers</b>, paste them into your chat with Claude, then open <a href="Day11_How_AI_Learns.html">Day 11</a>.</div>
+  <div class="soft" style="margin-top:14px"><b>Next lesson, <a href="Day11_How_AI_Learns.html">Day 11: How AI learns to see trash</a>.</b> Next time you'll use today's GSD (how few pixels a bottle gets from the air) to ask whether a detector trained on ground photos can still find it, and to design the paired aerial study that measures what \(N\) your model really needs.</div>
+</section>
+</main>
+
+<footer id="lessonfoot" class="wrap"><p>Sources: NASA Science, "Visible Light" (<a href="https://science.nasa.gov/ems/09_visiblelight/" target="_blank" rel="noopener">science.nasa.gov/ems/09_visiblelight</a>); NASA Earth Observatory, "Measuring Vegetation" (<a href="https://science.nasa.gov/earth/earth-observatory/measuring-vegetation-ndvi-evi" target="_blank" rel="noopener">science.nasa.gov/earth/earth-observatory/measuring-vegetation-ndvi-evi</a>); USGS, "What are the band designations for the Landsat satellites?" (<a href="https://www.usgs.gov/faqs/what-are-band-designations-landsat-satellites" target="_blank" rel="noopener">usgs.gov</a>); ESA, Sentinel-2 "Facts and figures" (esa.int); USGS EROS, NAIP archive page (usgs.gov); DJI, Phantom 4 RTK specs (<a href="https://www.dji.com/phantom-4-rtk/info" target="_blank" rel="noopener">dji.com/phantom-4-rtk/info</a>); Pix4D support, "Selecting the image acquisition plan type" (support.pix4d.com); Biermann, Clewley, Martinez-Vicente &amp; Topouzelis, "Finding Plastic Patches in Coastal Waters using Optical Satellite Data", Scientific Reports 10, 2020 (<a href="https://doi.org/10.1038/s41598-020-62298-z" target="_blank" rel="noopener">doi:10.1038/s41598-020-62298-z</a>); Garaba et al., "Sensing Ocean Plastics with an Airborne Hyperspectral Shortwave Infrared Imager", Environmental Science &amp; Technology 52, 2018 (<a href="https://doi.org/10.1021/acs.est.8b02855" target="_blank" rel="noopener">doi:10.1021/acs.est.8b02855</a>); COCO evaluation code (<a href="https://github.com/cocodataset/cocoapi" target="_blank" rel="noopener">github.com/cocodataset/cocoapi</a>); Walksnail Avatar HD Pro camera listing (caddxfpv.com, verify); INAV settings (INAV documentation). Lesson written by Claude (AI) for Justin; numbers tagged by source.</p></footer>
+<script src="lark-data.js"></script>
+<script src="course.js"></script>
+<script src="acronyms.js"></script>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/contrib/auto-render.min.js"></script>
+<script src="lab.js"></script>
+<script>
+{
+  /* Day 10 lesson code (written by Claude, AI). Camera physics in SI units. */
+  const NS = "http://www.w3.org/2000/svg";
+  const el = (tag, attrs, parent, text) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; if (parent) parent.appendChild(e); return e; };
+  const fmt = Lab.fmt;
+  const D = 0.065;                       // bottle diameter, m (assumption)
+  const Vcruise = LARK.v("V");           // 15 m/s cruise airspeed (shared assumption)
+
+  /* ----- the camera physics (same formulas as the Python file) ----- */
+  const gsd = (H, p, f) => H * p / f;
+  const swath = (H, sw, f) => H * sw / f;
+  const fovRad = (sw, f) => 2 * Math.atan(sw / (2 * f));
+  const blurT = (Vg, t, g) => Vg * t / g;
+  const blurR = (w, t, f, p) => Math.abs(w) * t * f / p;
+
+
+  /* SVG labels: draw "V⃗g" as V with a small arrow over it and subscript g; "x_sub" as a subscript. */
+  function niceLabels(root) {
+    root.querySelectorAll("text").forEach(t => {
+      if (t.children.length) return;
+      const str = t.textContent; const re = /V⃗([a-z])|([A-Za-z])_(exp|max|g|w|r|i|o|b)/g;
+      if (!re.test(str)) return; re.lastIndex = 0;
+      t.textContent = ""; let last = 0, m, lift = 0;
+      const span = (txt, attrs) => { const e = el("tspan", attrs || {}, t, txt); return e; };
+      const plain = txt => { if (!txt) return; span(txt, lift ? { dy: -lift } : {}); lift = 0; };
+      while ((m = re.exec(str))) {
+        plain(str.slice(last, m.index));
+        if (m[1]) { span("V"); span("→", { dx: "-0.72em", dy: "-0.62em", "font-size": "0.7em" }); span(m[1], { dy: "0.95em", "font-size": "0.78em" }); }
+        else { span(m[2]); span(m[3], { dy: "0.3em", "font-size": "0.78em" }); }
+        lift = 0; last = re.lastIndex;
+        const rest = str.slice(last); const nx = rest.search(/V⃗|[A-Za-z]_/);
+        const chunk = nx < 0 ? rest : rest.slice(0, nx);
+        if (chunk) { span(chunk, { dy: m[1] ? "-0.33em" : "-0.3em" }); last += chunk.length; }
+        else { const back = span("\u200b", { dy: m[1] ? "-0.33em" : "-0.3em" }); }
+      }
+    });
+  }
+  document.querySelectorAll("svg.d10").forEach(niceLabels);
+
+  const CAMS = {
+    fpv:    { f: 2.5, p: 3.0,  sw: 5.8 },     // mm, µm, mm: generic assumption
+    survey: { f: 8.8, p: 2.41, sw: 13.19 },   // Phantom 4 RTK (mfr f; p, sw derived)
+    phone:  { f: 4.5, p: 1.55, sw: 6.2 }      // 1/2.3-inch class; f assumption
+  };
+
+  /* ================= main lab ================= */
+  const side = document.getElementById("d10side"), pix = document.getElementById("d10pix"), ro = document.getElementById("d10ro");
+  let last = null;
+  const ctl = Lab.sliders(document.getElementById("d10ctl"), [
+    { id: "H",  label: "Height above ground \\(H\\)", min: 5, max: 120, step: 1, value: 30, unit: "m", tag: "assume" },
+    { id: "f",  label: "Focal length \\(f\\)", min: 1.5, max: 25, step: 0.1, value: 8.8, unit: "mm", digits: 1 },
+    { id: "p",  label: "Pixel pitch \\(p\\)", min: 0.8, max: 6, step: 0.01, value: 2.41, unit: "µm", digits: 2 },
+    { id: "sw", label: "Sensor width \\(s_w\\)", min: 3, max: 24, step: 0.01, value: 13.19, unit: "mm", digits: 2 },
+    { id: "V",  label: "Ground speed \\(V_g\\)", min: 0, max: 25, step: 0.5, value: Vcruise, unit: "m/s", digits: 1, tag: "assume", note: "magnitude of \\(\\vec V_g\\); 0 = hover" },
+    { id: "t",  label: "Exposure time \\(t_{exp}\\)", min: 0.1, max: 20, step: 0.1, value: 1, unit: "ms", tag: "assume", digits: 1 },
+    { id: "w",  label: "Pitch rate \\(|\\omega|\\)", min: 0, max: 3.5, step: 0.05, value: 0, unit: "rad/s", tag: "assume", note: "INAV full-stick default is 3.49 rad/s (200°/s)" }
+  ], v => { last = v; drawLab(v); }, [
+    { label: "FPV camera", values: CAMS.fpv },
+    { label: "Small survey camera", values: CAMS.survey },
+    { label: "Phone-class camera", values: CAMS.phone },
+    { label: "Lark cruise, calm air", values: { V: Vcruise, t: 1, w: 0 } },
+    { label: "Hover (Day 9)", values: { V: 0 } }
+  ]);
+
+  function drawLab(v) {
+    const H = v.H, f = v.f * 1e-3, p = v.p * 1e-6, sw = v.sw * 1e-3, Vg = v.V, t = v.t * 1e-3, w = v.w;
+    const g = gsd(H, p, f), W = swath(H, sw, f), phi = fovRad(sw, f);
+    const nb = D / g, bt = blurT(Vg, t, g), br = blurR(w, t, f, p);
+    ro.innerHTML = [
+      ["GSD", g >= 0.01 ? fmt(g * 100, 2) + " cm" : fmt(g * 1000, 2) + " mm", "ground per pixel"],
+      ["FOV across", fmt(phi * 180 / Math.PI, 1) + "°", "pinhole model"],
+      ["Swath w", fmt(W, 1) + " m", "ground width of one photo"],
+      ["Bottle", fmt(nb, 1) + " px", "pixels across 6.5 cm"],
+      ["Blur, motion", fmt(bt, 2) + " px", "V<sub>g</sub> t<sub>exp</sub> / GSD"],
+      ["Blur, rotation", fmt(br, 2) + " px", "f |ω| t<sub>exp</sub> / p"]
+    ].map(r => `<div><span>${r[0]}</span><b>${r[1]}</b><span>${r[2]}</span></div>`).join("");
+    drawSide(H, W, phi, Vg);
+    drawPix(g, bt + br, nb);
+    const pts = []; for (let h = 5; h <= 120; h += 1) pts.push([h, D / gsd(h, p, f)]);
+    Lab.plot(document.getElementById("d10chart"), { xLabel: "height H (m)", yLabel: "pixels across bottle", series: [{ pts }], points: [{ x: H, y: nb, label: fmt(nb, 1) + " px" }], hlines: [{ y: 1, label: "1 px" }] });
+  }
+
+  function drawSide(H, W, phi, Vg) {
+    side.innerHTML = "";
+    const s = 2;                     // 2 SVG units per meter, same both ways, so angles look right
+    const gy = 250, cx = 320, py = gy - H * s;
+    const defs = el("defs", {}, side);
+    const mk = el("marker", { id: "ahL", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse" }, defs); el("path", { d: "M0,0L10,5L0,10z", class: "fi" }, mk);
+    const mka = el("marker", { id: "ahLa", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto" }, defs); el("path", { d: "M0,0L10,5L0,10z", class: "fa" }, mka);
+    // scale bar and grid
+    for (let m = 0; m <= 120; m += 20) { const y = gy - m * s; el("line", { x1: 40, x2: 52, y1: y, y2: y, class: "lm" }, side); el("text", { x: 34, y: y + 4, "text-anchor": "end", class: "ts tm" }, side, m); }
+    el("text", { x: 58, y: 14, class: "ts tm" }, side, "height (m)");
+    // land and water
+    el("line", { x1: 50, x2: 635, y1: gy, y2: gy, class: "ln" }, side);
+    let grass = ""; for (let x = 56; x < 320; x += 12) grass += `M${x},${gy}v-${5 + (x % 3)}`; el("path", { d: grass, class: "lm" }, side);
+    let wave = `M320,${gy + 10}`; for (let x = 320; x < 630; x += 20) wave += "q5,-5 10,0t10,0"; el("path", { d: wave, class: "lm" }, side);
+    el("text", { x: 60, y: gy + 40, class: "ts tm" }, side, "land"); el("text", { x: 590, y: gy + 40, class: "ts tm" }, side, "water");
+    // cone, clipped to the drawing
+    const half = W / 2 * s, cut = 600;
+    el("path", { d: `M${cx},${py + 6} L${cx - Math.min(half, cut)},${gy} L${cx + Math.min(half, cut)},${gy} Z`, class: "cone" }, side);
+    // swath arrow
+    const xl = Math.max(56, cx - half), xr = Math.min(634, cx + half);
+    el("line", { x1: xl, x2: xr, y1: gy + 18, y2: gy + 18, class: "la", "marker-start": "url(#ahL)", "marker-end": "url(#ahL)" }, side);
+    el("text", { x: cx, y: gy + 40, "text-anchor": "middle", class: "ta ts" }, side, `swath ${fmt(W, 1)} m${half > 300 ? " (wider than drawing)" : ""}`);
+    // bottle (to scale it would be 0.13 units: drawn as a marker)
+    el("rect", { x: cx - 4, y: gy - 6, width: 8, height: 6, rx: 1.5, class: "fa" }, side);
+    // plane
+    const gp = el("g", { transform: `translate(${cx},${py})` }, side);
+    el("path", { d: "M-30,0 L22,0", class: "ln", style: "stroke-width:3" }, gp);
+    el("ellipse", { cx: -2, cy: -2, rx: 18, ry: 4, class: "fi" }, gp);
+    el("path", { d: "M-30,0 L-35,-9 L-26,0", class: "fi" }, gp);
+    el("line", { x1: 24, y1: -7, x2: 24, y2: 7, class: "ln", style: "stroke-width:2" }, gp);
+    el("rect", { x: -3, y: 2, width: 6, height: 5, class: "fa" }, gp);
+    // velocity arrow and height arrow
+    if (Vg > 0) { const L = 10 + Vg * 3; el("line", { x1: cx + 34, x2: cx + 34 + L, y1: py, y2: py, class: "la", "marker-end": "url(#ahLa)" }, side); el("text", { x: cx + 36, y: py - 8, class: "ta ts" }, side, `V⃗g ${fmt(Vg, 1)} m/s`); }
+    niceLabels(side);
+    el("line", { x1: 90, x2: 90, y1: py, y2: gy - 2, class: "ln", "marker-start": "url(#ahL)", "marker-end": "url(#ahL)" }, side);
+    el("text", { x: 96, y: (py + gy) / 2 + 4, class: "tb" }, side, `H = ${fmt(H, 0)} m`);
+    el("text", { x: 400, y: 18, class: "ts tm" }, side, `FOV ${fmt(phi * 180 / Math.PI, 1)}° (to scale, 1 m = 2 units)`);
+  }
+
+  function drawPix(g, blurPx, nb) {
+    pix.innerHTML = "";
+    const S = 240, o = 10;
+    let win = Math.max(0.2, 5 * g); win = Math.min(win, 60 * g);   // window shown, meters
+    const n = Math.max(1, Math.round(win / g)); win = n * g;
+    const cell = S / n, r = D / 2, c0 = win / 2, blurM = blurPx * g;
+    const sub = n > 40 ? 2 : 3, taps = blurM > 0 ? 7 : 1;
+    el("rect", { x: o, y: o, width: S, height: S, class: "fo" }, pix);
+    for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+      let hit = 0, tot = 0;
+      for (let a = 0; a < sub; a++) for (let b = 0; b < sub; b++) for (let k = 0; k < taps; k++) {
+        const x = (i + (a + 0.5) / sub) * g - c0 - (taps > 1 ? (k / (taps - 1) - 0.5) * blurM : 0);
+        const y = (j + (b + 0.5) / sub) * g - c0;
+        if (x * x + y * y <= r * r) hit++; tot++;
+      }
+      const cov = hit / tot;
+      if (cov > 0.01) el("rect", { x: o + i * cell, y: o + j * cell, width: cell + 0.3, height: cell + 0.3, class: "fa", "fill-opacity": cov.toFixed(3) }, pix);
+    }
+    if (n <= 60) { let d = ""; for (let i = 0; i <= n; i++) { const q = o + i * cell; d += `M${q},${o}v${S}M${o},${q}h${S}`; } el("path", { d, class: "lm", style: "stroke-width:.4;opacity:.6" }, pix); }
+    const k = S / win;
+    el("circle", { cx: o + S / 2, cy: o + S / 2, r: r * k, class: "ln dash", style: "stroke-width:1.2" }, pix);
+    document.getElementById("d10pixcap").innerHTML = `What the camera records: a ${fmt(win * 100, 1)} cm square of ground, ${n} × ${n} pixels. The dashed circle is the real 6.5 cm bottle seen from above. Stronger-colored cells collect more of its light. Blur smears along the flight direction (left to right): ${fmt(blurPx, 2)} px total.`;
+  }
+
+  /* ================= Calc BC: n_b(H) with its tangent line at 30 m ================= */
+  {
+    const fS = 8.8e-3, pS = 8.8e-3 / 3650, H0 = 30;
+    const nb = h => D * fS / (h * pS), slope = -nb(H0) / H0;
+    const curve = [], tan = [];
+    for (let h = 5; h <= 60; h += 0.5) curve.push([h, nb(h)]);
+    for (let h = 12; h <= 48; h += 1) tan.push([h, nb(H0) + slope * (h - H0)]);
+    Lab.plot(document.getElementById("d10calc"), { xLabel: "height H (m)", yLabel: "pixels across bottle n_b", yMax: 30,
+      series: [{ pts: curve, label: "n_b(H)" }, { pts: tan, dash: true, color: "ink", label: "tangent at 30 m" }],
+      points: [{ x: H0, y: nb(H0), label: "30 m: 7.9 px" }], legend: true });
+  }
+
+  /* ================= mission calculator ================= */
+  const mro = document.getElementById("d10mro"), verdict = document.getElementById("d10mverdict");
+  Lab.sliders(document.getElementById("d10mctl"), [
+    { id: "N",  label: "Pixels needed across the bottle \\(N\\)", min: 1, max: 40, step: 1, value: 10, unit: "px", tag: "unknown", note: "set by the AI model: a parameter, not a known value" },
+    { id: "b",  label: "Blur allowed \\(b_{max}\\)", min: 0.25, max: 3, step: 0.25, value: 1, unit: "px", tag: "assume" },
+    { id: "mf", label: "Focal length \\(f\\)", min: 1.5, max: 25, step: 0.1, value: 8.8, unit: "mm", digits: 1 },
+    { id: "mp", label: "Pixel pitch \\(p\\)", min: 0.8, max: 6, step: 0.01, value: 2.41, unit: "µm", digits: 2 },
+    { id: "msw", label: "Sensor width \\(s_w\\)", min: 3, max: 24, step: 0.01, value: 13.19, unit: "mm", digits: 2 },
+    { id: "mt", label: "Exposure time \\(t_{exp}\\)", min: 0.1, max: 20, step: 0.1, value: 1, unit: "ms", tag: "assume", digits: 1 }
+  ], v => {
+    const f = v.mf * 1e-3, p = v.mp * 1e-6, sw = v.msw * 1e-3, t = v.mt * 1e-3;
+    const Hm = D * f / (v.N * p), g = gsd(Hm, p, f), Vm = v.b * g / t, Wm = swath(Hm, sw, f);
+    const Vuse = Math.min(Vm, Vcruise), cov = Wm * Vuse;
+    mro.innerHTML = [
+      ["Highest height", fmt(Hm, 1) + " m", "H<sub>max</sub> = D f / (N p)"],
+      ["GSD there", fmt(g * 1000, 2) + " mm", "= D / N"],
+      ["Fastest ground speed", fmt(Vm, 1) + " m/s", "for blur ≤ b<sub>max</sub>"],
+      ["Swath there", fmt(Wm, 1) + " m", "one photo's width"],
+      ["Coverage", fmt(cov * 60 / 10000, 2) + " ha/min", "swath × speed, speed capped at 15 m/s; 1 ha = 10,000 m²"]
+    ].map(r => `<div><span>${r[0]}</span><b>${r[1]}</b><span>${r[2]}</span></div>`).join("");
+    const pts = []; for (let n = 1; n <= 40; n++) pts.push([n, D * f / (n * p)]);
+    Lab.plot(document.getElementById("d10mchart"), { xLabel: "pixels needed N", yLabel: "highest height (m)", series: [{ pts }], points: [{ x: v.N, y: Hm, label: fmt(Hm, 0) + " m" }], yMax: Math.min(150, Math.max(...pts.map(q => q[1]))) });
+    verdict.innerHTML = Vm >= Vcruise
+      ? `<b>Lark cruise works here.</b> At ${fmt(Hm, 1)} m the blur limit allows ${fmt(Vm, 1)} m/s, faster than the Lark's 15 m/s cruise (assumption). Fixed-wing survey flying is enough for this \\(N\\), camera and exposure.`
+      : `<b>Lark cruise is too fast here.</b> At ${fmt(Hm, 1)} m the blur limit allows only ${fmt(Vm, 1)} m/s, slower than the Lark's 15 m/s cruise (assumption). Options: a shorter exposure (if the light allows), accept fewer pixels (fly higher), slow down, or hover over targets (Day 9), which costs energy. Day 13 weighs these choices.`;
+    Lab.math(verdict);
+  });
+}
+</script>
+</body>
+</html>

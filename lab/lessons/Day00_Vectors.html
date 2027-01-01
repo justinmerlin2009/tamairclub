@@ -1,0 +1,1435 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="../../images/logo.png">
+<script src="../firebase-config.js"></script>
+<script src="../cloud.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 0 · Vectors: the language of direction</title>
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="lab.css">
+<style>
+/* Day 0 (vectors) lesson-specific styles */
+svg.drag{touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+svg.drag:active{cursor:grabbing}
+.fig .ink{stroke:var(--ink)} .fig .acc{stroke:var(--acc)} .fig .mut{stroke:var(--mut)} .fig .ln{stroke:var(--line)}
+.fig .fink{fill:var(--ink)} .fig .facc{fill:var(--acc)} .fig .fmut{fill:var(--mut)} .fig .fcard{fill:var(--card)} .fig .fsoft{fill:var(--soft)} .fig .facc2{fill:var(--acc2)} .fig .fnone{fill:none}
+.fig text.small{font-size:11px;fill:var(--mut)}
+.fig text.b{font-weight:700}
+.fig text.lbl{font-weight:700;font-size:14px}
+.hero .heroviz svg text{font:12.5px Inter,sans-serif;fill:var(--ink)}
+.hero .heroviz figcaption{font-size:12.5px;color:var(--mut);margin-top:6px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px;align-items:start}
+.btnrow{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.btnrow button{font-size:14px;padding:8px 12px}
+.hint{font-size:13.5px;color:var(--mut)}
+.mono{font-family:"SF Mono",Menlo,Consolas,monospace;font-size:14px}
+pre.code{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:13.5px;line-height:1.5}
+.preview{border-left:3px dashed var(--mut);padding:4px 14px;margin:14px 0}
+.preview::before{content:"Preview (labeled): we come back to this later";display:block;font-weight:700;color:var(--mut);font-size:14px;margin-bottom:4px}
+.check{border-left:3px solid var(--acc);padding:4px 14px;margin:12px 0}
+.check::before{content:"Number check";display:block;font-weight:700;color:var(--acc);font-size:14px;margin-bottom:2px}
+.everyday{border-left:3px solid var(--line);padding:4px 14px;margin:12px 0}
+.everyday::before{content:"Everyday example";display:block;font-weight:700;color:var(--mut);font-size:14px;margin-bottom:2px}
+.warnbox{background:var(--warnbg);color:var(--ink);border-radius:8px;padding:10px 14px;margin:12px 0}
+.warnbox b:first-child{color:var(--warn)}
+/* sorting game */
+.sortlist{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:8px;margin:10px 0}
+.sortitem{border:1px solid var(--line);border-radius:10px;padding:9px 12px;background:var(--card)}
+.sortitem .row1{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sortitem .nm{font-weight:600;flex:1 1 9em}
+.sortitem .pick{display:flex;gap:6px}
+.sortitem .pick button{font-size:13.5px;padding:6px 10px;min-height:38px;background:transparent;color:var(--acc);border:1px solid var(--acc)}
+.sortitem .pick button[aria-pressed=true]{background:var(--acc);color:var(--onacc)}
+.sortitem .why{display:none;font-size:14px;color:var(--mut);margin-top:6px}
+.sortitem.answered .why{display:block}
+.sortitem .verdict{font-weight:700;font-size:13px}
+.sortitem.right .verdict{color:var(--acc)} .sortitem.wrong .verdict{color:var(--warn)}
+.score{font-weight:700;color:var(--acc)}
+/* tables */
+table.cmp{font-size:14.5px;margin:6px 0}
+table.cmp th{font-size:12.5px}
+table.cmp td:first-child{font-weight:600}
+table.nota td{vertical-align:middle}
+table.nota td:nth-child(2){white-space:nowrap}
+.fig-cap{font-size:13px;color:var(--mut);margin-top:6px}
+figure.photo.small{max-width:340px}
+#wind figure.photo{max-width:380px}
+.checkq figure.photo{max-width:320px}
+.inline-out{font-family:"SF Mono",Menlo,monospace;color:var(--acc)}
+</style>
+</head>
+<body data-day="20">
+
+<!-- shared arrowhead markers (outside the screens so they are never hidden) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <marker id="d0ink" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--ink)"/></marker>
+    <marker id="d0acc" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="13" markerHeight="13" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--acc)"/></marker>
+    <marker id="d0mut" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--mut)"/></marker>
+  </defs>
+</svg>
+
+<header class="lesson-head"><div class="hero">
+  <div>
+    <div id="coursepath"></div>
+    <span class="tag">TamAir Research Lab · Day 0 · before Day 1</span>
+    <h1>Vectors: the language of direction</h1>
+    <p>Your Lark flies at 15 m/s. That number alone can't tell you where the plane ends up, what the wing feels, or which way the forces push. Today you learn the math that carries direction: vectors. Every later lesson is written in it.</p>
+    <div class="plan"><span>5 min · the question</span><span>15 min · scalar or vector?</span><span>20 min · trig</span><span>25 min · vector operations</span><span>10 min · notations</span><span>15 min · physics</span><span>10 min · wind lab</span><span>10 min · Calc BC</span><span>10 min · bigger machines</span><span>15 min · code</span><span>15 min · exercise</span></div>
+  </div>
+  <figure class="heroviz">
+    <svg id="hero" class="fig" viewBox="0 0 460 280" role="img" aria-label="Top view of the Lark heading east at 15 meters per second through air that is moving north at 5 meters per second. The ground velocity arrow points between them and is 15.8 meters per second long, not 20."></svg>
+    <figcaption>15 m/s through the air plus 5 m/s of wind gives 15.8 m/s over the ground, not 20. Direction changes the answer.</figcaption>
+  </figure>
+</div></header>
+
+<main class="wrap">
+
+<!-- ===================================================== 1 -->
+<section class="step" id="question" data-title="The question">
+  <h2>1 · "15 m/s" isn't enough to know where you go</h2>
+  <p class="focus">Focus: a size alone (15 m/s) doesn't say where the plane goes. You also need a direction.</p>
+  <p class="vars"><b>Today:</b> vectors from zero, the math of direction. <b>About 2½ hours</b> (fine to split across two days). <b>By the end you can</b> split an arrow into components, add arrows, and find where wind pushes your Lark.</p>
+  <div class="card">
+    <h3>Last time → today</h3>
+    <p>On the <a href="Reference_Notation_Units.html">Reference page</a> you met the International System of Units (SI): m, kg, s, and units built from them, like N = kg·m/s². Two warm-ups, then today puts those units on arrows.</p>
+    <div class="checkq" data-answer="b"><p class="qq">Warm-up 1 · Flightory gives the Lark's best speed as 50–60 km/h. What is 54 km/h in m/s? (1 km/h = 1000 m / 3600 s, so divide by 3.6.)</p>
+      <div class="opts"><label><input type="radio" name="d0w1" value="a"> 194 m/s</label><label><input type="radio" name="d0w1" value="b"> 15 m/s</label><label><input type="radio" name="d0w1" value="c"> 54 m/s</label><label><input type="radio" name="d0w1" value="d"> 0.9 m/s</label></div>
+      <div class="why"><b>15 m/s.</b> \(54 / 3.6 = 15\). A meter per second is bigger than a kilometer per hour (3.6 times bigger), so the number gets smaller. That's the 15 m/s cruise airspeed used all through this lesson.</div></div>
+    <div class="checkq" data-answer="d"><p class="qq">Warm-up 2 · The newton (N), the unit of force, written in SI base units is…</p>
+      <div class="opts"><label><input type="radio" name="d0w2" value="a"> kg·m/s</label><label><input type="radio" name="d0w2" value="b"> kg/m²</label><label><input type="radio" name="d0w2" value="c"> m/s²</label><label><input type="radio" name="d0w2" value="d"> kg·m/s²</label></div>
+      <div class="why"><b>kg·m/s².</b> Force = mass × acceleration, so kg × m/s². Today you'll see that a force also has a direction, which is what makes it a vector.</div></div>
+  </div>
+  <p class="lead">You launch your airframe, the Flightory Lark, and point it due east. It moves through the air at 15 m/s (its <b>airspeed</b>). A steady 5 m/s wind blows from the south toward the north. You hold that heading for one minute.</p>
+  <div class="two">
+    <svg id="qfig" class="fig" viewBox="0 0 360 230" role="img" aria-label="Map: launch point, 900 meters east through the air, 300 meters north carried by the wind, and the actual straight path between."></svg>
+    <div>
+      <div class="predict">
+        <h4>Prediction 1 · where are you after 60 s?</h4>
+        <p>Where is the Lark after 60 seconds, measured from the launch point over the ground?</p>
+        <div class="opts">
+          <label><input type="radio" name="d0p1" value="a"> 900 m due east</label>
+          <label><input type="radio" name="d0p1" value="b"> 1200 m due east (15 + 5 = 20 m/s)</label>
+          <label><input type="radio" name="d0p1" value="c"> About 950 m, a bit north of east</label>
+          <label><input type="radio" name="d0p1" value="d"> 600 m due east (15 − 5 = 10 m/s)</label>
+        </div>
+        <button type="button" class="ghost" data-reveal="d0r1">Check</button>
+        <div class="reveal" id="d0r1"><b>About 950 m, about 18° north of east.</b> In 60 s the Lark moves 15 × 60 = 900 m east <i>through the air</i>. Meanwhile the whole block of air drifts 5 × 60 = 300 m north, carrying the plane with it. The two motions are at right angles, so the straight-line distance is \(\sqrt{900^2 + 300^2} \approx 949\) m (Pythagoras), not 900 + 300. You'll compute the 18.4° on screen 9. To get this right we had to keep track of <b>how much</b> and <b>which way</b> at the same time. A quantity that carries both is a <b>vector</b>.</div>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>Where this fits</h3>
+    <ul>
+      <li>Today you learn vectors from zero. After today, <a href="Day01_Stick_to_Force.html">Day 1</a> treats forces as arrows, <a href="Day02_Vectors_Radio_Sensors.html">Day 2</a> applies vectors to wind and sensors, and Days 3–5 build a simulator out of them.</li>
+      <li>One idea per screen. Predict before you check. Drag the round handles in the diagrams.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ===================================================== 2 -->
+<section class="step" id="sort" data-title="Scalar or vector?">
+  <h2>2 · Sorting game: scalar or vector?</h2>
+  <p class="focus">Focus: ask "does it make sense to say which way it points?" If yes, it's a vector. If no, it's a scalar.</p>
+  <div class="scroll"><svg id="sortfig" class="fig" style="min-width:560px" viewBox="0 0 640 170" role="img" aria-label="Left: scalars shown as single readings on a scale (12 degrees Celsius, 1.5 kilograms, 300 seconds). Right: vectors shown as arrows with a size and a direction (wind 5 meters per second toward the north, weight 14.7 newtons down)."></svg></div>
+  <div class="two">
+    <div>
+      <p>A <b>scalar</b> is one number with a unit: "15.2 V", "12 °C", "300 s". "Which way does 12 °C point?" makes no sense.</p>
+      <p>A <b>vector</b> needs a size <i>and</i> a direction: "15 m/s east", "14.7 N straight down". Drop the direction and you lose real information, as the wind just showed.</p>
+    </div>
+    <div class="everyday">If a friend says "walk 200 m" you can't find the café. "Walk 200 m north" you can. The first is a distance (scalar). The second is a displacement (vector).</div>
+  </div>
+  <p>Sort each quantity. You get feedback right away, with the reason. <span class="score" id="sortScore"></span></p>
+  <div class="sortlist" id="sortlist"></div>
+  <p class="hint">Some are traps on purpose (speed, weight, pressure, airspeed): in everyday language one word often names both a vector and its size.</p>
+</section>
+
+<!-- ===================================================== 3 -->
+<section class="step" id="kinds" data-title="Four kinds">
+  <h2>3 · Four different things: vector, magnitude, component, signed scalar</h2>
+  <p class="focus">Focus: a vector, its magnitude, its components and a signed scalar are four different kinds of thing. Only the first one has a direction.</p>
+  <div class="two">
+    <svg id="kindsfig" class="fig" viewBox="0 0 360 260" role="img" aria-label="A velocity arrow V a of length 15 at 10 degrees above horizontal, with its x component 14.77 and y component 2.60 drawn as dashed legs, and a separate thermometer showing minus 5 degrees Celsius."></svg>
+    <div>
+      <p>Take the Lark climbing gently: velocity relative to the air \(\vec V_a\), 15 m/s at 10° above the horizon.</p>
+      <ol>
+        <li><b>The vector</b> \(\vec V_a\): the whole arrow, size and direction together.</li>
+        <li><b>Its magnitude</b> \(V = |\vec V_a| = 15\) m/s: the arrow's length, called <b>airspeed</b>. <b>Never negative.</b></li>
+        <li><b>Its components</b> \(V_x, V_y\): the dashed legs. <b>Signed scalars</b>: in a descent \(V_y < 0\).</li>
+        <li><b>A signed scalar</b> with no arrow at all: temperature (−5 °C), pitch angle \(\theta\) (−3° = nose down).</li>
+      </ol>
+    </div>
+  </div>
+  <div class="scroll"><table class="cmp">
+    <thead><tr><th>Kind</th><th>Example</th><th>Has a direction?</th><th>Can be negative?</th><th>How we write it</th></tr></thead>
+    <tbody>
+      <tr><td>Vector</td><td>velocity \(\vec V_a\), weight \(\vec W\)</td><td>yes</td><td>no (a direction, not a sign)</td><td>arrow on top: \(\vec V_a\)</td></tr>
+      <tr><td>Magnitude</td><td>airspeed \(V\), weight \(W = 14.7\) N</td><td>no</td><td><b>never</b></td><td>plain letter: \(V = |\vec V_a|\)</td></tr>
+      <tr><td>Component</td><td>\(V_y = -1.5\) m/s (sinking)</td><td>no, but the sign means "which way along the axis"</td><td>yes</td><td>subscript: \(V_x, V_y\)</td></tr>
+      <tr><td>Signed scalar</td><td>pitch angle \(\theta\), temperature</td><td>no</td><td>yes</td><td>plain letter: \(\theta\)</td></tr>
+      <tr><td>Plain scalar</td><td>mass \(m\), time \(t\), energy \(E\)</td><td>no</td><td>no (mass, energy stored) or by convention</td><td>plain letter</td></tr>
+    </tbody>
+  </table></div>
+  <div class="predict">
+    <h4>Prediction 2 · is a component a vector?</h4>
+    <p>Your Lark is sinking: \(V_y = -1.5\) m/s. Is "−1.5 m/s" a vector?</p>
+    <div class="opts">
+      <label><input type="radio" name="d0p2" value="a"> Yes, the minus sign gives it a direction</label>
+      <label><input type="radio" name="d0p2" value="b"> No, it's a signed scalar (a component)</label>
+      <label><input type="radio" name="d0p2" value="c"> No, it's a magnitude</label>
+    </div>
+    <button type="button" class="ghost" data-reveal="d0r2">Check</button>
+    <div class="reveal" id="d0r2"><b>A signed scalar.</b> It's one number. The minus sign only means "down along the y axis", and it only means that because we agreed y points up. The vector is the whole arrow \(\vec V_a = (V_x, V_y)\). It also isn't a magnitude, because a magnitude can never be −1.5.</div>
+  </div>
+  <div class="card">
+    <h4>Torque: a vector that we'll treat as a signed scalar</h4>
+    <p>Torque (the "twisting strength" of a force, Day 1) is really a vector along the axis something turns about. Pitching turns about one axis only (wing tip to wing tip), so only one component matters. We call it \(M\) [N·m], a signed scalar: positive nose up. Same for the pitch rate \(\omega\).</p>
+  </div>
+</section>
+
+<!-- ===================================================== 4 -->
+<section class="step" id="arrow" data-title="The arrow picture">
+  <h2>4 · A vector is an arrow you can slide around</h2>
+  <p class="focus">Focus: only length and direction define a vector. Where you draw it doesn't matter.</p>
+  <div class="two">
+    <div>
+      <svg id="freefig" class="fig drag" viewBox="0 0 360 280" tabindex="0" role="img" aria-label="Draggable arrow on a grid. Drag the middle of the arrow to move it, drag the tip to change it. The readout shows that moving it does not change its length, direction or components."></svg>
+      <p class="hint">Drag the <b>middle</b> handle to slide the arrow. Drag the <b>tip</b> handle to change it. Watch the readout.</p>
+    </div>
+    <div>
+      <div class="readout" id="freeout"></div>
+      <p>We draw a vector as an <b>arrow</b>. Its <b>length</b> (on a scale, like 1 square = 1 m/s) shows the magnitude. Its <b>direction</b> shows the direction. It starts at the <b>tail</b> and ends at the <b>head</b>.</p>
+      <p>Slide the arrow: length and direction stay, so it's the <b>same vector</b>. That's why we can draw a force at the center of gravity (CG) or the wind at the nose, wherever it's clearest. (Where a force <i>acts</i> matters for rotation: torque, Days 1 and 5.)</p>
+    </div>
+  </div>
+  <div class="scroll"><svg id="eqfig" class="fig" style="min-width:520px" viewBox="0 0 640 170" role="img" aria-label="Five arrows labeled A to E. A, B and D have the same length and direction. C points the opposite way. E is parallel but twice as long."></svg></div>
+  <div class="predict">
+    <h4>Prediction 3 · equal, opposite, different</h4>
+    <p>Which arrows in the picture above are the <b>same vector</b> as A?</p>
+    <div class="opts">
+      <label><input type="radio" name="d0p3" value="a"> B and D</label>
+      <label><input type="radio" name="d0p3" value="b"> B, C and D</label>
+      <label><input type="radio" name="d0p3" value="c"> B, D and E</label>
+      <label><input type="radio" name="d0p3" value="d"> Only B (D is in a different place)</label>
+    </div>
+    <button type="button" class="ghost" data-reveal="d0r3">Check</button>
+    <div class="reveal" id="d0r3"><b>B and D.</b> Same length, same direction, so they're equal: \(\vec B = \vec A\), \(\vec D = \vec A\), even though they sit in different places. <b>C</b> has the same length but the opposite direction: it is the <b>negative</b>, \(\vec C = -\vec A\) (screen 13). <b>E</b> points the same way but is twice as long: \(\vec E = 2\vec A\). Two vectors are equal only when <i>both</i> their magnitude and direction match. One more special vector: the <b>zero vector</b> \(\vec 0\), length 0, no direction. That's the net force on a plane in steady, straight, level flight.</div>
+  </div>
+</section>
+
+<!-- ===================================================== 5 -->
+<section class="step" id="trig" data-title="Right triangles">
+  <h2>5 · Right triangles: SOH-CAH-TOA</h2>
+  <p class="focus">Focus: sine, cosine and tangent are just ratios of the sides of a right triangle. Every slanted arrow is the long side of one.</p>
+  <div class="two">
+    <div>
+      <svg id="trifig" class="fig" viewBox="0 0 360 250" role="img" aria-label="Right triangle with hypotenuse, opposite and adjacent sides labeled relative to angle phi; it changes with the sliders."></svg>
+      <div class="ctrl" id="trictl"></div>
+    </div>
+    <div>
+      <p>Call one of the other angles \(\varphi\) ("phi"). Math books write \(\theta\), but this course saves \(\theta\) for pitch angle.</p>
+      <ul>
+        <li><b>hypotenuse</b> \(h\): the longest side, across from the right angle;</li>
+        <li><b>opposite</b>: the side across from \(\varphi\);</li>
+        <li><b>adjacent</b>: the side next to \(\varphi\) that isn't the hypotenuse.</li>
+      </ul>
+      <p class="eq">\[\sin\varphi = \frac{\text{opposite}}{\text{hypotenuse}}\qquad \cos\varphi = \frac{\text{adjacent}}{\text{hypotenuse}}\]\[\tan\varphi = \frac{\text{opposite}}{\text{adjacent}}\qquad\text{(scalar equations)}\]</p>
+      <p><b>SOH-CAH-TOA</b>: Sine = Opposite/Hypotenuse, Cosine = Adjacent/Hypotenuse, Tangent = Opposite/Adjacent.</p>
+      <div class="readout" id="triout"></div>
+    </div>
+  </div>
+  <div class="two">
+    <div class="check">The 3-4-5 triangle: legs 3 and 4, hypotenuse 5 (because \(3^2+4^2 = 25 = 5^2\)). For the angle across from the 3: \(\sin\varphi = 3/5 = 0.6\), \(\cos\varphi = 4/5 = 0.8\), \(\tan\varphi = 3/4 = 0.75\). Press the 3-4-5 preset and compare.</div>
+    <div class="everyday">A 5 m ladder leans against a wall at 60° from the ground. Its foot is \(5\cos 60^\circ = 2.5\) m from the wall, and it reaches \(5\sin 60^\circ \approx 4.33\) m up. Ratios have no units: m/m.</div>
+  </div>
+  <p>The ratios depend only on the angle, not the size (try 6-8-10). Turned around: \(\text{opposite} = h\sin\varphi\), \(\text{adjacent} = h\cos\varphi\).</p>
+</section>
+
+<!-- ===================================================== 6 -->
+<section class="step" id="circle" data-title="Unit circle">
+  <h2>6 · The unit circle: trig for every direction</h2>
+  <p class="focus">Focus: on a circle of radius 1, the point at angle \(\varphi\) is exactly \((\cos\varphi, \sin\varphi)\). That works for any angle, even past 90°.</p>
+  <div class="two">
+    <div>
+      <svg id="ucfig" class="fig drag" viewBox="0 0 340 340" tabindex="0" role="img" aria-label="Unit circle. Drag the point around the circle; its x coordinate is cosine of phi and its y coordinate is sine of phi."></svg>
+      <div class="btnrow" id="ucbtns"></div>
+    </div>
+    <div>
+      <p>A triangle can only have angles up to 90°. But a plane can point in any direction, including backward and down. The <b>unit circle</b> fixes this.</p>
+      <p>Draw a circle of radius 1 centered on the origin. Start at the point (1, 0) on the +x axis and turn <b>counter-clockwise</b> by an angle \(\varphi\). The point you land on <b>defines</b>:</p>
+      <p class="eq">\[(\cos\varphi,\ \sin\varphi) = \text{the point on the unit circle at angle }\varphi\]</p>
+      <p>For angles between 0° and 90° this matches SOH-CAH-TOA (hypotenuse = 1). Beyond 90° it keeps going, and the <b>signs</b> come out right automatically.</p>
+      <div class="readout" id="ucout"></div>
+      <p class="hint">Turning clockwise gives negative angles: −90° is straight down, the same point as 270°.</p>
+    </div>
+  </div>
+  <div class="predict">
+    <h4>Prediction 4 · signs in the second quadrant</h4>
+    <p>Without dragging yet: what are the signs of \(\cos 120^\circ\) and \(\sin 120^\circ\)?</p>
+    <div class="opts">
+      <label><input type="radio" name="d0p4" value="a"> cos +, sin +</label>
+      <label><input type="radio" name="d0p4" value="b"> cos −, sin +</label>
+      <label><input type="radio" name="d0p4" value="c"> cos −, sin −</label>
+      <label><input type="radio" name="d0p4" value="d"> cos +, sin −</label>
+    </div>
+    <button type="button" class="ghost" data-reveal="d0r4">Check</button>
+    <div class="reveal" id="d0r4"><b>cos −, sin +.</b> 120° is up and to the <i>left</i>: the point is left of the y axis (x negative) and above the x axis (y positive). \(\cos 120^\circ = -0.5\), \(\sin 120^\circ \approx 0.866\). Drag the point to 120° to see it. Remember "left = negative cosine, down = negative sine".</div>
+  </div>
+</section>
+
+<!-- ===================================================== 7 -->
+<section class="step" id="radians" data-title="Radians">
+  <h2>7 · Radians: the angle unit calculus uses</h2>
+  <p class="focus">Focus: an angle in radians is arc length divided by radius. Inside equations and code we always use radians.</p>
+  <div class="two">
+    <svg id="radfig" class="fig" viewBox="0 0 340 250" role="img" aria-label="A circle of radius r with an arc of length r marked, which subtends one radian, about 57.3 degrees."></svg>
+    <div>
+      <p>Degrees are a human choice (360 parts per turn). Radians come from the circle itself: walk an arc of length \(s\) on a circle of radius \(r\), and the angle is</p>
+      <p class="eq">\[\varphi = \frac{s}{r}\quad\text{(scalar equation)}\]</p>
+      <div class="units">\([\varphi] = \text{m}/\text{m}\): no units at all. "rad" is a reminder of how we measured it, not a real unit.</div>
+      <p>A full turn walks the circumference \(2\pi r\), so:</p>
+      <p class="eq">\[360^\circ = 2\pi\ \text{rad}\]\[1\ \text{rad} = \frac{180^\circ}{\pi} \approx 57.3^\circ\qquad 1^\circ = \frac{\pi}{180}\ \text{rad} \approx 0.01745\ \text{rad}\]</p>
+    </div>
+  </div>
+  <div class="scroll"><table class="cmp">
+    <thead><tr><th>Degrees</th><td>0°</td><td>30°</td><td>45°</td><td>60°</td><td>90°</td><td>180°</td><td>270°</td><td>360°</td></tr></thead>
+    <tbody><tr><th>Radians</th><td>0</td><td>\(\pi/6\approx0.524\)</td><td>\(\pi/4\approx0.785\)</td><td>\(\pi/3\approx1.047\)</td><td>\(\pi/2\approx1.571\)</td><td>\(\pi\approx3.142\)</td><td>\(3\pi/2\approx4.712\)</td><td>\(2\pi\approx6.283\)</td></tr></tbody>
+  </table></div>
+  <div class="two">
+    <div class="card">
+      <h4>Why calculus insists on radians</h4>
+      <p>\(\frac{d}{dx}\sin x = \cos x\) is only true with \(x\) in radians. Near 0, \(\sin(0.01) \approx 0.01\): slope 1. In degrees, \(\sin(0.01^\circ) \approx 0.000175\): slope \(\pi/180\). Every trig derivative would carry that messy factor.</p>
+    </div>
+    <div class="card">
+      <h4>The bug you will hit in code</h4>
+      <p>Python's <code>math.sin</code> expects radians. <code>math.sin(30)</code> gives \(\sin(30\ \text{rad}) \approx -0.988\), not 0.5. Convert first: <code>math.sin(math.radians(30))</code>. Live: <span class="inline-out" id="radbug"></span></p>
+    </div>
+  </div>
+  <div class="check">A Lark loiter circle of radius 40 m: flying a quarter-turn (\(\pi/2\) rad) covers an arc \(s = r\varphi = 40 \times 1.571 = 62.8\) m. At 15 m/s that takes 4.2 s.</div>
+</section>
+
+<!-- ===================================================== 8 -->
+<section class="step" id="components" data-title="Components">
+  <h2>8 · Components: breaking an arrow into x and y</h2>
+  <p class="focus">Focus: any 2D vector is "so much along x, plus so much along y". Those two signed numbers are its components: \(V_x = V\cos\varphi\), \(V_y = V\sin\varphi\).</p>
+  <div class="two">
+    <div>
+      <svg id="compfig" class="fig drag" viewBox="0 0 360 320" tabindex="0" role="img" aria-label="Draggable velocity arrow from the origin on a grid with its x and y components drawn as dashed arrows; the readout shows magnitude, angle and components."></svg>
+      <div class="btnrow" id="compbtns"></div>
+    </div>
+    <div>
+      <p>Tail at the origin, drop a line from the tip to the x axis: a right triangle. The vector is the hypotenuse; the legs are its <b>components</b>. With \(V = |\vec V|\) and \(\varphi\) counter-clockwise from +x:</p>
+      <p class="eq">\[V_x = V\cos\varphi,\qquad V_y = V\sin\varphi\qquad\text{(two scalar equations)}\]</p>
+      <div class="units">\([V_x] = [V]\cdot[\cos\varphi] = \text{m/s}\times(\text{no unit}) = \text{m/s}\). Components carry the vector's unit.</div>
+      <p>Thanks to the unit circle, this works in every direction: point back and down and both components come out negative.</p>
+      <div class="readout" id="compout"></div>
+    </div>
+  </div>
+  <div class="check">The Lark climbing at 15 m/s along a path 10° above the horizon: \(V_x = 15\cos 10^\circ = 15 \times 0.985 = 14.77\) m/s forward and \(V_y = 15\sin 10^\circ = 15 \times 0.174 = 2.60\) m/s up. So it gains 2.6 m of height every second. The preset "Lark climb 10°" shows it.</div>
+<h4>Quick check</h4>
+  <div class="checkq" data-answer="c"><p class="qq">A velocity of 10 m/s pointing straight up (\(\varphi = 90^\circ\)). What are its components \((V_x, V_y)\)? (\(\cos 90^\circ = 0\), \(\sin 90^\circ = 1\))</p>
+    <div class="opts"><label><input type="radio" name="d0c1" value="a"> (10, 10) m/s</label><label><input type="radio" name="d0c1" value="b"> (10, 0) m/s</label><label><input type="radio" name="d0c1" value="c"> (0, 10) m/s</label><label><input type="radio" name="d0c1" value="d"> (0, 0) m/s</label></div>
+    <div class="why">Nice if you got <b>(0, 10) m/s</b>. \(V_x = 10\cos 90^\circ = 0\): none of the arrow lies along x. \(V_y = 10\sin 90^\circ = 10\): all of it lies along y. If you picked (10, 0), you swapped cos and sin: cos goes with the x leg (adjacent), sin with the y leg.</div></div>
+  <p class="hint">Axes in this course (side view): x horizontal forward, y vertically <b>up</b>, like math class. In a map (top) view on screens 1, 12 and 17: x east, y north. (On screen 18, x runs along the runway.)</p>
+</section>
+
+<!-- ===================================================== 9 -->
+<section class="step" id="back" data-title="Back from components">
+  <h2>9 · Back from components: Pythagoras and atan2</h2>
+  <p class="focus">Focus: magnitude comes from Pythagoras. Direction comes from atan2, not atan, because atan can't tell left from right.</p>
+  <div class="two">
+    <div>
+      <svg id="backfig" class="fig drag" viewBox="0 0 360 320" tabindex="0" role="img" aria-label="Draggable arrow; the readout compares the plain inverse tangent with the two-argument atan2 and flags when the plain one gives the wrong direction."></svg>
+      <div class="btnrow" id="backbtns"></div>
+    </div>
+    <div>
+      <p><b>Magnitude.</b> The components are the legs of a right triangle and the vector is its hypotenuse, so by Pythagoras:</p>
+      <p class="eq">\[V = |\vec V| = \sqrt{V_x^2 + V_y^2}\qquad\text{(scalar equation)}\]</p>
+      <div class="units">\(\sqrt{(\text{m/s})^2 + (\text{m/s})^2} = \text{m/s}\). And because we square first, the answer is never negative.</div>
+      <p><b>Direction.</b> \(\tan\varphi = V_y/V_x\), so it looks like \(\varphi = \arctan(V_y/V_x)\). The trap: \((3, 4)\) and \((-3, -4)\) give the same ratio \(4/3\), yet they point in opposite directions. Plain arctan only returns angles between −90° and +90°, so it can never point left. It also breaks when \(V_x = 0\) (divide by zero).</p>
+      <p>The fix is the two-argument function <b>atan2</b>\((V_y, V_x)\), \(y\) first. It looks at both signs separately and returns the right angle in all four quadrants, between −180° and +180°.</p>
+      <div class="readout" id="backout"></div>
+    </div>
+  </div>
+  <div class="predict">
+    <h4>Prediction 5 · the quadrant trap</h4>
+    <p>A vector has components \((-3, -4)\). What does plain \(\arctan(V_y/V_x)\) give, and what is the true direction?</p>
+    <div class="opts">
+      <label><input type="radio" name="d0p5" value="a"> both give 53.1°</label>
+      <label><input type="radio" name="d0p5" value="b"> arctan gives 53.1°, the truth is −126.9° (= 233.1°)</label>
+      <label><input type="radio" name="d0p5" value="c"> arctan gives −53.1°, the truth is 53.1°</label>
+    </div>
+    <button type="button" class="ghost" data-reveal="d0r5">Check</button>
+    <div class="reveal" id="d0r5"><b>arctan says 53.1°, which points up and right. The arrow actually points down and left: atan2(−4, −3) = −126.9°</b>, the same direction as 233.1°. The magnitude is \(\sqrt{9 + 16} = 5\) either way. Press the "(−3, −4)" preset to see the warning. And here is screen 1 finished: ground velocity \((15, 5)\) m/s has magnitude \(\sqrt{250} = 15.81\) m/s and direction atan2(5, 15) = 18.4° north of east.</div>
+  </div>
+</section>
+
+<!-- ===================================================== 10 -->
+<section class="step" id="unitvec" data-title="Unit vectors">
+  <h2>10 · Unit vectors: \(\hat x\), \(\hat y\) and "pure direction"</h2>
+  <p class="focus">Focus: a unit vector has length exactly 1 and no unit. It's pure direction. Any vector is a number times \(\hat x\) plus a number times \(\hat y\).</p>
+  <div class="two">
+    <svg id="uvfig" class="fig" viewBox="0 0 360 280" role="img" aria-label="The vector (3, 4) built as 3 copies of x-hat plus 4 copies of y-hat; its unit vector u-hat of length 1 points the same way."></svg>
+    <div>
+      <p>\(\hat x\) ("x-hat") is an arrow of length 1 along +x; \(\hat y\) is length 1 along +y. The hat means "length 1". Any vector is</p>
+      <p class="eq">\[\vec V = V_x\,\hat x + V_y\,\hat y\qquad\text{(vector equation)}\]</p>
+      <p>A recipe: \(V_x\) steps along \(\hat x\), then \(V_y\) along \(\hat y\). Same as \((V_x, V_y)\). The <b>unit vector</b> along any \(\vec V\) is \(\vec V\) divided by its length:</p>
+      <p class="eq">\[\hat u = \frac{\vec V}{V} = \left(\frac{V_x}{V},\ \frac{V_y}{V}\right) = (\cos\varphi,\ \sin\varphi)\]</p>
+      <div class="units">\(\frac{\text{m/s}}{\text{m/s}}\): no unit. The unit lives on the number in front: \(\vec V = V\,\hat u\) = (15 m/s) × (a direction).</div>
+    </div>
+  </div>
+  <div class="check">\(\vec V = (3, 4)\) m/s has \(V = 5\) m/s, so \(\hat u = (3/5, 4/5) = (0.6, 0.8)\). Its length: \(\sqrt{0.36 + 0.64} = \sqrt{1} = 1\). And \(0.6 = \cos 53.1^\circ\), \(0.8 = \sin 53.1^\circ\): the unit vector is a point on the unit circle.</div>
+  <div class="everyday">"Heading 090" is pure direction, a unit vector. "Heading 090 at 15 m/s" scales it into a velocity. Gravity: \(\vec g = g\,(-\hat y)\), \(g = 9.81\) m/s² <span class="ver">constant</span> (standard gravity 9.80665, rounded).</div>
+  <p class="hint">Physics and math books often write \(\hat i, \hat j\) instead of \(\hat x, \hat y\). Same arrows (screen 14).</p>
+</section>
+
+<!-- ===================================================== 11 -->
+<section class="step" id="add" data-title="Adding: tip to tail">
+  <h2>11 · Adding vectors: tip to tail</h2>
+  <p class="focus">Focus: to add \(\vec a + \vec b\), draw \(\vec b\) starting at the tip of \(\vec a\). The sum goes from the first tail to the last tip.</p>
+  <div class="two">
+    <div>
+      <svg id="addfig" class="fig drag" viewBox="0 0 360 320" tabindex="0" role="img" aria-label="Tip-to-tail addition: drag the tips of vectors a and b; the sum a plus b runs from the tail of a to the tip of b. Optionally shows the parallelogram."></svg>
+      <div class="btnrow" id="addbtns"></div>
+    </div>
+    <div>
+      <p>Walk 3 m east, then 4 m north. Draw the first arrow, start the second where the first ended. The arrow from start to finish is the <b>sum</b>: 5 m long.</p>
+      <p>The same rule adds velocities (air + wind) and forces (lift + weight + thrust + drag). Only add vectors with the <b>same units</b>.</p>
+      <p>Order doesn't matter: \(\vec a + \vec b = \vec b + \vec a\). The parallelogram button shows both paths.</p>
+      <div class="readout" id="addout"></div>
+    </div>
+  </div>
+  <div class="predict">
+    <h4>Prediction 6 · how long can the sum be?</h4>
+    <p>\(|\vec a| = 15\) and \(|\vec b| = 5\) (same units), directions free. What range can \(|\vec a + \vec b|\) take?</p>
+    <div class="opts">
+      <label><input type="radio" name="d0p6" value="a"> always 20</label>
+      <label><input type="radio" name="d0p6" value="b"> anything from 10 to 20</label>
+      <label><input type="radio" name="d0p6" value="c"> anything from 0 to 20</label>
+      <label><input type="radio" name="d0p6" value="d"> always \(\sqrt{15^2+5^2} = 15.8\)</label>
+    </div>
+    <button type="button" class="ghost" data-reveal="d0r6">Check</button>
+    <div class="reveal" id="d0r6"><b>From 10 to 20.</b> Same direction: 15 + 5 = 20 (tailwind). Opposite: 15 − 5 = 10 (headwind). At right angles: 15.8. Everything else is in between. In general \(\big||\vec a| - |\vec b|\big| \le |\vec a + \vec b| \le |\vec a| + |\vec b|\), the <b>triangle inequality</b>: one side of a triangle can't be longer than the other two put together. The big lesson: <b>magnitudes don't add</b>, except when the arrows are parallel.</div>
+  </div>
+</section>
+
+<!-- ===================================================== 12 -->
+<section class="step" id="addcomp" data-title="Adding by components">
+  <h2>12 · Adding by components (and why it equals the drawing)</h2>
+  <p class="focus">Focus: to add vectors, add the x components together and the y components together. It's the same as the drawing, just in numbers.</p>
+  <div class="two">
+    <svg id="acfig" class="fig" viewBox="0 0 360 260" role="img" aria-label="Tip-to-tail sum where the x legs of a and b line up along the bottom and the y legs stack on the right, showing that the x component of the sum is a x plus b x."></svg>
+    <div>
+      <p>In the drawing, the x-parts of \(\vec a\) and \(\vec b\) lie end to end along the bottom and make the x-part of the sum. Same for the y-parts on the right. So</p>
+      <p class="eq">\[\vec a + \vec b = (a_x + b_x,\ a_y + b_y)\qquad\text{(vector equation)}\]</p>
+      <p>Signs take care of themselves: a negative \(b_x\) points left and subtracts. Your flight controller (FC) and your simulator add vectors exactly like this: two additions, no ruler.</p>
+    </div>
+  </div>
+<h4>Quick check</h4>
+  <div class="checkq" data-answer="b"><p class="qq">\((2, 3) + (4, -1) = \ ?\)</p>
+    <div class="opts"><label><input type="radio" name="d0c2" value="a"> (6, 4)</label><label><input type="radio" name="d0c2" value="b"> (6, 2)</label><label><input type="radio" name="d0c2" value="c"> (8, −3)</label><label><input type="radio" name="d0c2" value="d"> 7.2, its length</label></div>
+    <div class="why"><b>(6, 2)</b>: x with x, \(2 + 4 = 6\), and y with y, \(3 + (-1) = 2\). The minus sign just means that part points down, so it takes away from the y total. A sum of vectors is still a vector, so the answer is a pair, not one number.</div></div>
+  <div class="card">
+    <h4>Worked example: a quartering wind (map view, x east, y north)</h4>
+    <ol class="steps">
+      <li><span class="where">Air-relative velocity</span> Heading east at 15 m/s: \(\vec V_a = (15\cos 0^\circ,\ 15\sin 0^\circ) = (15.00,\ 0.00)\) m/s.</li>
+      <li><span class="where">Wind</span> 5 m/s blowing <i>toward</i> 135° (toward the northwest): \(\vec V_w = (5\cos 135^\circ,\ 5\sin 135^\circ) = (-3.54,\ 3.54)\) m/s.</li>
+      <li><span class="where">Add components</span> \(\vec V_g = (15.00 - 3.54,\ 0.00 + 3.54) = (11.46,\ 3.54)\) m/s.</li>
+      <li><span class="where">Back to magnitude and direction</span> \(V_g = \sqrt{11.46^2 + 3.54^2} = \sqrt{131.4 + 12.5} = 12.00\) m/s; direction atan2(3.54, 11.46) = 17.1°.</li>
+      <li><span class="where">Sanity check</span> The wind has a headwind part (its x component, −3.54 m/s) and a crosswind part (+3.54 m/s north). So the ground speed should drop below 15 and the track should swing north. It does: 12.0 m/s at 17.1°. Not 15 − 5 = 10 and not 15 + 5 = 20.</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ===================================================== 13 -->
+<section class="step" id="subscale" data-title="Subtract & scale">
+  <h2>13 · Negatives, subtraction and scaling by a number</h2>
+  <p class="focus">Focus: \(k\vec a\) stretches the arrow by \(|k|\), and flips it if \(k\) is negative. Subtracting means adding the flipped arrow: \(\vec a - \vec b = \vec a + (-\vec b)\).</p>
+  <div class="two">
+    <div>
+      <svg id="scalefig" class="fig" viewBox="0 0 360 260" role="img" aria-label="Vector a and the scaled vector k times a; the slider sets k from minus 2 to plus 2."></svg>
+      <div class="ctrl" id="scalectl"></div>
+    </div>
+    <div>
+      <p><b>Scaling.</b> \(k\vec a = (k a_x,\ k a_y)\), length \(|k|\,|\vec a|\). \(k < 0\) reverses it; \(k = 0\) gives the zero vector.</p>
+      <p><b>The negative</b> \(-\vec a\): same length, opposite way. A headwind is the negative of a tailwind.</p>
+      <p><b>Scaling can change the unit.</b> \(\vec W = m\vec g\): kg times m/s² gives N, pointing down like \(\vec g\).</p>
+      <div class="readout" id="scaleout"></div>
+    </div>
+  </div>
+  <div class="two">
+    <svg id="subfig" class="fig" viewBox="0 0 360 240" role="img" aria-label="Velocity before a turn pointing east and after a quarter turn pointing north, both 15 meters per second; the change in velocity points northwest and is 21.2 meters per second long."></svg>
+    <div>
+      <p><b>Subtraction.</b> \(\vec a - \vec b = (a_x - b_x,\ a_y - b_y)\). With tails together, it's the arrow <b>from the tip of \(\vec b\) to the tip of \(\vec a\)</b>.</p>
+      <div class="check">East at 15 m/s, then north at 15 m/s. Speed unchanged, but \(\Delta\vec V = (0, 15) - (15, 0) = (-15,\ 15)\) m/s, magnitude \(\sqrt{450} = 21.2\) m/s, northwest. A velocity change needs a force (Day 3), which is why turning needs one even at constant speed.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ===================================================== 15 -->
+<section class="step" id="notations" data-title="Same idea, many notations">
+  <h2>14 · Same vector, different ways to write it</h2>
+  <p class="focus">Focus: every form below is the same vector. Learn to translate between them, because math class, physics, National Aeronautics and Space Administration (NASA) documents and code each use a different one.</p>
+  <div class="lab">
+    <div>
+      <div class="ctrl" id="notctl"></div>
+      <p class="hint">Move the sliders. Every row updates. The forms all describe the arrow in the picture.</p>
+      <svg id="notfig" class="fig" viewBox="0 0 300 220" role="img" aria-label="The vector chosen with the sliders drawn on a small grid."></svg>
+    </div>
+    <div class="scroll"><table class="nota" id="nottable">
+      <thead><tr><th>Form</th><th>Looks like</th><th>Where you'll see it</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </div>
+  <div class="card">
+    <h4>What this course uses</h4>
+    <p>Arrows on every vector (\(\vec V\)), components in parentheses \((V_x, V_y)\), and \(\hat x, \hat y\) for unit vectors. Plain letters are magnitudes. Bold letters (common in textbooks and NASA reports) mean the same as the arrow, but are easy to miss in handwriting, so we don't use them. Angles in equations and code are radians; degrees appear only on displays, labeled.</p>
+  </div>
+</section>
+
+<!-- ===================================================== 15 -->
+<section class="step" id="loop" data-title="Loiter circle + Calc BC">
+  <h2>15 · Flying a circle: distance vs displacement, and velocity as a derivative</h2>
+  <p class="focus">Focus: distance is a scalar, displacement is a vector. Differentiate the position vector one component at a time and you get the velocity vector.</p>
+  <div class="predict">
+    <h4>Prediction 7 · one full loop</h4>
+    <p>The Lark circles a piece of debris: radius 40 m, 15 m/s. After one full loop (back at the start), what are the distance, the displacement and the <b>average velocity</b> (displacement ÷ time)?</p>
+    <div class="opts">
+      <label><input type="radio" name="d0p8" value="a"> 251 m, 251 m, 15 m/s</label>
+      <label><input type="radio" name="d0p8" value="b"> 251 m, zero vector, zero vector</label>
+      <label><input type="radio" name="d0p8" value="c"> 0 m, 0 m, 0 m/s</label>
+    </div>
+    <button type="button" class="ghost" data-reveal="d0r8">Check</button>
+    <div class="reveal" id="d0r8"><b>251 m flown, but displacement \(\vec 0\) and average velocity \(\vec 0\).</b> Distance \(2\pi R = 2\pi \times 40 = 251\) m, taking \(251/15 = 16.8\) s. The average <i>speed</i> is still 15 m/s. Your battery paid for 251 m of flying: energy cares about distance, navigation cares about displacement.</div>
+  </div>
+  <div class="lab">
+    <div>
+      <svg id="loopfig" class="fig" viewBox="0 0 340 300" role="img" aria-label="Top view of a loiter circle of radius 40 meters centered on debris. The arc already flown, the straight displacement arrow from the start, the position vector from the center and the velocity arrow tangent to the circle."></svg>
+      <p class="hint">Top view. Thick ink: path flown. Accent: displacement \(\Delta\vec r\). Thin ink: velocity \(\vec V\). Dashed: position \(\vec r\) from the center.</p>
+      <div class="ctrl" id="loopctl"></div>
+      <div class="readout" id="loopout"></div>
+    </div>
+    <div>
+      <ul>
+        <li><b>Distance</b> \(s\): length of the path flown. Scalar, never negative, always growing.</li>
+        <li><b>Displacement</b> \(\Delta\vec r\): the straight arrow from start to now. Vector.</li>
+        <li><b>Speed</b> stays 15 m/s. <b>Velocity</b> \(\vec V\) keeps turning, always tangent to the circle.</li>
+      </ul>
+      <aside class="link">
+        <h4>Calc BC in action: position vector → velocity</h4>
+        <p>Center at the origin. \(R = 40\) m <span class="assume">assumption</span> (an example circle), \(\Omega\) = how fast the angle grows [rad/s] (we save \(\omega\) for pitch rate):</p>
+        <p class="eq">\[\vec r(t) = \big(R\cos(\Omega t),\ R\sin(\Omega t)\big)\]</p><p class="hint">(a vector equation)</p>
+        <ol class="steps">
+          <li><span class="where">Chain rule, each component</span> \(\dfrac{dx}{dt} = -R\Omega\sin(\Omega t)\) and \(\dfrac{dy}{dt} = R\Omega\cos(\Omega t)\). Together they are \(\vec V = d\vec r/dt\).</li>
+          <li><span class="where">Speed</span> \(|\vec V| = R\Omega\sqrt{\sin^2 + \cos^2} = R\Omega\), constant.</li>
+          <li><span class="where">Answer for the Lark</span> \(\Omega = V/R = 15/40 = 0.375\) rad/s, so one loop takes \(2\pi/\Omega = 16.8\) s.</li>
+        </ol>
+        <div class="units">\([R\Omega] = \text{m}\times\text{rad/s} = \text{m/s}\), since rad has no units (screen 7).</div>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- ===================================================== 16 -->
+<section class="step" id="forces" data-title="Forces as vectors">
+  <h2>16 · Forces on the Lark: one vector equation, two scalar equations</h2>
+  <p class="focus">Focus: weight, lift, thrust and drag are arrows. The net force is their vector sum, and that one vector equation splits into an x equation and a y equation.</p>
+  <div class="lab">
+    <div>
+      <svg id="fbdfig" class="fig" viewBox="0 0 380 300" role="img" aria-label="Free-body diagram of the Lark in side view with lift up, weight down, thrust forward and drag backward from the center of gravity, plus the net force arrow."></svg>
+      <div class="ctrl" id="fbdctl"></div>
+    </div>
+    <div>
+      <p>A <b>force</b> is a push or pull, a vector in newtons (1 N = 1 kg·m/s²). A sketch of every force on one object is a <b>free-body diagram</b>.</p>
+      <ul>
+        <li><b>Weight</b> \(\vec W = m\vec g\), down. \(m = 1.5\) kg <span class="assume">assumption</span> (until you weigh your Lark): \(W = 1.5 \times 9.81 = 14.7\) N.</li>
+        <li><b>Lift</b> \(\vec L\) from the wing, up in level flight. <b>Thrust</b> \(\vec T\) from the pusher propeller, forward. <b>Drag</b> \(\vec D\), backward.</li>
+      </ul>
+      <p class="eq">\[\vec F_{\text{net}} = \vec L + \vec W + \vec T + \vec D\qquad\text{(vector equation)}\]</p>
+      <p class="eq">\[F_{\text{net},x} = T - D,\qquad F_{\text{net},y} = L - W\qquad\text{(scalar equations)}\]</p>
+      <div class="units">Every term is in N = kg·m/s².</div>
+      <div class="readout" id="fbdout"></div>
+    </div>
+  </div>
+  <div class="two">
+    <div class="card">
+      <h4>Why one vector equation = two scalar equations</h4>
+      <p>Two arrows are equal only if their x parts match <i>and</i> their y parts match. So Newton's second law (Day 3), \(\sum\vec F = m\vec a\) (vector equation), becomes \(\sum F_x = m a_x\) and \(\sum F_y = m a_y\) (scalar equations), solved one at a time. Your simulator will update x and y on separate lines.</p>
+    </div>
+    <div class="card">
+      <h4>Try values, and why pressure isn't a vector</h4>
+      <p>Lift, thrust and drag here are <b>try values</b> <span class="assume">assumption</span>; Day 4 computes them. Steady level flight means \(\vec F_{\text{net}} = \vec 0\): \(L = W\), \(T = D\). Pressure pushes equally every way at a point, so it's a scalar (Pa). On a patch of wing skin it makes a small force arrow; adding those arrows gives lift and drag.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===================================================== 18 -->
+<section class="step" id="wind" data-title="Wind triangle lab">
+  <h2>17 · Lab: the wind triangle, a first look</h2>
+  <p class="focus">Focus: velocity over the ground = velocity through the air + velocity of the air. \(\vec V_g = \vec V_a + \vec V_w\). Change one slider at a time.</p>
+  <div class="two">
+    <div class="predict">
+      <h4>Prediction 8 · fastest heading</h4>
+      <p>Before touching the sliders: wind 5 m/s toward the north (90°), airspeed 15 m/s. Which heading gives the <b>highest ground speed</b>, and what is it?</p>
+      <div class="opts">
+        <label><input type="radio" name="d0p9" value="a"> heading 0° (east), 15.8 m/s</label>
+        <label><input type="radio" name="d0p9" value="b"> heading 90° (north), 20 m/s</label>
+        <label><input type="radio" name="d0p9" value="c"> heading 270° (south), 20 m/s</label>
+      </div>
+      <button type="button" class="ghost" data-reveal="d0r9">Check</button>
+      <div class="reveal" id="d0r9"><b>Heading 90°, 20 m/s:</b> flying with the wind (a tailwind), the arrows are parallel and the magnitudes do add. Heading 270° into the wind gives the slowest, 10 m/s. Look at the chart: ground speed swings smoothly between 10 and 20 as the heading goes round. The airspeed, and so the lift, stays 15 m/s the whole time.</div>
+    </div>
+    <div class="predict">
+      <h4>Prediction 9 · does the nose point where you go?</h4>
+      <p>Same wind. Heading 0° (nose east). Is the Lark's path over the ground also due east?</p>
+      <div class="opts">
+        <label><input type="radio" name="d0p10" value="a"> yes, planes go where the nose points</label>
+        <label><input type="radio" name="d0p10" value="b"> no, the track drifts north of the heading</label>
+      </div>
+      <button type="button" class="ghost" data-reveal="d0r10">Check</button>
+      <div class="reveal" id="d0r10"><b>It drifts north.</b> The track is the direction of \(\vec V_g\): atan2(5, 15) = 18.4°. The nose points 0°, the plane travels 18.4°. The difference is the <b>drift angle</b>. To actually fly due east, you'd point the nose a little south, into the wind: the <b>crab angle</b>. Day 2 works this out in depth and connects it to your sensors.</div>
+    </div>
+  </div>
+  <div class="lab">
+    <div>
+      <div class="ctrl" id="windctl"></div>
+      <div class="readout" id="windout"></div>
+    </div>
+    <div>
+      <svg id="windfig" class="fig" viewBox="0 0 380 300" role="img" aria-label="Map view: air-relative velocity arrow along the heading, wind arrow from its tip, and the ground velocity arrow from start to finish."></svg>
+      <svg id="windchart" class="chart" role="img" aria-label="Ground speed versus heading for the chosen wind, with the current heading marked."></svg>
+    </div>
+  </div>
+  <div class="two">
+  <div>
+  <p>Three velocities, three names for the whole course:</p>
+  <ul>
+    <li>\(\vec V_a\): velocity <b>relative to the air</b>, along the heading \(\psi\) ("psi"). Magnitude: airspeed \(V\). The wing feels only this.</li>
+    <li>\(\vec V_w\): the <b>wind</b>, blowing <i>toward</i> \(\varphi_w\) (weather reports say where it comes <i>from</i>).</li>
+    <li>\(\vec V_g = \vec V_a + \vec V_w\) (vector equation): velocity <b>relative to the ground</b>. Its magnitude, ground speed \(V_g\), is what the global navigation satellite system (GNSS) receiver measures. Hobby pilots call it the "GPS module" (GPS, the Global Positioning System, is one of the satellite systems it listens to).</li>
+  </ul>
+  </div>
+  <figure class="photo"><img src="img/photos/d02_windsocks.jpg" alt="Three yellow, red and white windsocks on poles, blowing sideways against a cloudy sky." loading="lazy">
+    <figcaption>A <b>windsock</b> shows the wind vector \(\vec V_w\): it points downwind (the direction), and a stronger wind holds it straighter (a hint of the magnitude). <span class="credit">"Wind socks" by GMAX82, CC0, via Wikimedia Commons (resized).</span></figcaption></figure>
+  </div>
+</section>
+
+<!-- ===================================================== 18 -->
+<section class="step" id="bigger" data-title="Bigger machines">
+  <h2>18 · Same physics, bigger machines</h2>
+  <p class="focus">Focus: airliners and rockets use exactly these components. A crosswind is \(V_w\sin\varphi\); a gimbaled rocket steers with the sideways component \(T\sin\delta_g\).</p>
+  <div class="card">
+    <h3>Airliner: landing in a crosswind</h3>
+    <div class="lab">
+      <div>
+        <svg id="rwyfig" class="fig" viewBox="0 0 360 250" role="img" aria-label="Runway along x. Wind arrow at an angle to the runway split into a headwind component along the runway and a crosswind component across it."></svg>
+        <div class="ctrl" id="rwyctl"></div>
+      </div>
+      <div>
+        <p>Wind at an angle \(\varphi\) to the runway splits into two components:</p>
+        <p class="eq">\[\text{headwind} = V_w\cos\varphi,\qquad \text{crosswind} = V_w\sin\varphi\qquad\text{(scalar equations)}\]</p>
+        <p>The crosswind part pushes the airplane sideways, so the pilot points the nose partly into the wind: the <b>crab angle</b> \(\psi_c\), with \(\sin\psi_c = \text{crosswind}/V\) (Day 2 derives it).</p>
+        <p>U.S. rules for large airplanes (Title 14 of the Code of Federal Regulations (CFR), section 25.237) require a demonstrated-safe 90° crosswind component on dry runways of at least 20 knots (about 10.3 m/s), or more for faster airplanes (it need not exceed 25 knots) <span class="ver">doc</span>.</p>
+        <div class="readout" id="rwyout"></div>
+      </div>
+    </div>
+    <p class="hint">The 70 m/s airliner approach speed is an illustrative round number <span class="assume">assumption</span>.</p>
+  </div>
+  <div class="card">
+    <h3>Rocket: steering with a tilted thrust vector</h3>
+    <div class="two">
+      <svg id="gimfig" class="fig" viewBox="0 0 300 300" role="img" aria-label="Rocket standing upright with its nozzle tilted by the gimbal angle; the thrust arrow along the nozzle splits into a large component along the rocket and a small sideways component."></svg>
+      <div>
+        <p>In space there is no air for fins. Most modern rockets swivel ("gimbal") the engine nozzle instead, NASA explains. The thrust tilts by the gimbal angle \(\delta_g\), misses the center of gravity, and makes a torque that turns the rocket <span class="ver">doc</span>.</p>
+        <p class="eq">\[T_{\text{along}} = T\cos\delta_g,\qquad T_{\text{side}} = T\sin\delta_g\qquad\text{(scalar equations)}\]</p>
+        <div class="check">\(\delta_g = 5^\circ\): \(\sin 5^\circ = 0.087\), so 8.7% of the thrust steers, while \(\cos 5^\circ = 0.996\) loses only 0.4% along the axis. Small tilt, big steering, little cost.</div>
+        <figure class="photo small"><img src="img/photos/d01_ssme_gimbal_test_firing.jpg" alt="A bell-shaped rocket engine nozzle firing on a test stand, with steam around it and a bright exhaust plume below." loading="lazy">
+          <figcaption><b>Thrust vector control</b>: a Space Shuttle main engine firing during a gimbal test at NASA Stennis. Actuators tilt the running engine by several degrees, which tilts the thrust vector. <span class="credit">"Shuttle Main Engine Firing in Gimbal Test - GPN-2000-000552" by NASA, Public domain, via Wikimedia Commons (resized).</span></figcaption></figure>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <h3>For your uncrewed aerial vehicle (UAV) this means…</h3>
+    <ul>
+      <li>The Lark has no gimbal and no rudder. It steers with the elevator and ailerons: small forces far from the CG (Days 1 and 5).</li>
+      <li>The same 10.3 m/s crosswind needs a crab of about 8.5° at 70 m/s, but about 43° at the Lark's 15 m/s. Wind is a much bigger fraction of your airspeed.</li>
+      <li><b>Your mission:</b> on a survey line along a creek in a crosswind, the Lark crabs, so a fixed camera looks slightly sideways, and ground speed differs on the outbound and return legs (Day 10). Adding the wind vector is how you plan lines that still cover the whole bank, so trash and pollution near the water aren't missed. A planning idea for later, not a finding about any flight.</li>
+    </ul>
+  </div>
+  <div class="card">
+    <h3>Real aviation &amp; rockets: building your own</h3>
+    <p>Falcon 9 and the Atlas V that launched NASA and the U.S. Geological Survey's Landsat 9 Earth-watching satellite in 2021 steer with gimbaled engines, \(T\sin\delta_g\). A model rocket you build under the National Association of Rocketry (NAR) Model Rocket Safety Code (certified motors, adult supervision; Tripoli Rocketry Association rules for high power) has no gimbal: fixed fins keep it pointed (Day 5). Your Lark is in between: small tail forces, steered by you.</p>
+  </div>
+</section>
+
+<!-- ===================================================== 22 -->
+<section class="step" id="sim" data-title="Simulator warm-up">
+  <h2>19 · Simulator warm-up: your first vector functions in Python</h2>
+  <p class="focus">Focus: a 2D vector in code is just a pair of numbers, a tuple (x, y). Four small functions do everything on this page.</p>
+  <div class="scroll"><svg id="flowfig" class="fig" style="min-width:620px" viewBox="0 0 720 150" role="img" aria-label="Data flow: from_polar of 15 and 0 gives the tuple 15, 0; add with the wind tuple 0, 5 gives 15, 5; mag gives 15.81 meters per second and angle gives 0.322 radians."></svg></div>
+  <div class="two">
+    <div>
+      <p><b>The plan.</b> Every vector is a tuple <code>(x, y)</code>. Tiny functions take tuples and return tuples or numbers (diagram above). Day 2 grows them into a wind-triangle tool; Day 3 uses them in your first simulator.</p>
+      <p><b>Pseudocode.</b></p>
+      <pre class="code">add(a, b)        -> (ax + bx, ay + by)
+scale(k, a)      -> (k*ax, k*ay)
+mag(a)           -> sqrt(ax^2 + ay^2)          # never negative
+angle(a)         -> atan2(ay, ax)              # radians, y FIRST
+from_polar(r, p) -> (r cos p, r sin p)         # p in radians</pre>
+    </div>
+    <div>
+      <p><b>Given:</b> <code>scale</code>; <code>sub(a, b)</code> = <code>add(a, scale(-1, b))</code> (screen 13); <code>unit(a)</code>, which refuses the zero vector; <code>dot</code> (optional, below). <code>check()</code> compares with this lesson's hand calculations.</p>
+      <p><b>Your gaps:</b> <code>add</code>, <code>mag</code>, <code>angle</code>, <code>from_polar</code>. Fill one, press Run, then the next. When all four work, <code>check()</code> prints PASS.</p>
+    </div>
+  </div>
+  <p class="vars"><b>What to do:</b> press <b>▶ Run my code</b> once; it prints <code>TODO</code> lines for the empty gaps. Fill the lines marked <code># YOUR CODE</code> one gap at a time, press Run again after each, and keep going until the output shows <b>check(): PASS</b>.</p>
+  <div class="pylab" data-file="day00_vectors.py"></div>
+  <div class="card">
+    <h4>Going further (optional, not on the quiz): the dot product</h4>
+    <p>Your file also has <code>dot(a, b)</code> \(= a_xb_x + a_yb_y\). Two vectors in, one <b>scalar</b> out. It measures how much one arrow points along the other: \(\vec a\cdot\vec b = |\vec a|\,|\vec b|\cos\varphi\), so perpendicular arrows give 0. Day 3 uses it for work (only the part of a force along the motion counts), and Day 11 for the weighted sums inside a neural network.</p>
+  </div>
+  <p class="hint">The file is <code>exercises/day00_vectors.py</code>. You can also run it in Terminal with <code>python3 day00_vectors.py</code>. The reference solution unlocks after your first run.</p>
+</section>
+
+<!-- ===================================================== 23 -->
+<section class="step" id="keyterms" data-title="Key terms">
+  <h2>20 · Key terms</h2>
+  <p class="focus">Focus: learn the official name of each idea from today.</p>
+  <div class="keyterms" data-terms="scalar,vector,magnitude,component,signed-scalar,trig-ratios,unit-circle,radian,atan2,unit-vector,resultant,displacement,distance,velocity,speed,position-vector,force,mass-weight,free-body,airspeed,ground-speed,wind-triangle,heading,crab-angle,thrust-vector-control"></div>
+</section>
+
+<!-- ===================================================== quiz -->
+<section class="step" id="quiz" data-title="Check your understanding">
+  <h2>21 · Check your understanding</h2>
+  <p class="focus">Focus: ten short questions, easy to harder. Each answer explains the idea again, so a wrong answer is useful too.</p>
+  <p><span class="quizscore"></span></p>
+  <div class="checkq" data-answer="c"><p class="qq">Which of these is a <b>vector</b>?</p>
+    <div class="opts"><label><input type="radio" name="d0q1" value="a"> battery voltage, 15.2 V</label><label><input type="radio" name="d0q1" value="b"> the Lark's mass, 1.5 kg</label><label><input type="radio" name="d0q1" value="c"> wind, 5 m/s from the south</label><label><input type="radio" name="d0q1" value="d"> air pressure, 101,325 Pa</label></div>
+    <div class="why"><b>Wind with a direction</b> is a vector: it has a size and says which way. Voltage, mass and pressure are each one number with a unit, and asking "which way does it point?" makes no sense, so they're scalars. Pressure is the classic trap: it pushes equally in every direction.</div></div>
+  <div class="checkq" data-answer="a"><p class="qq">What do the windsocks in this photo show you?</p>
+    <figure class="photo"><img src="img/photos/d02_windsocks.jpg" alt="Three yellow, red and white windsocks on poles, blowing sideways against a cloudy sky." loading="lazy"><figcaption><span class="credit">"Wind socks" by GMAX82, CC0, via Wikimedia Commons (resized).</span></figcaption></figure>
+    <div class="opts"><label><input type="radio" name="d0q11" value="a"> a vector: the wind's direction, plus a rough idea of its speed</label><label><input type="radio" name="d0q11" value="b"> a scalar: only the wind speed</label><label><input type="radio" name="d0q11" value="c"> the air pressure</label><label><input type="radio" name="d0q11" value="d"> the plane's airspeed</label></div>
+    <div class="why"><b>A vector.</b> A windsock points downwind, which is the direction, and a stronger wind holds it straighter, which hints at the magnitude. Size and direction together: that's the wind vector \(\vec V_w\). Pressure has no direction, so a windsock can't show it.</div></div>
+  <div class="checkq" data-answer="b"><p class="qq">Which of these <b>can be negative</b>?</p>
+    <div class="opts"><label><input type="radio" name="d0q2" value="a"> the magnitude of a vector</label><label><input type="radio" name="d0q2" value="b"> a component, like \(V_y\)</label><label><input type="radio" name="d0q2" value="c"> airspeed</label><label><input type="radio" name="d0q2" value="d"> distance flown</label></div>
+    <div class="why"><b>A component.</b> \(V_y = -1.5\) m/s just means "pointing down along y". A magnitude is a length, so it is never negative, and airspeed and distance are magnitudes too. Remember: components are signed scalars, magnitudes are never negative.</div></div>
+  <div class="checkq" data-answer="a"><p class="qq">If \(V\) is in m/s, what is the unit of \(V_x = V\cos\varphi\)?</p>
+    <div class="opts"><label><input type="radio" name="d0q3" value="a"> m/s</label><label><input type="radio" name="d0q3" value="b"> no unit</label><label><input type="radio" name="d0q3" value="c"> degrees</label><label><input type="radio" name="d0q3" value="d"> m/s²</label></div>
+    <div class="why"><b>m/s.</b> \(\cos\varphi\) is a ratio of two lengths, so it has no unit. The component keeps the unit of the vector: a piece of a velocity is still a velocity.</div></div>
+  <div class="checkq" data-answer="d"><p class="qq">The Lark flies at 10 m/s along a path 30° above the horizon. Find \(V_x = 10\cos 30^\circ\). (Use \(\cos 30^\circ \approx 0.866\), \(\sin 30^\circ = 0.5\).)</p>
+    <div class="opts"><label><input type="radio" name="d0q4" value="a"> 5.0 m/s</label><label><input type="radio" name="d0q4" value="b"> 10 m/s</label><label><input type="radio" name="d0q4" value="c"> 1.15 m/s</label><label><input type="radio" name="d0q4" value="d"> 8.66 m/s</label></div>
+    <div class="why"><b>8.66 m/s.</b> \(10 \times 0.866 = 8.66\). The horizontal leg is a bit shorter than the 10 m/s arrow, as it must be: a leg of a right triangle is never longer than the hypotenuse. 5.0 m/s is \(V_y\), the vertical part (you used sin instead of cos).</div></div>
+  <div class="checkq" data-answer="c"><p class="qq">The wing only feels how fast the Lark moves <b>through the air</b>. What is the official name of that one number, \(|\vec V_a|\)?</p>
+    <div class="opts"><label><input type="radio" name="d0q5" value="a"> ground speed</label><label><input type="radio" name="d0q5" value="b"> velocity</label><label><input type="radio" name="d0q5" value="c"> airspeed</label><label><input type="radio" name="d0q5" value="d"> wind speed</label></div>
+    <div class="why"><b>Airspeed</b>, the magnitude \(V = |\vec V_a|\). It's one number, so it's a scalar. Velocity would be the whole arrow (with direction), and ground speed is how fast you move over the ground, which is what a GNSS receiver measures.</div></div>
+  <div class="checkq" data-answer="c"><p class="qq">Add by components: \((15, 0) + (-3, 4) = \ ?\)</p>
+    <div class="opts"><label><input type="radio" name="d0q7" value="a"> (18, 4)</label><label><input type="radio" name="d0q7" value="b"> (12, −4)</label><label><input type="radio" name="d0q7" value="c"> (12, 4)</label><label><input type="radio" name="d0q7" value="d"> 16 m/s</label></div>
+    <div class="why"><b>(12, 4).</b> x with x: \(15 + (-3) = 12\). y with y: \(0 + 4 = 4\). This is exactly how a headwind-and-crosswind gust changes the Lark's ground velocity: the negative x part slows it, the y part pushes it sideways.</div></div>
+  <div class="checkq" data-answer="b"><p class="qq">Why does the course use <b>atan2</b>\((V_y, V_x)\) instead of \(\arctan(V_y/V_x)\) for a direction?</p>
+    <div class="opts"><label><input type="radio" name="d0q9" value="a"> atan2 is in degrees</label><label><input type="radio" name="d0q9" value="b"> plain arctan can't tell (3, 4) from (−3, −4)</label><label><input type="radio" name="d0q9" value="c"> atan2 also gives the magnitude</label><label><input type="radio" name="d0q9" value="d"> arctan only works in radians</label></div>
+    <div class="why"><b>Plain arctan only sees the ratio</b>, and \(4/3\) is the same for both, so it can never point left. atan2 looks at both signs and picks the right quadrant. Both work in radians in code.</div></div>
+  <div class="checkq" data-answer="a"><p class="qq">A position vector is \(\vec r(t) = (15t,\ 2t)\) m. What is the velocity \(\vec V = d\vec r/dt\)? (Differentiate each component.)</p>
+    <div class="opts"><label><input type="radio" name="d0q12" value="a"> \((15,\ 2)\) m/s</label><label><input type="radio" name="d0q12" value="b"> \((15t,\ 2t)\) m/s</label><label><input type="radio" name="d0q12" value="c"> \((7.5t^2,\ t^2)\) m/s</label><label><input type="radio" name="d0q12" value="d"> 17 m/s</label></div>
+    <div class="why"><b>\((15, 2)\) m/s.</b> The derivative of a vector is the vector of derivatives: \(d(15t)/dt = 15\) and \(d(2t)/dt = 2\). Option c integrates instead of differentiating, and 17 adds the components, which isn't how a magnitude works (it would be \(\sqrt{15^2+2^2} \approx 15.1\) m/s).</div></div>
+  <div class="checkq" data-answer="d"><p class="qq">The Lark flies at 15 m/s airspeed straight into a 5 m/s headwind. What is the ground speed, and what airspeed does the wing feel?</p>
+    <div class="opts"><label><input type="radio" name="d0q10" value="a"> ground 20 m/s, wing 15 m/s</label><label><input type="radio" name="d0q10" value="b"> ground 10 m/s, wing 10 m/s</label><label><input type="radio" name="d0q10" value="c"> ground 15 m/s, wing 10 m/s</label><label><input type="radio" name="d0q10" value="d"> ground 10 m/s, wing 15 m/s</label></div>
+    <div class="why"><b>Ground 10 m/s, wing still 15 m/s.</b> The arrows are opposite, so \(\vec V_g = \vec V_a + \vec V_w\) gives \(15 - 5 = 10\) m/s over the ground. The wing only feels motion through the air, so its lift is unchanged. That's the whole point of the wind triangle: two different speeds, both true.</div></div>
+  <button type="button" class="ghost" data-quiz-reset>Try the quiz again</button>
+</section>
+
+<!-- ===================================================== 24 -->
+<section class="step" id="exercise" data-title="Exercise">
+  <h2>22 · Exercise</h2>
+  <p class="focus">Focus: answer in your own words and show your numbers with units. Then copy everything and paste it to Claude.</p>
+  <div class="q"><label for="q1">1 · In your own words: what is the difference between a vector, its magnitude, and its components? Use \(\vec V_a\) and airspeed as your example. <span class="hint">(explain)</span></label><textarea id="q1"></textarea></div>
+  <div class="q"><label for="q2">2 · Units: what are the units of \(V_x\), of \(\sqrt{V_x^2 + V_y^2}\), and of the unit vector \(\hat u = \vec V/V\)? Why does \(\hat u\) have that unit? <span class="hint">(units)</span></label><textarea id="q2"></textarea></div>
+  <div class="q"><label for="q3">3 · The Lark climbs at 14 m/s airspeed along a path 12° above the horizon (still air). Find \(V_x\) and \(V_y\). How many meters does it climb in 5 s? <span class="hint">(calculation; check with the screen 8 diagram)</span></label><textarea id="q3"></textarea></div>
+  <div class="q"><label for="q4">4 · A vector has components \((-6, 2)\). Find its magnitude and its direction with atan2. What would plain \(\arctan(2/(-6))\) give, and why is that wrong? <span class="hint">(vector vs scalar)</span></label><textarea id="q4"></textarea></div>
+  <div class="q"><label for="q5">5 · Calculus: a climbing Lark has position \(\vec r(t) = (15t,\ 0.2t^2)\) m, with \(t\) in s. Find \(\vec V(t)\), the velocity at \(t = 10\) s, and the speed at \(t = 10\) s. Is the speed constant? <span class="hint">(differentiate each component)</span></label><textarea id="q5"></textarea></div>
+  <div class="q"><label for="q6">6 · Code: someone calls <code>from_polar(15, 30)</code> meaning 30°. What do they get, and what's the one-word fix? Also: what does your <code>angle((0, -3))</code> return, in degrees? <span class="hint">(simulator)</span></label><textarea id="q6"></textarea></div>
+  <div class="q"><label for="q7">7 · Your flights: the Learning Log records gusts of 12–20 mph on Flight 1 (May 4, 2025). Convert that range to m/s (1 mph = 0.44704 m/s) and compare it with the Lark's 15 m/s cruise airspeed. Which parts of "12–20 mph" are scalars, and what would you need to know to draw the wind as a vector? <span class="hint">(This is about describing the wind, not explaining the flight; the cause of Flight 1 is not established.)</span></label><textarea id="q7"></textarea></div>
+  <div class="q"><label for="q8">8 · Reflection: what did you expect before this lesson? What surprised you? What's still unclear? What would you ask next? <span class="hint">(reflection)</span></label><textarea id="q8"></textarea></div>
+  <button type="button" data-copy="answers">Copy all my answers</button>
+</section>
+
+<!-- ===================================================== 24 -->
+<section class="step" id="wrap" data-title="Wrap-up">
+  <h2>23 · Wrap-up</h2>
+  <p class="focus">Focus: you now have the language every later lesson is written in.</p>
+  <div class="scroll"><svg id="mapfig" class="fig" style="min-width:640px" viewBox="0 0 760 330" role="img" aria-label="Concept map of today's lesson: quantities split into scalars and vectors; a vector has a magnitude and a direction, which give components through cosine and sine and come back through Pythagoras and atan2; vectors add tip to tail or by components, scale and subtract; one vector equation is two scalar equations; and the same vector can be written in many notations. Applications: displacement, velocity, forces, wind triangle, calculus."></svg></div>
+  <div class="two">
+    <div class="card">
+      <h3>You should now be able to…</h3>
+      <ul>
+        <li>tell a vector from a scalar, and a vector from its magnitude and its signed components;</li>
+        <li>use SOH-CAH-TOA, the unit circle and radians, and avoid the degrees-in-code bug;</li>
+        <li>go from (magnitude, direction) to components with cos and sin, and back with Pythagoras and atan2;</li>
+        <li>add, subtract and scale vectors, by drawing and by components, and split a vector equation into scalar equations;</li>
+        <li>explain distance vs displacement, speed vs velocity, and draw the forces on the Lark;</li>
+        <li>differentiate a position vector to get velocity and speed, and read vectors in any notation.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>What we assumed / what's still unknown</h3>
+      <ul>
+        <li>Airspeed 15 m/s <span class="assume">assumption</span>: the middle of Flightory's 50–60 km/h range.</li>
+        <li>Mass 1.5 kg <span class="assume">assumption</span>: your Lark's real all-up weight is <span class="unk">unknown</span> until you weigh it.</li>
+        <li>Loiter radius 40 m and wind 5 m/s <span class="assume">assumption</span>: example values.</li>
+        <li>Lift, thrust and drag on screen 16 were try values. Day 4 computes lift and drag.</li>
+        <li>Flat 2D world: no roll or yaw, no climbing turns. Three dimensions add a z component and nothing else changes.</li>
+      </ul>
+    </div>
+  </div>
+  <h3>Every quantity in this lesson</h3>
+  <div class="scroll"><table class="qty">
+    <thead><tr><th>Symbol</th><th>Quantity</th><th>Scalar or vector</th><th>SI unit</th><th>Value used</th><th>Where it comes from</th></tr></thead>
+    <tbody>
+      <tr><td>\(\vec V_a\)</td><td>velocity relative to the air</td><td>vector</td><td>m/s</td><td>15 m/s along the heading</td><td>assumption</td></tr>
+      <tr><td>\(V\)</td><td>airspeed \(= |\vec V_a|\)</td><td>scalar (magnitude)</td><td>m/s</td><td>15</td><td>assumption (Flightory 13.9–16.7 m/s)</td></tr>
+      <tr><td>\(\vec V_w\), \(V_w\)</td><td>wind velocity; wind speed</td><td>vector; magnitude</td><td>m/s</td><td>5 m/s</td><td>assumption (example)</td></tr>
+      <tr><td>\(\vec V_g\), \(V_g\)</td><td>ground velocity; ground speed</td><td>vector; magnitude</td><td>m/s</td><td>computed</td><td>derived \(\vec V_g = \vec V_a + \vec V_w\)</td></tr>
+      <tr><td>\(V_x,\ V_y\)</td><td>components of a velocity</td><td>signed scalars</td><td>m/s</td><td>e.g. 14.77, 2.60</td><td>derived</td></tr>
+      <tr><td>\(\varphi\)</td><td>general angle / direction of a vector</td><td>scalar</td><td>rad (degrees for display)</td><td>—</td><td>—</td></tr>
+      <tr><td>\(\psi,\ \varphi_w,\ \psi_c\)</td><td>heading; wind "toward" direction; crab angle</td><td>scalars</td><td>rad</td><td>sliders</td><td>—</td></tr>
+      <tr><td>\(\hat x,\ \hat y,\ \hat u\)</td><td>unit vectors</td><td>vectors (length 1)</td><td>none</td><td>—</td><td>definition</td></tr>
+      <tr><td>\(k\)</td><td>a scaling number</td><td>scalar</td><td>any</td><td>−2 to 2</td><td>slider</td></tr>
+      <tr><td>\(m\)</td><td>Lark mass</td><td>scalar</td><td>kg</td><td>1.5</td><td>assumption (lark-data)</td></tr>
+      <tr><td>\(\vec g\), \(g\)</td><td>gravitational acceleration</td><td>vector; magnitude</td><td>m/s²</td><td>9.81 down</td><td>constant</td></tr>
+      <tr><td>\(\vec W\), \(W\)</td><td>weight \(= m\vec g\)</td><td>vector; magnitude</td><td>N</td><td>14.7 N down</td><td>derived</td></tr>
+      <tr><td>\(\vec L,\ \vec T,\ \vec D\)</td><td>lift, thrust, drag</td><td>vectors</td><td>N</td><td>try values</td><td>assumption (Day 4 computes them)</td></tr>
+      <tr><td>\(\vec F_{\text{net}}\)</td><td>net force</td><td>vector</td><td>N</td><td>computed</td><td>derived</td></tr>
+      <tr><td>\(\theta\)</td><td>pitch angle</td><td>signed scalar</td><td>rad</td><td>—</td><td>convention (+ nose up)</td></tr>
+      <tr><td>\(M\)</td><td>pitching moment (torque component)</td><td>signed scalar</td><td>N·m</td><td>—</td><td>convention (+ nose up)</td></tr>
+      <tr><td>\(\vec r(t)\), \(R\), \(\Omega\)</td><td>position vector; circle radius; turn rate</td><td>vector; scalars</td><td>m; m; rad/s</td><td>R = 40 m, Ω = 0.375 rad/s</td><td>assumption; derived Ω = V/R</td></tr>
+      <tr><td>\(s\), \(\Delta\vec r\)</td><td>distance; displacement</td><td>scalar; vector</td><td>m</td><td>computed</td><td>derived</td></tr>
+      <tr><td>\(T,\ \delta_g\)</td><td>rocket thrust; gimbal angle</td><td>magnitude; scalar</td><td>N; rad</td><td>5° example</td><td>example</td></tr>
+    </tbody>
+  </table></div>
+  <div class="card" style="margin-top:16px">
+    <h3>Next lesson</h3>
+    <p><a href="Day01_Stick_to_Force.html">Day 1 · From stick to force</a>: follow one stick movement through your radio transmitter, flight controller and servo to the elevator. Next time you'll use today's vectors to answer a real question: the force on your elevator is a vector, and you'll find its size and direction, then the torque it makes to pitch the Lark.</p>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <h3>Explore further</h3>
+    <ul>
+      <li><a href="https://www.3blue1brown.com/lessons/vectors" target="_blank" rel="noopener">3Blue1Brown, "Vectors, what even are they?"</a>: animated, the arrow and the list-of-numbers views of a vector side by side.</li>
+      <li><a href="https://www.khanacademy.org/math/precalculus/x9e81a4f98389efdf:vectors" target="_blank" rel="noopener">Khan Academy, Precalculus: Vectors</a>: short practice on components, magnitude, direction and adding.</li>
+      <li><a href="https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/gimbal/" target="_blank" rel="noopener">NASA Glenn, "Gimbaled Thrust"</a>: how rockets steer by tilting the thrust vector, from today's bigger-machines screen.</li>
+      <li><a href="https://www.law.cornell.edu/cfr/text/14/25.237" target="_blank" rel="noopener">14 CFR 25.237, Wind velocities</a>: the real U.S. crosswind rule for airliners, in its own words.</li>
+      <li><a href="https://marinedebris.noaa.gov/" target="_blank" rel="noopener">National Oceanic and Atmospheric Administration (NOAA) Marine Debris Program</a>: the federal program that tracks trash in U.S. waters, the problem your survey flights aim at.</li>
+    </ul>
+  </div>
+  <p class="card" style="margin-top:14px"><b>Before you go:</b> on the Exercise screen, press <b>Copy all my answers</b>, paste the text to Claude for feedback, then open <a href="Day01_Stick_to_Force.html">Day 1 · From stick to force</a>. If you stop partway, that is fine: your answers are saved, and the Dashboard's Continue button brings you back.</p>
+</section>
+
+</main>
+<footer id="lessonfoot" class="wrap"><p>Sources: Lark numbers from <code>lark-data.js</code> (Flightory product page and manual, with assumptions labeled). Gimbaled thrust: NASA Glenn Research Center, Beginner's Guide to Aeronautics, <a href="https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/gimbal/" target="_blank" rel="noopener">"Gimbaled Thrust"</a>. Crosswind demonstration rule: 14 CFR 25.237(a), <a href="https://www.law.cornell.edu/cfr/text/14/25.237" target="_blank" rel="noopener">text via Cornell Legal Information Institute</a>. Landsat 9 launch on Atlas V (Sept. 27, 2021): <a href="https://landsat.gsfc.nasa.gov/satellites/landsat-9/" target="_blank" rel="noopener">NASA Landsat 9 page</a>. Flight 1 gust range from the TamAir Learning Log. Lesson written by Claude (AI) for Justin; numbers tagged by source.</p></footer>
+<script src="lark-data.js"></script>
+<script src="course.js"></script>
+<script src="acronyms.js"></script>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/contrib/auto-render.min.js"></script>
+<script src="lab.js"></script>
+<script>
+{
+  /* ================= Day 0 lesson code (written by Claude, AI) ================= */
+  const S = (t, a, p) => Lab.svg(t, a, p);
+  const f1 = v => Lab.fmt(v, 1), f2 = v => Lab.fmt(v, 2);
+  const D2R = Math.PI / 180, R2D = 180 / Math.PI;
+  const V0 = LARK.v("V"), M0 = LARK.v("m"), G0 = LARK.v("g");
+  const $ = id => document.getElementById(id);
+
+  /* frame: maps math coordinates (y up) to SVG coordinates */
+  const frame = (ox, oy, s) => ({ X: x => ox + s * x, Y: y => oy - s * y, inv: (px, py) => [(px - ox) / s, (oy - py) / s], s, ox, oy });
+  const clear = el => { while (el.firstChild) el.removeChild(el.firstChild); };
+  function arrow(g, x1, y1, x2, y2, cls = "acc", w = 3, dash) {
+    if (Math.hypot(x2 - x1, y2 - y1) < 1.5) return S("circle", { cx: x1, cy: y1, r: 3, class: "f" + cls }, g);
+    return S("line", { x1, y1, x2, y2, class: cls, "stroke-width": w, "stroke-linecap": "round", "stroke-dasharray": dash || "none", "marker-end": `url(#d0${cls})` }, g);
+  }
+  /* SVG text. "V⃗a" style labels (letter + U+20D7 + optional subscript) are drawn as tspans with a small arrow over the letter,
+     because the page font has no combining-arrow glyph. */
+  function text(g, x, y, s, cls = "fink", anchor = "start", extra = {}) {
+    const t = S("text", Object.assign({ x, y, class: cls, "text-anchor": anchor }, extra), g);
+    if (!s.includes("\u20D7")) { t.textContent = s; return t; }
+    const re = /([A-Za-zΔ0-9])\u20D7([a-z0-9]?)/g; let last = 0, m, pend = 0;
+    const span = (txt, a = {}) => { if (pend) { a.dy = (a.dy || 0) + pend; pend = 0; } const e = S("tspan", a, t); e.textContent = txt; return e; };
+    while ((m = re.exec(s))) {
+      if (m.index > last) span(s.slice(last, m.index));
+      span(m[1]);
+      span("→", { dx: -8.5, dy: -8, "font-size": "9px" });
+      if (m[2]) { span(m[2], { dx: -1, dy: 11, "font-size": "0.78em" }); pend = -3; } else pend = 8;
+      last = m.index + m[0].length;
+    }
+    if (last < s.length) span(s.slice(last));
+    return t;
+  }
+  function grid(g, F, x0, x1, y0, y1, step = 1, labels = true) {
+    for (let x = Math.ceil(x0 / step) * step; x <= x1 + 1e-9; x += step) S("line", { x1: F.X(x), x2: F.X(x), y1: F.Y(y0), y2: F.Y(y1), class: Math.abs(x) < 1e-9 ? "mut" : "ln", "stroke-width": Math.abs(x) < 1e-9 ? 1.4 : 1 }, g);
+    for (let y = Math.ceil(y0 / step) * step; y <= y1 + 1e-9; y += step) S("line", { x1: F.X(x0), x2: F.X(x1), y1: F.Y(y), y2: F.Y(y), class: Math.abs(y) < 1e-9 ? "mut" : "ln", "stroke-width": Math.abs(y) < 1e-9 ? 1.4 : 1 }, g);
+    if (labels) { text(g, F.X(x1) - 4, F.Y(0) - 6, "x", "fmut", "end"); text(g, F.X(0) + 6, F.Y(y1) + 12, "y", "fmut"); }
+  }
+  function arc(g, cx, cy, r, a0, a1, cls = "mut", w = 1.6) { /* math angles (rad), ccw, in svg pixels */
+    if (Math.abs(a1 - a0) < 1e-3) return;
+    const p = a => [cx + r * Math.cos(a), cy - r * Math.sin(a)];
+    const [xa, ya] = p(a0), [xb, yb] = p(a1);
+    const large = Math.abs(a1 - a0) > Math.PI ? 1 : 0, sweep = a1 > a0 ? 0 : 1;
+    S("path", { d: `M${xa},${ya} A${r},${r} 0 ${large} ${sweep} ${xb},${yb}`, class: cls + " fnone", "stroke-width": w }, g);
+  }
+  function handle(g, x, y) { S("circle", { cx: x, cy: y, r: 13, class: "facc", opacity: 0.16 }, g); S("circle", { cx: x, cy: y, r: 6.5, class: "facc", style: "stroke:var(--card);stroke-width:2" }, g); }
+  /* draggable: handles() -> [{id,x,y}] in svg px; move(h, px, py) */
+  function draggable(svg, handles, move) {
+    let act = null;
+    const pt = e => { const p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(svg.getScreenCTM().inverse()); };
+    svg.addEventListener("pointerdown", e => { const p = pt(e); let best = null, bd = 1e9; handles().forEach(h => { const d = Math.hypot(h.x - p.x, h.y - p.y); if (d < bd) { bd = d; best = h; } }); if (best && bd < 34) { act = best.id; try { svg.setPointerCapture(e.pointerId); } catch (_) {} move(act, p.x, p.y); e.preventDefault(); } });
+    svg.addEventListener("pointermove", e => { if (act == null) return; const p = pt(e); move(act, p.x, p.y); });
+    const up = () => { act = null; }; svg.addEventListener("pointerup", up); svg.addEventListener("pointercancel", up);
+    svg.addEventListener("keydown", e => { const k = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (!k) return; e.preventDefault(); const hs = handles(); const h = hs[hs.length - 1]; move(h.id, h.x + k[0] * 10, h.y + k[1] * 10); });
+  }
+  const snap = (v, q = 0.5) => Math.round(v / q) * q;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const tex = s => String(s).replace(/([A-Za-zΔ0-9])\u20D7([a-z0-9]{0,3}(?:,[a-z]+)?)?/g, (_, b, sub) => `\\(\\vec ${b === "Δ" ? "\\Delta " : b}${sub ? "_{" + sub + "}" : ""}\\)`);
+  const readout = (el, items) => { el.innerHTML = items.map(([v, l]) => `<div><b>${tex(v)}</b><span>${tex(l)}</span></div>`).join(""); if (/\\\(/.test(el.innerHTML)) Lab.math(el); };
+  const degs = a => { let d = a * R2D; return d; };
+  const wrap360 = d => ((d % 360) + 360) % 360;
+  const btns = (el, list) => { list.forEach(([label, fn]) => { const b = document.createElement("button"); b.type = "button"; b.className = "ghost"; b.textContent = label; b.addEventListener("click", fn); el.appendChild(b); }); };
+
+  /* small Lark icons */
+  function planeTop(g, x, y, hdg, s = 1) { /* hdg in rad, math ccw, svg px */
+    const gg = S("g", { transform: `translate(${x},${y}) rotate(${-hdg * R2D}) scale(${s})` }, g);
+    S("path", { d: "M18,0 L-14,0", class: "ink", "stroke-width": 4, "stroke-linecap": "round" }, gg);
+    S("path", { d: "M4,-26 L9,-26 L9,26 L4,26 Z", class: "fink" }, gg);
+    S("path", { d: "M-24,-9 L-20,-9 L-20,9 L-24,9 Z", class: "fink" }, gg);
+    S("line", { x1: -14, y1: 0, x2: -22, y2: 0, class: "ink", "stroke-width": 1.6 }, gg);
+    return gg;
+  }
+  function planeSide(g, x, y, s = 1) {
+    const gg = S("g", { transform: `translate(${x},${y}) scale(${s})` }, g);
+    S("path", { d: "M-30,4 C-28,-6 -6,-10 22,-6 C30,-4 32,2 26,6 C10,10 -20,10 -30,4 Z", class: "fsoft ink", "stroke-width": 1.6 }, gg);
+    S("line", { x1: -26, y1: 2, x2: -98, y2: 0, class: "ink", "stroke-width": 2.4 }, gg);
+    S("path", { d: "M-92,0 L-110,-1 L-112,-22 L-104,-22 Z", class: "fink" }, gg);
+    S("path", { d: "M-96,0 L-116,1", class: "ink", "stroke-width": 3 }, gg);
+    S("path", { d: "M-14,-3 L20,-5", class: "ink", "stroke-width": 4, "stroke-linecap": "round" }, gg);
+    S("line", { x1: -33, y1: -8, x2: -33, y2: 14, class: "mut", "stroke-width": 2.2 }, gg);
+    return gg;
+  }
+
+  /* ---------------- hero ---------------- */
+  (function hero() {
+    const el = $("hero"); clear(el); const F = frame(50, 215, 17);
+    grid(el, F, -2, 23.5, -3.5, 12, 1, false);
+    arrow(el, F.X(0), F.Y(0), F.X(15), F.Y(0), "ink", 3);
+    text(el, F.X(7.5), F.Y(0) + 24, "V⃗a = 15 m/s east (through the air)", "fink", "middle");
+    arrow(el, F.X(15), F.Y(0), F.X(15), F.Y(5), "mut", 2.6, "7 5");
+    text(el, F.X(15) + 10, F.Y(2.5) + 4, "V⃗w = 5 m/s north (wind)", "fmut");
+    arrow(el, F.X(0), F.Y(0), F.X(15), F.Y(5), "acc", 4);
+    const mx = F.X(7), my = F.Y(7 / 3) - 12;
+    text(el, mx, my, "V⃗g = 15.8 m/s over the ground", "facc b", "middle", { transform: `rotate(-18.43 ${mx} ${my})` });
+    planeTop(el, F.X(0), F.Y(0), 0, 0.8);
+    text(el, 12, 22, "Top view · 1 square = 1 m/s", "small");
+  })();
+
+  /* ---------------- screen 1 figure ---------------- */
+  (function qfig() {
+    const el = $("qfig"); const F = frame(40, 190, 0.3);
+    text(el, F.X(0) - 4, F.Y(0) + 22, "launch", "small");
+    S("circle", { cx: F.X(0), cy: F.Y(0), r: 4, class: "fink" }, el);
+    arrow(el, F.X(0), F.Y(0), F.X(900), F.Y(0), "ink", 2.6, "7 5");
+    text(el, F.X(450), F.Y(0) + 18, "900 m east through the air", "fink", "middle");
+    arrow(el, F.X(900), F.Y(0), F.X(900), F.Y(300), "mut", 2.4, "7 5");
+    text(el, F.X(900) - 6, F.Y(300) - 10, "300 m north (wind)", "fmut", "end");
+    arrow(el, F.X(0), F.Y(0), F.X(900), F.Y(300), "acc", 3.4);
+    text(el, F.X(380), F.Y(170) - 6, "where you really go", "facc b", "middle", { transform: `rotate(-18.4 ${F.X(380)} ${F.Y(170) - 6})` });
+    text(el, 10, 18, "Top view after 60 s (north is up)", "small");
+  })();
+
+  /* ---------------- screen 2: sorting game ---------------- */
+  (function sorting() {
+    const items = [
+      ["Temperature (−5 °C)", "s", "Scalar. It can be negative, but a minus sign is not a direction. −5 °C doesn't point anywhere."],
+      ["Mass of the Lark", "s", "Scalar. 1.5 kg is the same whichever way the plane faces. Mass is \"how much stuff\"."],
+      ["Time of flight", "s", "Scalar. 300 s has no direction."],
+      ["Speed", "s", "Scalar: speed is the magnitude (size) of the velocity vector. \"15 m/s\" alone."],
+      ["Velocity", "v", "Vector: speed plus direction, \"15 m/s east\". It's what changes when you turn."],
+      ["Force", "v", "Vector: a push has a size and a direction. Push a door the wrong way and it doesn't open."],
+      ["Weight", "v", "Vector \\(\\vec W = m\\vec g\\), always straight down. Careful: everyday \"weight 14.7 N\" means only its magnitude \\(W\\)."],
+      ["Displacement", "v", "Vector: the straight arrow from start to finish."],
+      ["Distance flown", "s", "Scalar: the length of the path, whatever its shape. Never negative."],
+      ["Air pressure", "s", "Scalar. At a point, pressure pushes equally in all directions. The force it makes on a surface is a vector (screen 16)."],
+      ["Energy in the battery", "s", "Scalar. Energy is an amount (joules), with no direction."],
+      ["Motor power", "s", "Scalar: energy per second (watts)."],
+      ["Battery voltage", "s", "Scalar: an electrical \"pressure\" in volts, no direction in space."],
+      ["Wind (\"5 m/s from the south\")", "v", "Vector: it has a speed AND a direction. That's why weather reports always give both. Wind speed alone is its magnitude."],
+      ["Acceleration", "v", "Vector: how the velocity vector changes. Gravity's \\(\\vec g\\) points down."],
+      ["Airspeed (\"15 m/s\")", "s", "Scalar: the magnitude \\(V = |\\vec V_a|\\). One number, with no direction."],
+      ["Air-relative velocity \\(\\vec V_a\\)", "v", "Vector: the Lark's velocity relative to the air, which points along the flight path. Its size is the airspeed."],
+      ["Pitch angle \\(\\theta\\)", "s", "Signed scalar: +5° nose up, −3° nose down. An angle measured about one fixed axis is a single number."]
+    ];
+    const list = $("sortlist"), st = Lab.state.f;
+    const score = () => { let n = 0, r = 0; items.forEach((it, i) => { const a = st["sort:" + i]; if (a) { n++; if (a === it[1]) r++; } }); $("sortScore").textContent = n ? `Score: ${r} right out of ${n} answered (of ${items.length}).` : ""; };
+    items.forEach((it, i) => {
+      const d = document.createElement("div"); d.className = "sortitem";
+      d.innerHTML = `<div class="row1"><span class="nm">${it[0]}</span><span class="pick"><button type="button" data-a="s" aria-pressed="false">scalar</button><button type="button" data-a="v" aria-pressed="false">vector</button></span></div><div class="why"><span class="verdict"></span> ${it[2]}</div>`;
+      const sync = () => { const a = st["sort:" + i]; d.classList.toggle("answered", !!a); d.classList.toggle("right", a === it[1]); d.classList.toggle("wrong", !!a && a !== it[1]); d.querySelectorAll("[data-a]").forEach(b => b.setAttribute("aria-pressed", b.dataset.a === a)); d.querySelector(".verdict").textContent = !a ? "" : a === it[1] ? "Right." : "Not quite."; };
+      d.querySelectorAll("[data-a]").forEach(b => b.addEventListener("click", () => { st["sort:" + i] = b.dataset.a; Lab.save(); sync(); score(); }));
+      list.appendChild(d); sync();
+    });
+    Lab.math(list); score();
+  })();
+
+  /* ---------------- screen 3: four kinds ---------------- */
+  (function kinds() {
+    const el = $("kindsfig"); const F = frame(30, 200, 15);
+    grid(el, F, -1, 16, -1, 4, 1, false);
+    const ph = 10 * D2R, vx = 15 * Math.cos(ph), vy = 15 * Math.sin(ph);
+    const F2 = frame(30, 200, 15);
+    arrow(el, F2.X(0), F2.Y(0), F2.X(vx), F2.Y(0), "mut", 2.2, "6 4");
+    arrow(el, F2.X(vx), F2.Y(0), F2.X(vx), F2.Y(vy), "mut", 2.2, "6 4");
+    arrow(el, F2.X(0), F2.Y(0), F2.X(vx), F2.Y(vy), "acc", 3.6);
+    arc(el, F2.X(0), F2.Y(0), 60, 0, ph);
+    text(el, F2.X(0) + 64, F2.Y(0) - 4, "10°", "small");
+    text(el, F2.X(7), F2.Y(vy * 0.5) - 14, "V⃗a (the vector)", "facc b", "middle");
+    text(el, F2.X(7), F2.Y(0) + 18, "Vx = 14.77 m/s (component)", "fmut", "middle");
+    text(el, F2.X(vx) - 4, F2.Y(vy) - 12, "Vy = 2.60 m/s", "fmut", "end");
+    text(el, 12, 24, "Length of the arrow: V = |V⃗a| = 15 m/s (magnitude)", "fink");
+    /* thermometer */
+    const tx = 300, ty = 60;
+    S("rect", { x: tx - 7, y: ty, width: 14, height: 120, rx: 7, class: "fsoft ink", "stroke-width": 1.4 }, el);
+    S("circle", { cx: tx, cy: ty + 132, r: 13, class: "facc" }, el);
+    S("rect", { x: tx - 4, y: ty + 84, width: 8, height: 46, class: "facc" }, el);
+    S("line", { x1: tx + 9, x2: tx + 18, y1: ty + 70, y2: ty + 70, class: "ink" }, el); text(el, tx + 20, ty + 74, "0 °C", "small");
+    text(el, tx, ty + 170, "−5 °C", "fink b", "middle");
+    text(el, tx, ty + 186, "signed scalar", "small", "middle");
+    text(el, tx, ty + 200, "(no arrow)", "small", "middle");
+  })();
+
+  /* ---------------- screen 4: free vector ---------------- */
+  (function free() {
+    const el = $("freefig"); const F = frame(30, 250, 30);
+    let tail = [2, 2], v = [4, 3];
+    function draw() {
+      clear(el); grid(el, F, -0.5, 10.5, -0.5, 7.5, 1, false);
+      const t = tail, h = [t[0] + v[0], t[1] + v[1]];
+      arrow(el, F.X(t[0]), F.Y(t[1]), F.X(h[0]), F.Y(h[1]), "acc", 4);
+      S("circle", { cx: F.X(t[0]), cy: F.Y(t[1]), r: 4, class: "fink" }, el);
+      text(el, F.X(t[0]) - 6, F.Y(t[1]) + 16, "tail", "small", "end");
+      text(el, F.X(h[0]) + 10, F.Y(h[1]) - 6, "head", "small");
+      handle(el, F.X(t[0] + v[0] / 2), F.Y(t[1] + v[1] / 2)); handle(el, F.X(h[0]), F.Y(h[1]));
+      text(el, 8, 16, "1 square = 1 m/s", "small");
+      const m = Math.hypot(v[0], v[1]);
+      readout($("freeout"), [[f2(m) + " m/s", "magnitude (length)"], [m ? f1(degs(Math.atan2(v[1], v[0]))) + "°" : "—", "direction"], [`(${f1(v[0])}, ${f1(v[1])})`, "components (m/s)"], [`(${f1(t[0])}, ${f1(t[1])})`, "where the tail sits (not part of the vector)"]]);
+    }
+    draggable(el, () => [{ id: "mid", x: F.X(tail[0] + v[0] / 2), y: F.Y(tail[1] + v[1] / 2) }, { id: "tip", x: F.X(tail[0] + v[0]), y: F.Y(tail[1] + v[1]) }], (id, px, py) => {
+      const [x, y] = F.inv(px, py);
+      if (id === "mid") { tail = [clamp(snap(x - v[0] / 2), -0.5 - Math.min(0, v[0]), 10.5 - Math.max(0, v[0])), clamp(snap(y - v[1] / 2), -0.5 - Math.min(0, v[1]), 7.5 - Math.max(0, v[1]))]; }
+      else { v = [clamp(snap(x), -0.5, 10.5) - tail[0], clamp(snap(y), -0.5, 7.5) - tail[1]]; }
+      draw();
+    });
+    draw();
+    /* equal / opposite figure */
+    const e = $("eqfig"); const a = [2.2, 1.4], s = 34;
+    const put = (x0, y0, k, lab) => { const x1 = x0 + k * a[0] * s, y1 = y0 - k * a[1] * s; arrow(e, x0, y0, x1, y1, lab === "A" ? "acc" : "ink", 3.2); text(e, (x0 + x1) / 2 - 12, (y0 + y1) / 2 - 4, lab, "lbl " + (lab === "A" ? "facc" : "fink"), "end"); };
+    put(30, 130, 1, "A"); put(150, 100, 1, "B"); put(330, 70, -1, "C"); put(380, 150, 1, "D"); put(480, 150, 2, "E");
+  })();
+
+  /* ---------------- screen 5: triangle ---------------- */
+  (function tri() {
+    const el = $("trifig");
+    const ctl = Lab.sliders($("trictl"), [
+      { id: "h", label: "Hypotenuse \\(h\\)", min: 2, max: 10, step: 0.5, value: 10, unit: "m", digits: 1, note: "double h: every side doubles, every ratio stays" },
+      { id: "phi", label: "Angle \\(\\varphi\\)", min: 5, max: 85, step: 0.1, value: 36.9, unit: "°", digits: 1 }
+    ], v => {
+      clear(el); const p = v.phi * D2R, adj = v.h * Math.cos(p), opp = v.h * Math.sin(p);
+      const sc = 21, x0 = 40, y0 = 228;
+      const X = x => x0 + sc * x, Y = y => y0 - sc * y;
+      S("path", { d: `M${X(0)},${Y(0)} L${X(adj)},${Y(0)} L${X(adj)},${Y(opp)} Z`, class: "facc2 acc", "stroke-width": 2 }, el);
+      S("path", { d: `M${X(adj) - 12},${Y(0)} L${X(adj) - 12},${Y(0) - 12} L${X(adj)},${Y(0) - 12}`, class: "ink fnone", "stroke-width": 1.2 }, el);
+      arc(el, X(0), Y(0), 34, 0, Math.atan2(Y(0) - Y(opp), X(adj) - X(0)), "ink");
+      text(el, X(0) + 40, Y(0) - 8, "φ", "fink b");
+      text(el, X(adj / 2), Y(0) + 18, `adjacent = ${f2(adj)} m`, "fink", "middle");
+      text(el, X(adj) + 8, Y(opp / 2), `opposite = ${f2(opp)} m`, "fink");
+      text(el, X(adj / 2) - 10, Y(opp / 2) - 10, `h = ${f1(v.h)} m`, "facc b", "end");
+      readout($("triout"), [[f2(Math.sin(p)), "sin φ = opp / h"], [f2(Math.cos(p)), "cos φ = adj / h"], [f2(Math.tan(p)), "tan φ = opp / adj"]]);
+    }, [{ label: "3-4-5 triangle", values: { h: 5, phi: 36.87 } }, { label: "6-8-10 (same shape)", values: { h: 10, phi: 36.87 } }, { label: "Ladder 60°", values: { h: 5, phi: 60 } }, { label: "45°", values: { h: 5, phi: 45 } }]);
+  })();
+
+  /* ---------------- screen 6: unit circle ---------------- */
+  (function uc() {
+    const el = $("ucfig"); const F = frame(170, 170, 120); let phi = 120 * D2R;
+    function draw() {
+      clear(el); grid(el, F, -1.3, 1.3, -1.3, 1.3, 0.5, true);
+      S("circle", { cx: F.X(0), cy: F.Y(0), r: F.s, class: "ink fnone", "stroke-width": 1.6 }, el);
+      const c = Math.cos(phi), s = Math.sin(phi);
+      arc(el, F.X(0), F.Y(0), 28, 0, phi, "acc", 2);
+      S("line", { x1: F.X(c), y1: F.Y(s), x2: F.X(c), y2: F.Y(0), class: "mut", "stroke-dasharray": "5 4", "stroke-width": 1.6 }, el);
+      S("line", { x1: F.X(0), y1: F.Y(0), x2: F.X(c), y2: F.Y(0), class: "ink", "stroke-width": 3 }, el);
+      arrow(el, F.X(0), F.Y(0), F.X(c), F.Y(s), "acc", 3);
+      text(el, F.X(c / 2), F.Y(0) + (s >= 0 ? 16 : -8), "cos φ", "fink", "middle");
+      text(el, F.X(c) + (c >= 0 ? 6 : -6), F.Y(s / 2), "sin φ", "fmut", c >= 0 ? "start" : "end");
+      handle(el, F.X(c), F.Y(s));
+      ["1", "−1"].forEach((t, i) => text(el, F.X(i ? -1 : 1) + (i ? -4 : 4), F.Y(0) + 14, t, "small", i ? "end" : "start"));
+      text(el, F.X(0) + 5, F.Y(1) - 4, "1", "small"); text(el, F.X(0) + 5, F.Y(-1) + 13, "−1", "small");
+      const q = c >= 0 && s >= 0 ? "I (+, +)" : c < 0 && s >= 0 ? "II (−, +)" : c < 0 ? "III (−, −)" : "IV (+, −)";
+      readout($("ucout"), [[f1(wrap360(phi * R2D)) + "°", "φ in degrees"], [f2(wrap360(phi * R2D) * D2R) + " rad", "φ in radians"], [f2(c), "cos φ (x of the point)"], [f2(s), "sin φ (y of the point)"], [q, "quadrant (signs of cos, sin)"]]);
+    }
+    draggable(el, () => [{ id: "p", x: F.X(Math.cos(phi)), y: F.Y(Math.sin(phi)) }], (id, px, py) => { const [x, y] = F.inv(px, py); let a = Math.atan2(y, x) * R2D; a = Math.round(a / 5) * 5; phi = a * D2R; draw(); });
+    btns($("ucbtns"), [["30°", () => { phi = 30 * D2R; draw(); }], ["120°", () => { phi = 120 * D2R; draw(); }], ["210°", () => { phi = 210 * D2R; draw(); }], ["300° (= −60°)", () => { phi = 300 * D2R; draw(); }]]);
+    draw();
+  })();
+
+  /* ---------------- screen 7: radians ---------------- */
+  (function rad() {
+    const el = $("radfig"); const cx = 150, cy = 130, r = 90;
+    S("circle", { cx, cy, r, class: "ink fnone", "stroke-width": 1.4 }, el);
+    S("line", { x1: cx, y1: cy, x2: cx + r, y2: cy, class: "ink", "stroke-width": 2 }, el);
+    S("line", { x1: cx, y1: cy, x2: cx + r * Math.cos(1), y2: cy - r * Math.sin(1), class: "ink", "stroke-width": 2 }, el);
+    arc(el, cx, cy, r, 0, 1, "acc", 5);
+    arc(el, cx, cy, 26, 0, 1, "mut", 1.6);
+    text(el, cx + 30, cy - 10, "1 rad", "fink b");
+    text(el, cx + r / 2, cy + 16, "r", "fink b", "middle");
+    text(el, cx + r * Math.cos(0.5) + 10, cy - r * Math.sin(0.5), "arc s = r", "facc b");
+    text(el, cx + r * Math.cos(1) / 2 - 10, cy - r * Math.sin(1) / 2, "r", "fink b", "end");
+    text(el, 12, 240, "Arc length equal to the radius ⇒ angle of 1 rad ≈ 57.3°", "small");
+    $("radbug").textContent = `math.sin(30) = ${Lab.fmt(Math.sin(30), 3)}, math.sin(math.radians(30)) = ${Lab.fmt(Math.sin(30 * D2R), 3)}`;
+  })();
+
+  /* ---------------- screen 8: components ---------------- */
+  (function comp() {
+    const el = $("compfig"); const F = frame(180, 160, 9); let v = [12, 9];
+    function draw() {
+      clear(el); grid(el, F, -18, 18, -16, 16, 2, true);
+      const [x, y] = v, m = Math.hypot(x, y), p = Math.atan2(y, x);
+      arrow(el, F.X(0), F.Y(0), F.X(x), F.Y(0), "ink", 2.6, "7 5");
+      arrow(el, F.X(x), F.Y(0), F.X(x), F.Y(y), "mut", 2.6, "7 5");
+      arrow(el, F.X(0), F.Y(0), F.X(x), F.Y(y), "acc", 3.6);
+      if (m > 0.5) { const pp = p < 0 ? p + 2 * Math.PI : p; arc(el, F.X(0), F.Y(0), 30, 0, pp, "mut"); text(el, F.X(0) + 40 * Math.cos(pp / 2), F.Y(0) - 40 * Math.sin(pp / 2) + 4, "φ", "fmut b", "middle"); }
+      if (m > 3) { const ang = -Math.atan2(y, x) * R2D, flip = Math.abs(ang) > 90; const mx = F.X(x * 0.62), my = F.Y(y * 0.62); text(el, mx, my - 8, `|V⃗| = ${f1(m)} m/s`, "facc b", "middle", { transform: `rotate(${flip ? ang + 180 : ang} ${mx} ${my})` }); }
+      text(el, F.X(x / 2), F.Y(0) + (y >= 0 ? 16 : -8), `Vx = ${f2(x)}`, "fink b", "middle");
+      const inside = Math.abs(x) > 9; text(el, F.X(x) + ((x >= 0) !== inside ? 6 : -6), F.Y(inside ? y * 0.3 : y / 2) + 4, `Vy = ${f2(y)}`, "fmut b", (x >= 0) !== inside ? "start" : "end");
+      handle(el, F.X(x), F.Y(y));
+      text(el, 8, 16, "1 square = 2 m/s", "small");
+      const pd = wrap360(p * R2D);
+      readout($("compout"), [[f2(m) + " m/s", "magnitude V = |V⃗|"], [f1(pd) + "°", `φ = ${f2(pd * D2R)} rad, ccw from +x`], [f2(x) + " m/s", `Vx = V cos φ = ${f2(m)} × ${f2(Math.cos(p))}`], [f2(y) + " m/s", `Vy = V sin φ = ${f2(m)} × ${f2(Math.sin(p))}`]]);
+    }
+    draggable(el, () => [{ id: "t", x: F.X(v[0]), y: F.Y(v[1]) }], (id, px, py) => { const [x, y] = F.inv(px, py); v = [clamp(snap(x), -18, 18), clamp(snap(y), -16, 16)]; draw(); });
+    const pol = (r, d) => () => { v = [r * Math.cos(d * D2R), r * Math.sin(d * D2R)]; draw(); };
+    btns($("compbtns"), [["Lark climb 10°", pol(15, 10)], ["Glide down 5°", pol(15, -5)], ["Back and down", pol(12, 225)], ["Straight up", pol(10, 90)]]);
+    draw();
+  })();
+
+  /* ---------------- screen 9: atan vs atan2 ---------------- */
+  (function back() {
+    const el = $("backfig"); const F = frame(180, 160, 24); let v = [3, 4];
+    function draw() {
+      clear(el); grid(el, F, -7, 7, -6, 6, 1, true);
+      const [x, y] = v, m = Math.hypot(x, y);
+      const t2 = Math.atan2(y, x), t1 = x !== 0 ? Math.atan(y / x) : NaN;
+      if (isFinite(t1) && x < 0) { const L = Math.max(m, 2); S("line", { x1: F.X(0), y1: F.Y(0), x2: F.X(L * Math.cos(t1)), y2: F.Y(L * Math.sin(t1)), class: "mut", "stroke-width": 2, "stroke-dasharray": "3 5" }, el); text(el, F.X(L * Math.cos(t1)) + 4, F.Y(L * Math.sin(t1)) - 6, "atan says this way", "small"); }
+      arrow(el, F.X(0), F.Y(0), F.X(x), F.Y(y), "acc", 3.6);
+      handle(el, F.X(x), F.Y(y));
+      const wrong = !isFinite(t1) || x < 0;
+      readout($("backout"), [[`(${f1(x)}, ${f1(y)})`, "components"], [f2(m), `√(${f1(x * x)} + ${f1(y * y)}), Pythagoras`], [isFinite(t1) ? f1(t1 * R2D) + "°" : "divide by 0!", "plain arctan(Vy/Vx)"], [m ? f1(t2 * R2D) + "°" : "undefined (zero vector)", "atan2(Vy, Vx), the truth"], [wrong && m ? "arctan is WRONG here" : "they agree", x < 0 ? "Vx < 0: arrow points left" : "check"]]);
+    }
+    draggable(el, () => [{ id: "t", x: F.X(v[0]), y: F.Y(v[1]) }], (id, px, py) => { const [x, y] = F.inv(px, py); v = [clamp(snap(x), -7, 7), clamp(snap(y), -6, 6)]; draw(); });
+    btns($("backbtns"), [["(3, 4)", () => { v = [3, 4]; draw(); }], ["(−3, −4)", () => { v = [-3, -4]; draw(); }], ["(−5, 2)", () => { v = [-5, 2]; draw(); }], ["(0, −4)", () => { v = [0, -4]; draw(); }]]);
+    draw();
+  })();
+
+  /* ---------------- screen 10: unit vectors ---------------- */
+  (function uv() {
+    const el = $("uvfig"); const F = frame(40, 240, 42);
+    grid(el, F, -0.5, 7.2, -0.5, 5.2, 1, true);
+    for (let i = 0; i < 3; i++) arrow(el, F.X(i), F.Y(0), F.X(i + 1), F.Y(0), "ink", 2.6);
+    for (let j = 0; j < 4; j++) arrow(el, F.X(3), F.Y(j), F.X(3), F.Y(j + 1), "mut", 2.6);
+    arrow(el, F.X(0), F.Y(0), F.X(3), F.Y(4), "acc", 2.4, "6 4");
+    arrow(el, F.X(0), F.Y(0), F.X(0.6), F.Y(0.8), "acc", 4.5);
+    text(el, F.X(1.5), F.Y(0) + 18, "3 x̂", "fink b", "middle");
+    text(el, F.X(3) + 8, F.Y(2), "4 ŷ", "fmut b");
+    text(el, F.X(1.6), F.Y(2.6), "V⃗ = 3x̂ + 4ŷ", "facc b", "end");
+    text(el, F.X(0.6) + 8, F.Y(0.8) + 10, "û (length 1)", "facc b");
+    text(el, F.X(3.3), F.Y(0.75), "each small arrow: x̂ or ŷ, length 1", "small");
+  })();
+
+  /* ---------------- screen 11: tip to tail ---------------- */
+  (function add() {
+    const el = $("addfig"); const F = frame(60, 260, 13); let a = [15, 0], b = [0, 5], par = false;
+    function draw() {
+      clear(el); grid(el, F, -4, 22, -6, 19, 2, false);
+      const s = [a[0] + b[0], a[1] + b[1]];
+      if (par) { arrow(el, F.X(0), F.Y(0), F.X(b[0]), F.Y(b[1]), "mut", 2, "4 4"); arrow(el, F.X(b[0]), F.Y(b[1]), F.X(s[0]), F.Y(s[1]), "mut", 2, "4 4"); }
+      arrow(el, F.X(0), F.Y(0), F.X(a[0]), F.Y(a[1]), "ink", 3.2);
+      arrow(el, F.X(a[0]), F.Y(a[1]), F.X(s[0]), F.Y(s[1]), "mut", 3.2);
+      arrow(el, F.X(0), F.Y(0), F.X(s[0]), F.Y(s[1]), "acc", 4);
+      text(el, F.X(a[0] / 2), F.Y(a[1] / 2) + 18, "a⃗", "lbl fink", "middle");
+      text(el, F.X(a[0] + b[0] / 2) + 10, F.Y(a[1] + b[1] / 2), "b⃗", "lbl fmut");
+      text(el, F.X(s[0] / 2) - 8, F.Y(s[1] / 2) - 8, "a⃗ + b⃗", "lbl facc", "end");
+      handle(el, F.X(a[0]), F.Y(a[1])); handle(el, F.X(s[0]), F.Y(s[1]));
+      const ma = Math.hypot(...a), mb = Math.hypot(...b), ms = Math.hypot(...s);
+      readout($("addout"), [[f2(ma), "|a⃗|"], [f2(mb), "|b⃗|"], [f2(ms), "|a⃗ + b⃗|"], [f2(ma + mb), "|a⃗| + |b⃗| (not the answer!)"], [`(${f1(s[0])}, ${f1(s[1])})`, "a⃗ + b⃗ in components"]]);
+    }
+    draggable(el, () => [{ id: "a", x: F.X(a[0]), y: F.Y(a[1]) }, { id: "s", x: F.X(a[0] + b[0]), y: F.Y(a[1] + b[1]) }], (id, px, py) => {
+      const [x, y] = F.inv(px, py);
+      if (id === "a") { a = [clamp(snap(x), -4, 22), clamp(snap(y), -6, 19)]; }
+      else { b = [clamp(snap(x), -4, 22) - a[0], clamp(snap(y), -6, 19) - a[1]]; }
+      draw();
+    });
+    btns($("addbtns"), [["Crosswind (15,0)+(0,5)", () => { a = [15, 0]; b = [0, 5]; draw(); }], ["Tailwind", () => { a = [15, 0]; b = [5, 0]; draw(); }], ["Headwind", () => { a = [15, 0]; b = [-5, 0]; draw(); }], ["3 m E + 4 m N (×3)", () => { a = [9, 0]; b = [0, 12]; draw(); }], ["Parallelogram on/off", () => { par = !par; draw(); }]]);
+    draw();
+  })();
+
+  /* ---------------- screen 12: components add ---------------- */
+  (function ac() {
+    const el = $("acfig"); const F = frame(30, 230, 36); const a = [3.5, 1.5], b = [3, 3.2], s = [a[0] + b[0], a[1] + b[1]];
+    grid(el, F, -0.3, 9, -0.3, 5.6, 1, false);
+    arrow(el, F.X(0), F.Y(0), F.X(a[0]), F.Y(a[1]), "ink", 3.2);
+    arrow(el, F.X(a[0]), F.Y(a[1]), F.X(s[0]), F.Y(s[1]), "mut", 3.2);
+    arrow(el, F.X(0), F.Y(0), F.X(s[0]), F.Y(s[1]), "acc", 3.8);
+    const brace = (x0, x1, y, lab, cls) => { S("line", { x1: F.X(x0), x2: F.X(x1), y1: y, y2: y, class: cls, "stroke-width": 2 }, el); [x0, x1].forEach(x => S("line", { x1: F.X(x), x2: F.X(x), y1: y - 5, y2: y + 5, class: cls, "stroke-width": 2 }, el)); text(el, F.X((x0 + x1) / 2), y + 16, lab, "f" + cls + " b", "middle"); };
+    brace(0, a[0], F.Y(0) + 6, "ax", "ink"); brace(a[0], s[0], F.Y(0) + 6, "bx", "mut");
+    const vb = (y0, y1, x, lab, cls) => { S("line", { x1: x, x2: x, y1: F.Y(y0), y2: F.Y(y1), class: cls, "stroke-width": 2 }, el); [y0, y1].forEach(y => S("line", { x1: x - 5, x2: x + 5, y1: F.Y(y), y2: F.Y(y), class: cls, "stroke-width": 2 }, el)); text(el, x + 8, F.Y((y0 + y1) / 2) + 4, lab, "f" + cls + " b"); };
+    vb(0, a[1], F.X(s[0]) + 14, "ay", "ink"); vb(a[1], s[1], F.X(s[0]) + 14, "by", "mut");
+    [[a[0], 0, a[0], a[1]], [s[0], 0, s[0], s[1]], [0, a[1], s[0] + 0.4, a[1]], [0, s[1], s[0] + 0.4, s[1]]].forEach(l => S("line", { x1: F.X(l[0]), y1: F.Y(l[1]), x2: F.X(l[2]), y2: F.Y(l[3]), class: "ln", "stroke-dasharray": "3 3", "stroke-width": 1.2 }, el));
+    text(el, F.X(1.6), F.Y(0.95) - 6, "a⃗", "lbl fink", "middle"); text(el, F.X(a[0] + 1.2), F.Y(a[1] + 1.9), "b⃗", "lbl fmut", "middle"); text(el, F.X(2.8), F.Y(2.6), "a⃗ + b⃗", "lbl facc", "end");
+  })();
+
+  /* ---------------- screen 13: scale and subtract ---------------- */
+  (function sc() {
+    const el = $("scalefig"); const F = frame(180, 130, 22); const a = [3, 2];
+    Lab.sliders($("scalectl"), [{ id: "k", label: "Scalar \\(k\\)", min: -2, max: 2, step: 0.1, value: 1.5, digits: 1, note: "a plain number; try 0, 1 and −1" }], v => {
+      clear(el); grid(el, F, -7.5, 7.5, -5.2, 5.2, 1, false);
+      const k = v.k, ka = [k * a[0], k * a[1]];
+      arrow(el, F.X(0), F.Y(0), F.X(ka[0]), F.Y(ka[1]), "acc", 5);
+      arrow(el, F.X(0), F.Y(0), F.X(a[0]), F.Y(a[1]), "ink", 2.4);
+      text(el, F.X(a[0]) + 6, F.Y(a[1]) + 16, "a⃗", "lbl fink");
+      text(el, F.X(ka[0]) + (k >= 0 ? 8 : -8), F.Y(ka[1]) - 6, `${f1(k)} a⃗`, "lbl facc", k >= 0 ? "start" : "end");
+      readout($("scaleout"), [[`(${f1(ka[0])}, ${f1(ka[1])})`, "k a⃗ = (k·3, k·2)"], [f2(Math.abs(k) * Math.hypot(...a)), "|k a⃗| = |k| × 3.61"], [k > 0 ? "same as a⃗" : k < 0 ? "reversed" : "none (zero vector)", "direction"]]);
+    }, [{ label: "k = 2", values: { k: 2 } }, { label: "k = 0.5", values: { k: 0.5 } }, { label: "k = −1 (negative)", values: { k: -1 } }, { label: "k = 0", values: { k: 0 } }]);
+    const e = $("subfig"); const G = frame(150, 200, 8.5);
+    grid(e, G, -16, 22, -4, 21, 5, false);
+    arrow(e, G.X(0), G.Y(0), G.X(15), G.Y(0), "ink", 3.2); text(e, G.X(7.5), G.Y(0) + 18, "V⃗1 = (15, 0) before", "fink", "middle");
+    arrow(e, G.X(0), G.Y(0), G.X(0), G.Y(15), "mut", 3.2); text(e, G.X(0) + 8, G.Y(15) + 4, "V⃗2 = (0, 15) after", "fmut");
+    arrow(e, G.X(15), G.Y(0), G.X(0), G.Y(15), "acc", 3.8); text(e, G.X(8.5) + 6, G.Y(8.5) - 4, "ΔV⃗ = V⃗2 − V⃗1", "facc b");
+    text(e, 8, 16, "Tails together; ΔV⃗ goes from the tip of V⃗1 to the tip of V⃗2", "small");
+  })();
+
+  /* ---------------- screen 15: notations ---------------- */
+  (function nota() {
+    const tb = $("nottable").querySelector("tbody"), el = $("notfig"); const F = frame(150, 110, 4.5);
+    const n = v => Number(v.toFixed(2)).toString().replace("-", "−");
+    const nt = v => Number(v.toFixed(2)).toString();
+    Lab.sliders($("notctl"), [
+      { id: "x", label: "\\(V_x\\)", min: -20, max: 20, step: 0.5, value: 12, unit: "m/s", digits: 1 },
+      { id: "y", label: "\\(V_y\\)", min: -20, max: 20, step: 0.5, value: 5, unit: "m/s", digits: 1 }
+    ], v => {
+      const m = Math.hypot(v.x, v.y), p = Math.atan2(v.y, v.x), x = nt(v.x), y = nt(v.y), M = nt(m), P = nt(p), Pd = Number((p * R2D).toFixed(1)).toString();
+      const rows = [
+        ["Arrow + components (this course)", `\\(\\vec V = (${x},\\ ${y})\\ \\text{m/s}\\)`, "every lesson here"],
+        ["Unit vectors \\(\\hat x, \\hat y\\) (this course)", `\\(\\vec V = ${x}\\,\\hat x ${v.y < 0 ? "-" : "+"} ${nt(Math.abs(v.y))}\\,\\hat y\\)`, "physics, from Day 2 on"],
+        ["Unit vectors \\(\\hat i, \\hat j\\)", `\\(\\vec V = ${x}\\,\\hat i ${v.y < 0 ? "-" : "+"} ${nt(Math.abs(v.y))}\\,\\hat j\\)`, "most physics and calculus textbooks"],
+        ["Bold letter", `\\(\\mathbf{V} = (${x},\\ ${y})\\)`, "printed books, NASA reports"],
+        ["Column", `\\(\\vec V = \\begin{bmatrix} ${x} \\\\ ${y} \\end{bmatrix}\\)`, "matrices (Day 2 mixing), linear algebra"],
+        ["Angle brackets", `\\(\\vec V = \\langle ${x},\\ ${y}\\rangle\\)`, "some Calc BC books (vector-valued functions)"],
+        ["Magnitude and angle", `\\((V,\\ \\varphi) = (${M}\\ \\text{m/s},\\ ${P}\\ \\text{rad})\\)`, "navigation, wind reports"],
+        ["Polar (engineering)", `\\(${M}\\angle ${Pd}^\\circ\\)`, "electrical engineering, some physics"],
+        ["Python tuple", `<code>V = (${x}, ${y})</code>`, "your simulator (today and Day 2)"],
+        ["NumPy array", `<code>V = np.array([${x}, ${y}])</code>`, "Day 11 onward"]
+      ];
+      tb.innerHTML = rows.map(r => `<tr><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join("");
+      Lab.math(tb);
+      clear(el); grid(el, F, -21, 21, -21, 21, 5, false);
+      arrow(el, F.X(0), F.Y(0), F.X(v.x), F.Y(v.y), "acc", 3.6);
+      text(el, 6, 14, `|V⃗| = ${f2(m)} m/s, φ = ${f1(p * R2D)}°`, "small");
+    }, [{ label: "Lark climb 10°", values: { x: 15, y: 2.5 } }, { label: "(−3, −4)", values: { x: -3, y: -4 } }]);
+  })();
+
+
+  /* ---------------- screen 15: loiter circle (distance vs displacement + Calc BC) ---------------- */
+  (function loop() {
+    const el = $("loopfig"); const R = 40, Om = V0 / R, F = frame(170, 150, 2.6), Tl = 2 * Math.PI / Om;
+    Lab.sliders($("loopctl"), [{ id: "t", label: "Time \\(t\\)", min: 0, max: Math.round(Tl * 10) / 10, step: 0.1, value: 4.2, unit: "s", digits: 1, note: "start at the east point, fly counter-clockwise; one loop = 16.8 s" }], v => {
+      clear(el); const a = Math.min(Om * v.t, 2 * Math.PI), px = R * Math.cos(a), py = R * Math.sin(a);
+      const vx = -R * Om * Math.sin(a), vy = R * Om * Math.cos(a);
+      S("circle", { cx: F.X(0), cy: F.Y(0), r: R * F.s, class: "ln fnone", "stroke-width": 1.4, "stroke-dasharray": "4 4" }, el);
+      S("circle", { cx: F.X(0), cy: F.Y(0), r: 3, class: "fmut" }, el); text(el, F.X(0) - 6, F.Y(0) + 16, "debris", "small", "end");
+      if (a > 2 * Math.PI - 0.01) S("circle", { cx: F.X(0), cy: F.Y(0), r: R * F.s, class: "ink fnone", "stroke-width": 4 }, el); else arc(el, F.X(0), F.Y(0), R * F.s, 0, Math.max(0.001, a), "ink", 4);
+      S("line", { x1: F.X(0), y1: F.Y(0), x2: F.X(px), y2: F.Y(py), class: "mut", "stroke-width": 1.6, "stroke-dasharray": "5 4" }, el);
+      text(el, F.X(px * 0.5) + 4, F.Y(py * 0.5) - 6, "r⃗(t)", "fmut b");
+      arrow(el, F.X(R), F.Y(0), F.X(px), F.Y(py), "acc", 3.4);
+      if (Math.hypot(px - R, py) > 8) text(el, F.X((R + px) / 2) + 6, F.Y(py / 2) + 14, "Δr⃗", "facc b");
+      arrow(el, F.X(px), F.Y(py), F.X(px + vx * 1.3), F.Y(py + vy * 1.3), "ink", 2.4);
+      const ux = Math.cos(a), uy = Math.sin(a), tx = F.X(px + vx * 1.3) + ux * 16, ty = F.Y(py + vy * 1.3) - uy * 16 + 4;
+      text(el, tx, ty, "V⃗(t)", "fink b", ux > 0.3 ? "start" : ux < -0.3 ? "end" : "middle");
+      S("circle", { cx: F.X(R), cy: F.Y(0), r: 4, class: "fink" }, el); text(el, F.X(R) + 6, F.Y(0) + 16, "start", "small");
+      planeTop(el, F.X(px), F.Y(py), a + Math.PI / 2, 0.5);
+      const sd = R * a, d = 2 * R * Math.sin(a / 2);
+      readout($("loopout"), [[f1(sd) + " m", "distance s = V t (scalar)"], [f1(Math.abs(d)) + " m", "|Δr⃗| (displacement length)"], [v.t > 0 ? f2(Math.abs(d) / v.t) + " m/s" : "—", "|average velocity| = |Δr⃗| / t"], [`(${f1(vx)}, ${f1(vy)})`, "V⃗(t) = dr⃗/dt (m/s)"], [f2(Math.hypot(vx, vy)) + " m/s", "speed |V⃗| = RΩ"]]);
+    }, [{ label: "Quarter", values: { t: Math.round(Tl / 4 * 10) / 10 } }, { label: "Half", values: { t: Math.round(Tl / 2 * 10) / 10 } }, { label: "Full loop", values: { t: Math.round(Tl * 10) / 10 } }]);
+  })();
+
+  /* ---------------- screen 17: free-body diagram ---------------- */
+  (function fbd() {
+    const el = $("fbdfig"); const W = M0 * G0; const cg = [190, 160], k = 6.5;
+    Lab.sliders($("fbdctl"), [
+      { id: "L", label: "Lift \\(L\\)", min: 0, max: 22, step: 0.1, value: 14.7, unit: "N", digits: 1, tag: "assume" },
+      { id: "T", label: "Thrust \\(T\\)", min: 0, max: 8, step: 0.1, value: 2, unit: "N", digits: 1, tag: "assume" },
+      { id: "D", label: "Drag \\(D\\)", min: 0, max: 8, step: 0.1, value: 2, unit: "N", digits: 1, tag: "assume" }
+    ], v => {
+      clear(el); planeSide(el, cg[0] + 22, cg[1], 1.5);
+      const X = cg[0], Y = cg[1];
+      arrow(el, X, Y, X, Y - v.L * k, "ink", 5); text(el, X + 8, Y - v.L * k + 10, `L⃗ = ${f1(v.L)} N`, "fink b");
+      arrow(el, X, Y, X, Y + W * k * 0.999, "ink", 5); text(el, X + 8, Y + W * k - 4, `W⃗ = m g⃗ = ${f1(W)} N`, "fink b");
+      arrow(el, X, Y, X + v.T * k * 3, Y, "mut", 5); text(el, X + v.T * k * 3 + 4, Y - 8, `T⃗ ${f1(v.T)} N`, "fmut b");
+      arrow(el, X, Y, X - v.D * k * 3, Y, "mut", 5); text(el, X - v.D * k * 3 - 4, Y - 8, `D⃗ ${f1(v.D)} N`, "fmut b", "end");
+      S("circle", { cx: X, cy: Y, r: 5, class: "fink" }, el); text(el, X - 8, Y + 18, "CG", "small", "end");
+      const fx = v.T - v.D, fy = v.L - W, fm = Math.hypot(fx, fy);
+      const ox = 320, oy = 60;
+      text(el, ox, 18, "net force", "facc b", "middle");
+      S("circle", { cx: ox, cy: oy, r: 3, class: "facc" }, el);
+      if (fm > 0.05) arrow(el, ox, oy, ox + fx * 6, oy - fy * 6, "acc", 5.5);
+      text(el, 8, 292, "Forces: thick arrows. Horizontal ones drawn 3× longer to be visible.", "small");
+      readout($("fbdout"), [[`${f1(fx)} N`, "F_net,x = T − D"], [`${f1(fy)} N`, "F_net,y = L − W"], [fm < 0.05 ? "≈ 0⃗" : f2(fm) + " N", "|F⃗net|"], [fm < 0.05 ? "balanced" : fy > 0.05 ? "climb" : fy < -0.05 ? "sink" : "speed change", "what Day 3 will predict"]]);
+    }, [{ label: "Steady level (L = W, T = D)", values: { L: Math.round(W * 10) / 10, T: 2, D: 2 } }, { label: "Too little lift", values: { L: 10, T: 2, D: 2 } }, { label: "Extra thrust", values: { L: Math.round(W * 10) / 10, T: 5, D: 2 } }]);
+  })();
+
+  /* ---------------- screen 18: wind triangle ---------------- */
+  (function wind() {
+    const el = $("windfig"), ch = $("windchart"); const F = frame(190, 150, 7.5);
+    const ctl = Lab.sliders($("windctl"), [
+      { id: "V", label: "Airspeed \\(V = |\\vec V_a|\\)", min: 8, max: 22, step: 0.5, value: V0, unit: "m/s", digits: 1, tag: "assume", note: "Flightory's optimal range is 13.9–16.7 m/s" },
+      { id: "psi", label: "Heading \\(\\psi\\) (direction of \\(\\vec V_a\\))", min: 0, max: 359, step: 1, value: 0, unit: "°", digits: 0 },
+      { id: "Vw", label: "Wind speed \\(V_w = |\\vec V_w|\\)", min: 0, max: 12, step: 0.5, value: 5, unit: "m/s", digits: 1, tag: "assume" },
+      { id: "pw", label: "Wind blows toward \\(\\varphi_w\\)", min: 0, max: 359, step: 1, value: 90, unit: "°", digits: 0 }
+    ], v => draw(v), [{ label: "Crosswind (screen 1)", values: { V: 15, psi: 0, Vw: 5, pw: 90 } }, { label: "Headwind", values: { V: 15, psi: 0, Vw: 5, pw: 180 } }, { label: "Tailwind", values: { V: 15, psi: 0, Vw: 5, pw: 0 } }, { label: "No wind", values: { Vw: 0 } }]);
+    function draw(v) {
+      clear(el); grid(el, F, -24, 24, -19, 19, 5, false);
+      text(el, F.X(24) - 2, F.Y(0) - 6, "east (x)", "small", "end"); text(el, F.X(0) + 6, F.Y(19) + 12, "north (y)", "small");
+      const ps = v.psi * D2R, pw = v.pw * D2R;
+      const va = [v.V * Math.cos(ps), v.V * Math.sin(ps)], vw = [v.Vw * Math.cos(pw), v.Vw * Math.sin(pw)], vg = [va[0] + vw[0], va[1] + vw[1]];
+      arrow(el, F.X(0), F.Y(0), F.X(va[0]), F.Y(va[1]), "ink", 3.2);
+      arrow(el, F.X(va[0]), F.Y(va[1]), F.X(vg[0]), F.Y(vg[1]), "mut", 3, "7 5");
+      arrow(el, F.X(0), F.Y(0), F.X(vg[0]), F.Y(vg[1]), "acc", 4);
+      planeTop(el, F.X(0), F.Y(0), ps, 0.7);
+      text(el, F.X(va[0] * 0.55) + 6, F.Y(va[1] * 0.55) + 16, "V⃗a", "lbl fink");
+      text(el, F.X(va[0] + vw[0] / 2) + 8, F.Y(va[1] + vw[1] / 2), "V⃗w", "lbl fmut");
+      text(el, F.X(vg[0] * 0.5) - 8, F.Y(vg[1] * 0.5) - 8, "V⃗g", "lbl facc", "end");
+      text(el, 8, 292, "Map view · 1 square = 5 m/s · angles ccw from east", "small");
+      const Vg = Math.hypot(...vg), chi = Math.atan2(vg[1], vg[0]);
+      let drift = (chi - ps) * R2D; drift = ((drift + 540) % 360) - 180;
+      readout($("windout"), [[`(${f2(vg[0])}, ${f2(vg[1])})`, "V⃗g = V⃗a + V⃗w (m/s)"], [f2(Vg) + " m/s", "ground speed V_g = |V⃗g|"], [f2(v.V) + " m/s", "airspeed (what the wing feels)"], [Vg > 0.01 ? f1(wrap360(chi * R2D)) + "°" : "—", "track: direction of V⃗g"], [Vg > 0.01 ? f1(drift) + "°" : "—", "drift = track − heading"]]);
+      const pts = []; for (let h = 0; h <= 360; h += 3) { const a = h * D2R; pts.push([h, Math.hypot(v.V * Math.cos(a) + vw[0], v.V * Math.sin(a) + vw[1])]); }
+      Lab.plot(ch, { xLabel: "heading ψ (°)", yLabel: "ground speed V_g (m/s)", xMin: 0, xMax: 360, yMin: 0, series: [{ pts, label: "V_g" }, { pts: [[0, v.V], [360, v.V]], dash: true, color: "ink", label: "airspeed V" }], points: [{ x: v.psi, y: Vg, label: "now" }], legend: true });
+    }
+  })();
+
+
+
+  /* ---------------- screen 21: runway and gimbal ---------------- */
+  (function rwy() {
+    const el = $("rwyfig"); const cx = 180, cy = 140, s = 8;
+    const VAIR = 70; /* illustrative airliner approach airspeed, m/s (assumption) */
+    Lab.sliders($("rwyctl"), [
+      { id: "Vw", label: "Wind speed \\(V_w\\)", min: 0, max: 15, step: 0.1, value: 12, unit: "m/s", digits: 1 },
+      { id: "a", label: "Wind angle to the runway \\(\\varphi\\)", min: 0, max: 90, step: 1, value: 60, unit: "°", digits: 0, note: "0° = straight down the runway (pure headwind), 90° = straight across" }
+    ], v => {
+      clear(el);
+      const a = v.a * D2R, hw = v.Vw * Math.cos(a), xw = v.Vw * Math.sin(a);
+      const cA = Math.asin(Math.min(1, xw / VAIR)), cL = xw < V0 ? Math.asin(xw / V0) : NaN;
+      const ry = 190;
+      S("rect", { x: 120, y: ry - 20, width: 230, height: 40, class: "fsoft ln", "stroke-width": 1 }, el);
+      for (let x = 132; x < 340; x += 30) S("line", { x1: x, x2: x + 14, y1: ry, y2: ry, class: "mut", "stroke-width": 2 }, el);
+      text(el, 235, ry + 36, "runway, landing toward +x", "small", "middle");
+      S("line", { x1: 20, x2: 120, y1: ry, y2: ry, class: "mut", "stroke-dasharray": "3 5", "stroke-width": 1.4 }, el);
+      planeTop(el, 66, ry, isFinite(cA) ? cA : 0, 1.3);
+      text(el, 20, ry - 46, `airliner crab ψc = ${f1(cA * R2D)}°`, "small");
+      /* wind arrow: blows toward the plane (−x) and across the runway (−y) */
+      const s0 = 10, tx = 330, ty = 22, ex = tx - hw * s0, ey = ty + xw * s0;
+      arrow(el, tx, ty, ex, ty, "ink", 2.2, "6 4"); arrow(el, ex, ty, ex, ey, "mut", 2.2, "6 4");
+      arrow(el, tx, ty, ex, ey, "acc", 3.2);
+      if (hw > 1) text(el, (tx + ex) / 2, ty - 8, "headwind Vw cos φ", "small", "middle");
+      if (xw > 1) text(el, ex - 6, (ty + ey) / 2 + 4, "crosswind Vw sin φ", "small", "end");
+      text(el, tx + 6, ty + 14, "V⃗w", "lbl facc");
+      if (v.Vw > 0.5 && v.a > 0) { const r = 26; S("path", { d: `M${tx - r},${ty} A${r},${r} 0 0 0 ${tx - r * Math.cos(a)},${ty + r * Math.sin(a)}`, class: "mut fnone", "stroke-width": 1.4 }, el); text(el, tx - r - 8, ty + 16, "φ", "fmut b", "end"); }
+      readout($("rwyout"), [[f2(hw) + " m/s", "headwind = V_w cos φ"], [f2(xw) + " m/s", "crosswind = V_w sin φ"], [f1(cA * R2D) + "°", "crab, airliner at 70 m/s"], [isFinite(cL) ? f1(cL * R2D) + "°" : "can't hold the line", "crab, Lark at 15 m/s"]]);
+    }, [{ label: "20 kt straight across", values: { Vw: 10.3, a: 90 } }, { label: "Down the runway", values: { Vw: 10.3, a: 0 } }]);
+    /* gimbal figure: nozzle tilted, thrust drawn beside the rocket */
+    const g = $("gimfig"), x = 110, top = 30, bot = 210, dg = 12 * D2R;
+    S("path", { d: `M${x},${top} C${x + 18},${top + 30} ${x + 20},${top + 50} ${x + 20},${top + 70} L${x + 20},${bot} L${x - 20},${bot} L${x - 20},${top + 70} C${x - 20},${top + 50} ${x - 18},${top + 30} ${x},${top} Z`, class: "fsoft ink", "stroke-width": 1.6 }, g);
+    S("line", { x1: x, y1: top - 10, x2: x, y2: 292, class: "mut", "stroke-dasharray": "5 4" }, g);
+    const nz = S("g", { transform: `rotate(${dg * R2D} ${x} ${bot})` }, g);
+    S("path", { d: `M${x - 9},${bot} L${x + 9},${bot} L${x + 16},${bot + 30} L${x - 16},${bot + 30} Z`, class: "fink" }, nz);
+    S("line", { x1: x, y1: bot, x2: x, y2: bot + 70, class: "ink", "stroke-dasharray": "2 4" }, nz);
+    arc(g, x, bot, 46, -Math.PI / 2 - dg, -Math.PI / 2, "acc", 1.6);
+    text(g, x - 22, bot + 62, "δg", "facc b", "end");
+    S("circle", { cx: x, cy: 120, r: 5, class: "fink" }, g); text(g, x - 26, 124, "CG", "small", "end");
+    /* exhaust leaves down-left, so thrust points up-right */
+    const L = 130, sx = 220, sy = 260, ex = sx + L * Math.sin(dg), ey = sy - L * Math.cos(dg);
+    arrow(g, sx, sy, sx, ey, "ink", 2.2, "6 4");
+    arrow(g, sx, ey, ex, ey, "mut", 2.2, "6 4");
+    arrow(g, sx, sy, ex, ey, "acc", 5.5);
+    text(g, sx - 6, (sy + ey) / 2, "T cos δg", "small", "end");
+    text(g, (sx + ex) / 2, ey - 10, "T sin δg", "small", "middle");
+    text(g, ex + 8, (sy + ey) / 2 + 20, "T⃗", "lbl facc");
+    text(g, 10, 18, "Tilt exaggerated (12°). Thrust drawn beside the rocket.", "small");
+  })();
+  /* ---------------- screen 2 figure: scalar readings vs vector arrows ---------------- */
+  (function sortfig() {
+    const el = $("sortfig");
+    text(el, 160, 22, "Scalars: one reading on a scale", "fink b", "middle");
+    text(el, 480, 22, "Vectors: an arrow (size + direction)", "facc b", "middle");
+    S("line", { x1: 320, x2: 320, y1: 10, y2: 160, class: "ln" }, el);
+    [["temperature", 12, -20, 40, "12 °C"], ["mass", 1.5, 0, 3, "1.5 kg"], ["time", 300, 0, 600, "300 s"]].forEach((r, i) => {
+      const y = 58 + i * 38, x0 = 100, x1 = 290, X = v => x0 + (x1 - x0) * (v - r[2]) / (r[3] - r[2]);
+      text(el, x0 - 8, y + 4, r[0], "small", "end");
+      S("line", { x1: x0, x2: x1, y1: y, y2: y, class: "mut", "stroke-width": 1.4, "stroke-dasharray": "4 3" }, el);
+      S("circle", { cx: X(r[1]), cy: y, r: 6, class: "fink" }, el);
+      text(el, X(r[1]), y - 10, r[4], "fink", "middle");
+    });
+    arrow(el, 370, 140, 370, 50, "acc", 3); text(el, 382, 74, "wind: 5 m/s north", "facc");
+    arrow(el, 600, 46, 600, 140, "acc", 5.5); text(el, 588, 124, "weight: 14.7 N down", "facc", "end");
+    text(el, 480, 160, "turn the arrow and it's a different vector", "small", "middle");
+  })();
+
+
+  /* ---------------- screen 22 figure: data flow through the helper functions ---------------- */
+  (function flow() {
+    const el = $("flowfig");
+    const box = (x, y, w, t, cls = "fsoft") => { S("rect", { x, y, width: w, height: 36, rx: 8, class: cls + " ln", "stroke-width": 1.2 }, el); text(el, x + w / 2, y + 23, t, "fink mono", "middle"); };
+    const link = (x1, y1, x2, y2) => arrow(el, x1, y1, x2, y2, "mut", 1.8);
+    box(10, 20, 150, "from_polar(15, 0)"); link(160, 38, 190, 38); box(190, 20, 90, "(15, 0)", "facc2");
+    box(190, 92, 90, "(0, 5) wind", "facc2");
+    link(280, 38, 312, 60); link(280, 110, 312, 84); box(312, 54, 120, "add(Va, Vw)");
+    link(432, 72, 462, 72); box(462, 54, 90, "(15, 5)", "facc2");
+    link(552, 66, 584, 38); link(552, 80, 584, 110);
+    box(584, 20, 126, "mag → 15.81 m/s"); box(584, 92, 126, "angle → 0.322 rad");
+    text(el, 10, 140, "Shaded boxes are vectors (tuples). White boxes are your functions. Output on the right is scalars.", "small");
+  })();
+
+  /* ---------------- wrap-up concept map ---------------- */
+  (function cmap() {
+    const el = $("mapfig");
+    const node = (x, y, w, t, sub, hl) => { S("rect", { x: x - w / 2, y: y - 22, width: w, height: sub ? 50 : 40, rx: 9, class: (hl ? "facc2 acc" : "fcard ln"), "stroke-width": hl ? 2 : 1.4 }, el); text(el, x, y + 2, t, hl ? "facc b" : "fink b", "middle"); if (sub) text(el, x, y + 19, sub, "small", "middle"); };
+    const ln = (x1, y1, x2, y2, lab, anchor = "start", dx = 4) => { arrow(el, x1, y1, x2, y2, "mut", 1.6); if (lab) text(el, (x1 + x2) / 2 + dx, (y1 + y2) / 2 - 4, lab, "small", anchor); };
+    node(380, 30, 170, "Quantity");
+    node(170, 110, 200, "Scalar", "one number + unit");
+    node(560, 110, 220, "Vector  V⃗", "magnitude + direction", true);
+    ln(330, 46, 220, 88); ln(430, 46, 520, 88);
+    node(80, 205, 140, "signed scalar", "θ, M, Vx, Vy");
+    node(245, 205, 150, "plain scalar", "m, t, E, p");
+    ln(140, 136, 95, 183); ln(200, 136, 235, 183);
+    node(450, 205, 180, "Components", "(Vx, Vy), signed");
+    node(670, 205, 160, "Magnitude, angle", "V ≥ 0 and φ");
+    ln(520, 136, 465, 183, "V cos φ, V sin φ", "end", -6);
+    ln(540, 212, 588, 212); text(el, 564, 236, "Pythagoras,", "small", "middle"); text(el, 564, 249, "atan2", "small", "middle");
+    node(450, 295, 200, "Add · subtract · scale", "add the components");
+    node(680, 295, 140, "Notations", "V⃗ = Vx x̂ + Vy ŷ …");
+    node(190, 295, 260, "Physics", "displacement, velocity, force, wind");
+    ln(450, 233, 450, 273); ln(670, 233, 675, 273); ln(350, 295, 322, 295);
+  })();
+
+}
+</script>
+</body>
+</html>

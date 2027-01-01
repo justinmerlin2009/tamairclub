@@ -1,0 +1,1195 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="../../images/logo.png">
+<script src="../firebase-config.js"></script>
+<script src="../cloud.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 14 · Verify, validate, reflect</title>
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="lab.css">
+<style>
+/* Day 14 only */
+.gatemsg{display:none;border:1px dashed var(--acc);border-radius:10px;padding:14px 16px;color:var(--mut);background:var(--soft);margin:12px 0}
+.locked .gatemsg{display:block}
+.locked .gated{display:none}
+table.cmp td:first-child{font-weight:600;white-space:nowrap}
+table.cmp td,table.cmp th{font-size:14.5px}
+table.vvh td{font-size:14.5px}
+table.vvh td:nth-child(3),table.vvh td:nth-child(4){white-space:nowrap}
+.st{display:inline-block;font-size:12.5px;font-weight:700;border-radius:4px;padding:1px 7px;white-space:nowrap}
+.st.yes{background:var(--acc);color:var(--onacc)}
+.st.part{background:var(--acc2);color:var(--acc)}
+.st.no{background:transparent;color:var(--mut);border:1px dashed var(--mut)}
+.plan2 dt{font-weight:700;color:var(--acc);margin-top:8px}
+.plan2 dd{margin:0 0 4px 0}
+.safety{border-left:4px solid var(--warn);background:var(--warnbg);border-radius:0 8px 8px 0;padding:10px 14px;margin:10px 0}
+.safety b:first-child{color:var(--warn)}
+.mapwrap{border:1px solid var(--line);border-radius:10px;background:var(--card)}
+.mapwrap svg text{font:12.5px Inter,sans-serif;fill:var(--ink)}
+.mapwrap svg{width:100%;height:auto;display:block}
+.figwrap svg.fig{max-width:560px;margin:0 auto}
+.goingfurther{border-left:3px dashed var(--acc);padding:4px 14px;margin:14px 0}
+.goingfurther::before{content:"Going further (optional, not quizzed)";display:block;font-weight:700;color:var(--acc);font-size:14px;margin-bottom:4px}
+.lastnext{border-left:4px solid var(--acc)}
+.checkq .photo{margin:8px 0}
+.grid2>*,.grid3>*,.lab>*{min-width:0}
+p code,li code,td code,label code{overflow-wrap:anywhere}
+pre.code{overflow-x:auto}
+.pyhead{flex-wrap:wrap;min-width:0}.pyhead code{overflow-wrap:anywhere;word-break:break-all}
+.mapwrap .node{cursor:pointer}
+.mapwrap .node:focus{outline:none}
+.mapwrap .node:focus rect{stroke-width:3}
+#mapinfo{min-height:52px}
+.selfgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px 18px}
+.selfgrid label{font-size:14.5px;font-weight:600;display:block;margin-bottom:3px}
+.scale{font-size:13.5px;color:var(--mut)}
+.demo{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.demo output{font-family:"SF Mono",Menlo,monospace;font-size:15px;color:var(--acc);background:var(--soft);padding:6px 10px;border-radius:6px}
+pre.code{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:12px 14px;font:13.5px/1.5 "SF Mono",Menlo,monospace}
+.radios{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}
+.radios label{border:1px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer;min-height:44px;display:flex;align-items:center;gap:6px;font-size:14.5px}
+</style>
+</head>
+<body data-day="14">
+<header class="lesson-head"><div class="hero">
+  <div>
+    <div id="coursepath"></div>
+    <span class="tag">TamAir Research Lab · Day 14 of 14</span>
+    <h1>Verify, validate, reflect</h1>
+    <p>Your simulator now flies a Lark, drains a battery, takes photos and plans a survey. Every one of those numbers could be wrong in two different ways. Today you learn to tell them apart, to catch the first kind with tests, and to plan the real measurements that would catch the second.</p>
+    <div class="plan"><span>10 min · last time + the question</span><span>20 min · verification vs validation, tests</span><span>20 min · Euler's error and its order</span><span>25 min · labs + your test suite</span><span>25 min · sensitivity, status, experiments, FAA rules</span><span>20 min · reflection, quiz, exercise, map</span></div>
+  </div>
+  <figure class="heroviz">
+    <svg class="fig" id="heroSvg" viewBox="0 0 420 312" role="img" aria-label="Log-log plot of simulation error against time step: Euler's method falls on a line of slope 1, RK4 on a line of slope 4."></svg>
+  </figure>
+</div></header>
+
+<main class="wrap">
+
+<!-- ============================================================ 1 -->
+<section class="step" id="question" data-title="The question">
+  <h2>1 · How would you know your simulator is wrong?</h2>
+  <p class="focus">Focus: a simulator can be wrong in two different ways. Today is about telling them apart.</p>
+  <div class="card"><h3>Today at a glance</h3>
+    <p><b>What it's about:</b> checking your simulator two ways: does the code do what the equations say (tests), and do the equations match the real Lark (measurements)? Then the FAA rules and the experiments that come after this course. <b>Time:</b> about 2 hours (23 screens), the last lesson. Answers save as you go. <b>By the end you'll be able to:</b> write a unit test, measure Euler's order of accuracy, sort every model in the course into verified, validated or hypothetical, and plan your first real measurements safely.</p></div>
+  <div class="card lastnext">
+    <h3>Last time → today</h3>
+    <p><a href="Day13_Integrated_Mission.html">Day 13</a>: you joined every model into one mission simulator, wrote an objective (risk-weighted information per watt-hour) and compared plans on a Pareto front. The detection rates in it were <b>hypothetical inputs</b>. Two warm-up questions:</p>
+    <div class="checkq" data-answer="c"><p class="qq">Warm-up 1 · What is a Pareto front?</p>
+      <div class="opts"><label><input type="radio" name="d14w1" value="a"> The single best plan for every goal at once</label><label><input type="radio" name="d14w1" value="b"> The plans that use the least energy</label><label><input type="radio" name="d14w1" value="c"> The plans where you can't improve one goal without making another worse</label><label><input type="radio" name="d14w1" value="d"> The edge of the survey area</label></div>
+      <div class="why">Right: on the front, every gain costs something. Usually no single plan is best at everything, which is why the front is a set of plans, not one point.</div></div>
+    <div class="checkq" data-answer="a"><p class="qq">Warm-up 2 · In the Day 13 simulator, where did the detection probabilities come from?</p>
+      <div class="opts"><label><input type="radio" name="d14w2" value="a"> They were hypothetical inputs, labeled as such</label><label><input type="radio" name="d14w2" value="b"> Measured on your Lark's past flights</label><label><input type="radio" name="d14w2" value="c"> From the detector's published accuracy</label><label><input type="radio" name="d14w2" value="d"> From the FAA</label></div>
+      <div class="why">Right: they were placeholders. Today you plan the experiment that would measure them, and you learn the words for what is checked and what is still a guess.</div></div>
+    <p class="vars">Today you check the simulator itself: which numbers you can trust, and why.</p>
+  </div>
+  <div class="predict">
+    <h4>Prediction 1 · two ways to be wrong</h4>
+    <p>Your Day 13 mission simulator says a survey uses a certain fraction of the battery. Write down two <b>different kinds</b> of reasons that number could be wrong.</p>
+    <textarea id="d14p1" aria-label="Prediction 1"></textarea>
+    <button type="button" class="ghost" data-reveal="d14r1">Check</button>
+    <div class="reveal" id="d14r1">Almost every reason falls in one of two families. <b>(1) The code doesn't do what the equations say:</b> a typo, wrong units, a sign error, or a time step so large that Euler's method drifts. <b>(2) The equations don't describe the real Lark:</b> the drag coefficient \(C_{D0}\) is a guess, the mass of 1.5 kg is an assumption, wind is missing. Checking family 1 is called <b>verification</b>. Checking family 2 is called <b>validation</b>. You fix them with different tools: tests for the first, measurements for the second.</div>
+  </div>
+</section>
+
+<!-- ============================================================ 2 -->
+<section class="step" id="vv" data-title="Verify vs validate">
+  <h2>2 · Verification and validation ask different questions</h2>
+  <p class="focus">Focus: verification checks the code against the equations; validation checks the equations against the real Lark.</p>
+  <div class="figwrap" style="margin-top:6px"><svg class="fig" viewBox="0 0 760 300" id="vvSvg" role="img" aria-label="Diagram: reality, the mathematical model and the code, connected by modeling, programming, verification, validation and calibration."></svg></div>
+  <div class="grid2" style="margin-top:14px">
+    <div class="card"><h4>Verification: "Did I solve the equations right?"</h4><p>Compare the code with something you already trust: a hand calculation, an exact formula, a conservation law. No airplane needed. <i>Recipe version:</i> did you follow the recipe exactly?</p></div>
+    <div class="card"><h4>Validation: "Did I solve the right equations?"</h4><p>Compare the simulator with <b>measurements</b> from the real Lark. This needs data, and you have none yet. <i>Recipe version:</i> does the recipe make the cake you wanted?</p></div>
+  </div>
+  <div class="card" style="margin-top:14px"><h4>Calibration, and one trap</h4><p><b>Calibration</b> means adjusting an uncertain input until the model matches some data, for example tuning \(C_{D0}\) until the simulated glide matches a measured one. That is useful, but it is <b>not</b> validation: checked against the same glide, the model matches because you forced it to. Validate with <b>different</b> data, like testing the AI on images it never trained on (<a href="Day11_How_AI_Learns.html">Day 11</a>).</p></div>
+  <div class="predict">
+    <h4>Prediction 2 · which problem is it?</h4>
+    <p>A hypothetical case: your simulator gives a stall speed of 9.5 m/s. Suppose an airspeed sensor later showed the Lark stalling near 11 m/s. What should you suspect first?</p>
+    <div class="opts">
+      <label><input type="radio" name="d14p2" value="a"> A verification problem (a code bug)</label>
+      <label><input type="radio" name="d14p2" value="b"> A validation problem (the model or its inputs)</label>
+      <label><input type="radio" name="d14p2" value="c"> Can't tell until the code is verified</label>
+    </div>
+    <button type="button" class="ghost" data-reveal="d14r2">Check</button>
+    <div class="reveal" id="d14r2">The best answer is the third one. A mismatch with real data can come from either family, so engineers <b>verify first</b>. Once tests show the code computes \(V_s = \sqrt{2mg/(\rho S C_{L,\text{max}})}\) correctly, the gap must come from the model or its inputs (\(C_{L,\text{max}} = 1.1\) and \(m = 1.5\) kg are both assumptions). Skip verification and you could spend weeks "fixing" physics when the real problem was a typo.</div>
+  </div>
+</section>
+
+<!-- ============================================================ 3 -->
+<section class="step" id="testkinds" data-title="Kinds of tests">
+  <h2>3 · Four ways to test, from cheap to real</h2>
+  <p class="focus">Focus: tests climb a ladder, from free software checks to expensive flight tests, in that order.</p>
+  <div class="figwrap"><svg class="fig" id="ladderSvg" viewBox="0 0 400 256" role="img" aria-label="A ladder of four tests: unit test, analytic check, bench test, flight test. Cost and realism grow going up."></svg></div>
+  <div class="scroll" style="margin-top:12px"><table class="cmp">
+    <thead><tr><th>Method</th><th>Checks</th><th>Pros</th><th>Cons</th></tr></thead>
+    <tbody>
+      <tr><td>Unit test</td><td>One function vs a known answer (verification)</td><td>Milliseconds, free, repeatable</td><td>Says nothing about real physics</td></tr>
+      <tr><td>Analytic check</td><td>The integrator vs an exact solution (verification)</td><td>An exact referee for the error</td><td>Exists only for simple cases</td></tr>
+      <tr><td>Bench test</td><td>One real part on the ground (validation of a part)</td><td>Real hardware, one variable at a time</td><td>Needs equipment and an adult; propellers are dangerous</td></tr>
+      <tr><td>Flight test</td><td>Everything in real air (validation)</td><td>The only test of the whole system</td><td>Costly, risky, noisy; FAA rules apply</td></tr>
+    </tbody>
+  </table></div>
+  <div class="card" style="margin-top:14px">
+    <h3>Same physics, bigger machines</h3>
+    <div class="photos">
+      <figure class="photo"><img src="img/photos/d14_sls_core_stage_hot_fire.jpg" alt="A huge test stand tower with a rocket stage inside, and a giant white cloud of steam rolling out to the left." loading="lazy">
+        <figcaption><b>Static fire test (a ground test).</b> NASA's Space Launch System (SLS) core stage held down on the B-2 test stand at Stennis, January 2021. On March 18, 2021 the stage ran its full-duration test: 499.6 s, 1.6 million pounds of thrust, with the engines throttled and moved in planned patterns. <span class="credit">"Hot Fire Test of SLS Rocket Core Stage (NHQ202101160005)" by Robert Markowitz, Public domain, via Wikimedia Commons (resized).</span></figcaption></figure>
+      <figure class="photo"><img src="img/photos/d14_flight_test_nose_boom_global7500.jpg" alt="The white nose of a business jet with an orange cone at the tip holding long thin test probes." loading="lazy">
+        <figcaption><b>Flight-test instrumentation.</b> The first Bombardier Global 7500 test aircraft (flight test vehicle 1, shown at EBACE 2018) carries extra air-data probes <span class="ver">verify</span> so engineers can check (calibrate) its normal pitot-static sensors in flight. <span class="credit">"Global 7500, EBACE 2018, Le Grand-Saconnex (BL7C0584)" by Matti Blume, CC BY-SA 4.0, via Wikimedia Commons (resized).</span></figcaption></figure>
+    </div>
+    <p style="margin-top:10px">The order is the same at NASA. Its simulation standard, NASA-STD-7009B, says code verification uses "regression testing and unit testing". NASA's X-59 quiet supersonic aircraft first flew on October 28, 2025 for 67 minutes, subsonic, with the landing gear down, for "in-flight system and performance checks". <b>For your Lark:</b> unit tests first, a supervised bench test next, then a short, gentle, logged first flight.</p>
+    <p style="margin-top:8px"><b>Rockets you could build.</b> The static fire above is a test stand at full scale. Hobby rocket motors go through the same step: a motor must be independently tested before it can be sold in the U.S. The National Association of Rocketry (NAR) Standards and Testing committee, one such tester, fires samples on a static stand and publishes a typical thrust curve and total impulse, which simulators then use. That is validation of one part, the rocket version of your Stage B thrust stand (screen 16). Fly only certified motors, with an adult, under the NAR or Tripoli Rocketry Association safety codes. <b>For your Lark:</b> a measured motor-and-propeller curve would validate the Day 8 model the same way.</p>
+    <p class="vars"><a href="https://www.nasa.gov/blogs/artemis/2021/03/18/green-run-update-full-duration-hot-fire-successfully-completed-on-mar-18/" target="_blank" rel="noopener">NASA Artemis blog (Green Run)</a> · <a href="https://www.nasa.gov/centers-and-facilities/armstrong/nasas-x-59-completes-first-flight-prepares-for-more-flight-testing/" target="_blank" rel="noopener">NASA Armstrong (X-59)</a> · <a href="https://standards.nasa.gov/standard/NASA/NASA-STD-7009" target="_blank" rel="noopener">NASA-STD-7009</a> · <a href="https://nar.org/StandardsandTesting" target="_blank" rel="noopener">NAR motor standards and testing</a> · <a href="https://nar.org/ModelRocketSafetyCode" target="_blank" rel="noopener">NAR Model Rocket Safety Code</a></p>
+  </div>
+</section>
+
+<!-- ============================================================ 4 -->
+<section class="step" id="unittests" data-title="Unit tests">
+  <h2>4 · A unit test is a known answer plus an assert</h2>
+  <p class="focus">Focus: a test runs your code on a case where you already know the answer, and states what must be true, within a tolerance.</p>
+  <div class="grid2">
+    <div>
+      <p><b>Everyday version:</b> the test button on a smoke detector. You know the right answer (it should beep), so silence means something is broken, and you find out <i>before</i> a fire.</p>
+      <p><b>Definition.</b> A <b>unit test</b> runs one function on an input whose correct output you know, then checks it with an <b>assertion</b>: <code>assert condition</code>. True: nothing happens. False: the test fails. <b>pytest</b> is a Python tool that runs every function named <code>test_…</code> and reports pass or fail.</p>
+      <p class="vars">Keep every passing test and rerun them all after each change. An old test that fails means you broke something: a <b>regression test</b>.</p>
+    </div>
+    <div>
+<pre class="code"><code>import math
+from sim_core import dynamic_pressure
+
+def test_dynamic_pressure_hand_value():
+    # by hand: 0.5 * 1.225 * 15**2 = 137.8125 Pa
+    q = dynamic_pressure(1.225, 15.0)
+    assert math.isclose(q, 137.8125, rel_tol=1e-12)</code></pre>
+      <div class="units">\(q = \tfrac12\rho V^2\) (scalar equation, <a href="Day01_Stick_to_Force.html">Day 1</a>): \(\frac{\text{kg}}{\text{m}^3}\cdot\frac{\text{m}^2}{\text{s}^2} = \frac{\text{N}}{\text{m}^2} = \text{Pa}\). With \(\rho\) = 1.225 kg/m³ (ISA sea level <span class="ver">derived</span>) and \(V\) = 15 m/s <span class="assume">assumption</span>: 137.8 Pa.</div>
+    </div>
+  </div>
+  <div class="predict">
+    <h4>Prediction 3 · why "isclose" and not ==?</h4>
+    <p>What does Python print for <code>print(0.1 + 0.2 == 0.3)</code>?</p>
+    <div class="opts"><label><input type="radio" name="d14p3" value="a"> True</label><label><input type="radio" name="d14p3" value="b"> False</label></div>
+    <button type="button" class="ghost" data-reveal="d14r3">Check</button>
+    <div class="reveal" id="d14r3"><b>False.</b> Computers store numbers in binary, and 0.1 never ends in binary (like 1/3 = 0.333… in decimal). The sum is stored as 0.30000000000000004. That's why tests ask "close enough?" with a <b>tolerance</b>: <code>rel_tol=1e-12</code> means "agree to about 12 digits". Try it:
+      <div class="demo" style="margin-top:8px"><button type="button" id="floatBtn">Compute 0.1 + 0.2 in this browser</button><output id="floatOut">?</output></div>
+      For a simulation, the method's own error is much bigger than this round-off, so the tolerance must come from theory: the next screens.</div>
+  </div>
+</section>
+
+<!-- ============================================================ 5 -->
+<section class="step" id="analytic1" data-title="Exact check + worked example">
+  <h2>5 · Worked example: Euler's exact error with a constant force</h2>
+  <p class="focus">Focus: with a constant force, Euler's position error is exactly ½·aₓ·t·Δt, so halving Δt halves it.</p>
+  <p>The <a href="Day03_Calculus_of_Motion.html">Day 3</a> setup: the Lark speeding up in level flight, net force 2.4 N <span class="assume">assumption</span>, mass \(m = 1.5\) kg <span class="assume">assumption</span>, so \(a_x = F_x/m = 1.6\) m/s² (scalar equation along \(x\)), starting at \(v_0 = 8\) m/s <span class="assume">assumption</span>.</p>
+  <div class="grid2">
+    <figure style="margin:0">
+      <svg class="fig" id="riemannSvg" viewBox="0 0 420 300" role="img" aria-label="Velocity line rising with time; Euler's left rectangles miss a small triangle under the line in every step."></svg>
+      <figcaption class="vars">Distance = area under the velocity line. Euler's left rectangles miss one triangle per step, area \(\tfrac12(a_x\Delta t)\Delta t\). With \(n = t/\Delta t\) steps, the missed area is \(\tfrac12 a_x t\,\Delta t\).</figcaption>
+    </figure>
+    <div>
+      <p><b>Exact</b> (Day 3): \(x(t) = v_0 t + \tfrac12 a_x t^2\). <b>Euler</b> uses the velocity at the <i>start</i> of each step, a left Riemann sum, so it falls short by:</p>
+      <div class="eq">\[ \varepsilon = x(t) - x_n = \tfrac12\,a_x\,t\,\Delta t \]</div>
+      <div class="units">Scalar equation. \(\frac{\text{m}}{\text{s}^2}\cdot\text{s}\cdot\text{s} = \text{m}\): a position error in meters.</div>
+      <table class="cmp"><thead><tr><th>Δt</th><th>Euler x</th><th>error ε</th></tr></thead><tbody>
+        <tr><td>0.1 s</td><td>44.48 m</td><td>0.32 m</td></tr>
+        <tr><td>0.05 s</td><td>44.64 m</td><td>0.16 m</td></tr>
+      </tbody></table>
+      <p class="vars">Exact at t = 4 s: \(8(4) + \tfrac12(1.6)(16) = 44.8\) m. Formula: \(\tfrac12(1.6)(4)(0.1) = 0.32\) m. Halve Δt, the error halves.</p>
+    </div>
+  </div>
+  <p><b>Sanity check.</b> 0.32 m is 0.7% of 44.8 m, about a quarter of the Lark's 1.29 m wingspan. At Δt = 0.01 s it would be 3.2 cm. The formula becomes a test, <code>test_constant_acceleration_euler_error_is_half_a_t_dt</code>. It shows the integrator does what the math says. It says nothing about the real Lark.</p>
+</section>
+
+<!-- ============================================================ 6 -->
+<section class="step" id="analytic2" data-title="Energy referee">
+  <h2>6 · Two more referees: an exact oscillator and energy bookkeeping</h2>
+  <p class="focus">Focus: an exact formula and a conservation law can each become a test.</p>
+  <div class="grid2">
+    <div class="card">
+      <h3>The damped pitch oscillator (<a href="Day05_Rotation_Stability.html">Day 5</a>)</h3>
+      <p>Day 5's scalar equation about the pitch axis, divided by \(I\), with natural frequency \(\omega_n = \sqrt{k_\theta/I}\) and damping ratio \(\zeta\):</p>
+      <div class="eq">\[ \ddot\theta + 2\zeta\omega_n\dot\theta + \omega_n^2\theta = 0 \]</div>
+      <div class="units">Each term is rad/s²: \(\zeta\) [none] · \(\omega_n\) [1/s] · \(\dot\theta\) [rad/s]; \(\omega_n^2\) [1/s²] · \(\theta\) [rad].</div>
+      <p>Day 5 gave its exact solution (a decaying cosine). The test runs Euler, compares \(\theta\) with that formula at every step, and requires the largest gap to be small.</p>
+    </div>
+    <div class="card">
+      <h3>Energy accounting</h3>
+      <figure style="margin:0 0 8px"><svg class="fig" id="ebookSvg" viewBox="0 0 400 170" role="img" aria-label="Energy bar: kinetic plus potential energy now, plus energy removed by drag, adds up to the starting energy."></svg></figure>
+      <p><b>The glide</b> (Day 4, no thrust): lift is perpendicular to the velocity, so it does no work. Only drag removes energy, at the rate \(DV\) (power = force × speed along the motion, Day 3):</p>
+      <div class="eq">\[ \tfrac12 mV^2 + mgy + E_D = \text{constant},\qquad \frac{dE_D}{dt} = DV \]</div>
+      <div class="units">\(DV\): N · m/s = J/s = W. \(\tfrac12mV^2\), \(mgy\) and \(E_D\) are all in J.</div>
+      <p class="vars">With no damping, an oscillator's energy must stay constant. A simulator that gains energy from nothing has a bug or a bad integrator.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 7 -->
+<section class="step" id="taylor" data-title="Calc BC: why first order">
+  <h2>7 · Calc BC in action: the Taylor series shows why Euler is "first order"</h2>
+  <p class="focus">Focus: Euler keeps the first two Taylor terms. The dropped term makes each step's error about Δt², and the whole run's error about Δt.</p>
+  <div class="figwrap"><svg class="fig" id="taylorSvg" viewBox="0 0 400 228" role="img" aria-label="One Euler step: the tangent line from the current point misses the true curve by a small gap, the local error, about one half u double dot delta t squared."></svg></div>
+  <p>For a state \(u(t)\) (it could be \(\theta\), \(x\) or \(V\)), your BC Taylor polynomial predicts one step ahead:</p>
+  <div class="eq">\[ u(t+\Delta t) = \underbrace{u + \dot u\,\Delta t}_{\text{Euler keeps these}} + \underbrace{\tfrac12\ddot u\,\Delta t^2 + \cdots}_{\text{one step's error}} \]</div>
+  <div class="units">\([\ddot u\,\Delta t^2] = \frac{[u]}{\text{s}^2}\cdot\text{s}^2 = [u]\): the error has the units of the state.</div>
+  <p><b>From one step to the whole run.</b> Reaching time \(t_f\) takes \(N = t_f/\Delta t\) steps, each adding about \(\tfrac12 M\Delta t^2\) (\(M\) = typical size of \(|\ddot u|\)):</p>
+  <div class="eq">\[ \varepsilon \approx \frac{t_f}{\Delta t}\cdot\tfrac12 M\Delta t^2 = \tfrac12 M\,t_f\,\Delta t \]</div>
+  <p class="vars">Scalar estimate. One power of Δt is lost because smaller steps mean more of them. Check with screen 5: there \(M = a_x\), giving exactly \(\tfrac12 a_x t\,\Delta t\).</p>
+  <h3>Same idea, different ways to write it</h3>
+  <div class="scroll"><table class="cmp">
+    <thead><tr><th>Idea</th><th>Ways you will see it</th><th>Where</th></tr></thead>
+    <tbody>
+      <tr><td>Taylor series</td><td>\(u + \dot u\,\Delta t + \tfrac12\ddot u\,\Delta t^2 + \cdots\) · \(f(a) + f'(a)(x-a) + \frac{f''(a)}{2!}(x-a)^2 + \cdots\)</td><td>Dots: physics and this course. Primes: your BC class.</td></tr>
+      <tr><td>Whole-run error</td><td>\(O(\Delta t)\) · "first-order method" · \(\varepsilon \approx C\Delta t\) · "slope 1 on a log-log plot" · "halve Δt, error ÷ 2"</td><td>Big-O \(O(\cdot)\), "of order": numerical analysis. The rest: lab notes. All mean the same.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="goingfurther"><p><b>The Lagrange error bound.</b> BC's Lagrange remainder turns the estimate into a guarantee: one Euler step's error is at most \(M\Delta t^2/2\), with \(M = \max|\ddot u|\). For the pitch oscillator (\(\theta_0 = 0.1\) rad, \(\omega_n = 6\) rad/s), \(M = \omega_n^2\theta_0 = 3.6\) rad/s², so with Δt = 0.01 s one step errs by at most \(1.8\times10^{-4}\) rad. Over 200 steps that budgets 0.036 rad; the simulation's real largest error is \(4.0\times10^{-3}\) rad, about 9 times smaller. A bound is a guarantee, not a prediction.</p></div>
+</section>
+
+<!-- ============================================================ 8 -->
+<section class="step" id="order" data-title="Order on a log-log plot">
+  <h2>8 · On a log-log plot, the slope is the order</h2>
+  <p class="focus">Focus: if error ≈ C·Δtᵖ, then log(error) against log(Δt) is a straight line with slope p. For Euler, p = 1.</p>
+  <div class="grid2">
+    <div>
+      <p>Take the log of \(\varepsilon \approx C\,\Delta t^{p}\) (product → sum, power → factor):</p>
+      <div class="eq">\[ \log\varepsilon = \log C + p\,\log\Delta t \]</div>
+      <p>That's \(Y = b + pX\): a line with slope \(p\), the <b>order</b>. Two runs give the <b>observed order</b>:</p>
+      <div class="eq">\[ p = \frac{\ln(\varepsilon_1/\varepsilon_2)}{\ln(\Delta t_1/\Delta t_2)} \]</div>
+      <div class="units">Logs need pure numbers. Both are ratios, so units cancel and \(p\) has no unit.</div>
+    </div>
+    <figure style="margin:0"><svg class="fig" id="slopeSvg" viewBox="0 0 400 296" role="img" aria-label="Log-log axes with a straight line of slope 1: ten times smaller time step gives ten times smaller error."></svg>
+      <figcaption class="vars">Each grid step is a factor of 10. Slope 1: make Δt 10× smaller and the error gets 10× smaller.</figcaption></figure>
+  </div>
+  <div class="card" style="margin-top:12px"><h4>Worked numbers, both cases</h4>
+    <p><b>Case A</b> (screen 5): \(p = \ln(0.32/0.16)/\ln(0.1/0.05) = \ln 2/\ln 2 = 1.00\).</p>
+    <p><b>Case B</b>, pitch oscillator (\(\theta_0 = 0.1\) rad, \(\omega_n = 6\) rad/s, \(\zeta = 0.3\) <span class="assume">illustration, not Lark data</span>, 2 s run): largest Euler angle error \(7.75\times10^{-4}\) rad at Δt = 0.002 s and \(3.85\times10^{-4}\) rad at 0.001 s, so \(p = \ln(7.75/3.85)/\ln 2 = 1.01\).</p>
+    <p class="vars">The <b>slope</b> belongs to the method. The <b>height</b> of the line belongs to the problem (a faster oscillation sits higher).</p></div>
+  <div class="goingfurther"><p><b>Fourth-order Runge–Kutta (RK4).</b> Euler takes one slope per step. RK4 samples the slope four times inside the step and averages them with weights 1, 2, 2, 1. Its error shrinks like \(\Delta t^4\): halve Δt and the error drops 16×. In Case B, RK4 at Δt = 0.02 s errs by \(2.27\times10^{-7}\) rad, about 1,700 times less than Euler at 0.001 s. Your simulator keeps Euler on purpose, so every line stays readable; tests tell you which Δt is small enough. <code>sim_core.py</code> has an <code>rk4_step</code> if you're curious.</p></div>
+</section>
+
+<!-- ============================================================ 9 -->
+<section class="step" id="lab1" data-title="Lab: convergence">
+  <h2>9 · Lab: watch the slope appear</h2>
+  <p class="focus">Focus: predict, then read Euler's slope off the log-log chart.</p>
+  <p>The lab runs the pitch oscillator with Euler (and RK4, dashed, as a preview) at 12 step sizes and measures each run's largest angle error against the exact formula.</p>
+  <div class="grid2">
+    <div class="predict">
+      <h4>Prediction 4 · Euler's slope</h4>
+      <p>On the log-log chart, what slope will Euler's error line have?</p>
+      <div class="opts"><label><input type="radio" name="d14p4" value="a"> ½</label><label><input type="radio" name="d14p4" value="b"> 1</label><label><input type="radio" name="d14p4" value="c"> 2</label><label><input type="radio" name="d14p4" value="d"> 4</label></div>
+      <button type="button" class="ghost" data-reveal="d14r4">Check</button>
+      <div class="reveal" id="d14r4"><b>1.</b> One step's error is about Δt², but you take \(t_f/\Delta t\) steps, so the whole run's error is about Δt. If you picked 2, you were thinking of a single step.</div>
+    </div>
+    <div class="predict">
+      <h4>Prediction 5 · a faster oscillation</h4>
+      <p>You raise \(\omega_n\) (the nose swings back faster). What happens to Euler's line?</p>
+      <div class="opts"><label><input type="radio" name="d14p5" value="a"> It gets steeper (slope 2)</label><label><input type="radio" name="d14p5" value="b"> It moves up, slope still 1</label><label><input type="radio" name="d14p5" value="c"> It moves down, slope still 1</label></div>
+      <button type="button" class="ghost" data-reveal="d14r5">Check</button>
+      <div class="reveal" id="d14r5"><b>It moves up and keeps slope 1.</b> Faster motion means a bigger \(|\ddot\theta|\), so a bigger \(C\) (the height). The order is a property of the method, not the problem. Try it with the slider.</div>
+    </div>
+  </div>
+  <div id="lab1gate" class="locked">
+    <div class="gatemsg">Answer Predictions 4 and 5 and press Check on both. The lab opens here.</div>
+    <div class="gated">
+      <div class="lab">
+        <div class="ctrl" id="ctl1"></div>
+        <div>
+          <svg class="chart" id="chartLL" aria-label="Log-log chart of error against time step"></svg>
+          <div class="legend"><span>solid = Euler · dashed = RK4 (preview) · axes are log₁₀</span></div>
+          <div class="readout"><div><b id="ro_pe">—</b><span>Euler slope (fit, 4 smallest Δt)</span></div><div><b id="ro_pr">—</b><span>RK4 slope (preview)</span></div></div>
+          <svg class="chart" id="chartTH" aria-label="Pitch angle against time: Euler, RK4 and exact"></svg>
+          <div class="legend"><span>solid = Euler · dashed = RK4 · thin = exact, at the Δt chosen on the left</span></div>
+        </div>
+      </div>
+      <p class="vars" style="margin-top:10px">One change at a time. (1) Raise \(\omega_n\): the line moves up, slope stays 1. (2) Set \(\zeta = 0\): same slope. (3) Press "Big Δt": in the lower chart Euler visibly overshoots the exact curve. RK4 flattens near \(10^{-15}\) at tiny steps: that's the round-off floor from screen 4.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 10 -->
+<section class="step" id="lab2" data-title="Lab: energy test">
+  <h2>10 · Lab: an energy test catches Euler gaining energy</h2>
+  <p class="focus">Focus: with no damping, energy must stay constant. Watch Euler break that rule, and shrink the break by shrinking Δt.</p>
+  <div class="predict">
+    <h4>Prediction 6 · Euler on an undamped oscillator</h4>
+    <p>With \(\zeta = 0\) (no damping), the exact energy stays constant. What does Euler's energy do, step after step?</p>
+    <div class="opts"><label><input type="radio" name="d14p6" value="a"> Stays constant</label><label><input type="radio" name="d14p6" value="b"> Slowly decreases</label><label><input type="radio" name="d14p6" value="c"> Grows every step</label></div>
+    <button type="button" class="ghost" data-reveal="d14r6">Check</button>
+    <div class="reveal" id="d14r6"><b>It grows every step, by the same factor</b> \(1 + \omega_n^2\Delta t^2\). With \(\omega_n = 6\) rad/s and Δt = 0.02 s that's 1.0144 per step. After 10 s (500 steps): \(1.0144^{500} \approx 1270\). The energy grows over a thousandfold, so an energy test fails loudly, which is exactly its job. <span class="vars">(Where the factor comes from: put Euler's two update lines into \(e = \tfrac12\omega^2 + \tfrac12\omega_n^2\theta^2\); the cross terms cancel. Optional.)</span></div>
+  </div>
+  <div id="lab2gate" class="locked">
+    <div class="gatemsg">Answer Prediction 6 and press Check. The lab opens here.</div>
+    <div class="gated">
+      <div class="lab">
+        <div class="ctrl" id="ctl2"></div>
+        <div>
+          <svg class="chart" id="chartE" aria-label="Energy ratio against time for Euler, RK4 and exact"></svg>
+          <div class="legend"><span>solid = Euler · dashed = RK4 · thin = exact · y axis = log₁₀(e/e₀)</span></div>
+          <div class="readout">
+            <div><b id="ro_eE">—</b><span>Euler e/e₀ at the end</span></div>
+            <div><b id="ro_eF">—</b><span>formula (1+ωₙ²Δt²)ᴺ, for ζ = 0</span></div>
+            <div><b id="ro_eR">—</b><span>RK4 e/e₀ at the end</span></div>
+            <div><b id="ro_acc">—</b><span>Euler accounting error: (e + damping loss − e₀)/e₀</span></div>
+          </div>
+        </div>
+      </div>
+      <p class="vars" style="margin-top:10px">y = 0 means "energy conserved"; y = 1 means "ten times too much". \(e\) is energy per unit inertia (1/s²). Compare the presets with Δt = 0.02 s and 0.002 s.</p>
+    </div>
+  </div>
+  <div class="checkq" data-answer="d"><p class="qq">Quick check · Your energy test fails: Euler's energy grew 1270×. What kind of problem is that?</p>
+    <div class="opts"><label><input type="radio" name="d14c1" value="a"> A validation problem: the real Lark gains energy</label><label><input type="radio" name="d14c1" value="b"> A calibration problem: adjust the damping ratio until it matches</label><label><input type="radio" name="d14c1" value="c"> No problem: energy is never conserved</label><label><input type="radio" name="d14c1" value="d"> A verification problem: the integrator or its Δt is not good enough</label></div>
+    <div class="why">Right: the exact equations conserve energy, so the code isn't solving them right. That's verification. A smaller Δt (or a better integrator) fixes it, with no flight data needed.</div></div>
+</section>
+
+<!-- ============================================================ 11 -->
+<section class="step" id="sim" data-title="Simulator: your tests">
+  <h2>11 · Simulator build, step 13: a verification test suite</h2>
+  <p class="focus">Focus: fill gaps 1–4 in test_sim_core.py, run it, and get 13 of 13 PASS.</p>
+  <div class="grid2">
+    <div>
+      <p><b>Provided:</b> <code>sim_core.py</code> collects compact versions of your models from Days 1–10 (dynamic pressure, the Euler integrator, the glide, the oscillator, battery energy, hover power, GSD). Day 13's mission simulator was built from these same pieces (battery, hover power, GSD), so testing them checks its foundations. <b>You write:</b> four tests in <code>test_sim_core.py</code>.</p>
+      <p><b>Pseudocode for one convergence test</b></p>
+<pre class="code"><code>run the oscillator with Euler at dt = 0.002 → e1
+run it again at dt = 0.001               → e2
+p = ln(e1/e2) / ln(0.002/0.001)
+assert 0.9 &lt; p &lt; 1.1      # Euler must be first order</code></pre>
+      <p class="vars">Why a range? At a finite Δt the next Taylor term adds a little, so p comes out 1.007. The range allows that and still catches real bugs.</p>
+    </div>
+    <div>
+      <h3>The function under test</h3>
+<pre class="code"><code>def euler_step(f, t, u, dt):
+    rates = f(t, u)                    # slopes at the OLD state
+    return [ui + dt * ri for ui, ri in zip(u, rates)]</code></pre>
+      <p class="vars"><code>f(t, u)</code> returns the rate of change of each state component. The list applies \(u_{n+1} = u_n + \Delta t\cdot\dot u\) to each one; <code>zip</code> pairs each value with its rate.</p>
+      <ol class="steps">
+        <li><b>Gap 1:</b> Euler vs the exact oscillator: error below 1e-3 rad.</li>
+        <li><b>Gap 2:</b> Euler is first order: 0.9 &lt; p &lt; 1.1.</li>
+        <li><b>Gap 3:</b> glide energy mismatch is small and halves when Δt halves.</li>
+        <li><b>Gap 4:</b> battery Riemann sum: 20 W for 600 s, by hand first.</li>
+      </ol>
+    </div>
+  </div>
+  <p class="vars"><b>What to do:</b> press <b>Run my code</b> once. You'll see "TODO" lines for the gaps: that's expected. Fill in gaps 1–4, press <b>Run my code</b> again, then look for <b>PASS</b> on all 13 tests.</p>
+  <div class="pylab" data-file="day14_verification/test_sim_core.py"></div>
+  <p class="vars">If Python can't load here: <code>cd exercises/day14_verification</code>, then <code>python3 test_sim_core.py</code> (or <code>python3 -m pytest -v</code>). Unfilled gaps print <b>TODO</b>, not a crash. After you pass, try a deliberate bug in your own copy: change <code>0.5</code> to <code>0.6</code> in <code>dynamic_pressure</code> and rerun. A good suite turns red at once. Every test here is verification; none uses Lark data.</p>
+</section>
+
+<!-- ============================================================ 12 -->
+<section class="step" id="qty" data-title="Quantities">
+  <h2>12 · Every quantity used today</h2>
+  <p class="focus">Focus: every symbol, its unit in the International System of Units (SI), whether it's a scalar or a vector, and where its value comes from.</p>
+  <div class="scroll"><table class="qty">
+    <thead><tr><th>Symbol</th><th>Quantity</th><th>Scalar or vector</th><th>SI unit</th><th>Value used</th><th>Where it comes from</th></tr></thead>
+    <tbody id="qtyBody"></tbody>
+  </table></div>
+</section>
+
+<!-- ============================================================ 13 -->
+<section class="step" id="sens" data-title="Sensitivity tornado">
+  <h2>13 · Which assumption matters most? A tornado chart</h2>
+  <p class="focus">Focus: change one input by ±20% and see how much the answer moves. The longest bar matters most.</p>
+  <p><b>Sensitivity analysis</b> (Days 7 and 13): change one input at a time, keep the rest fixed, record how much the output moves, then sort. Inputs come from <code>lark-data.js</code>. <b>Endurance</b> ∝ \(E_{\text{bat}}/P\) with \(P = DV\) (Days 4 and 8); the bars show percent change, so the unknown battery size cancels. <b>Stall speed</b>: \(V_s = \sqrt{2mg/(\rho S C_{L,\text{max}})}\) (Day 4).</p>
+  <div class="predict">
+    <h4>Prediction 7 · the biggest bar for endurance</h4>
+    <p>Leaving out the battery's own energy: which ±20% change moves the Lark's endurance most?</p>
+    <div class="opts"><label><input type="radio" name="d14p7" value="a"> Mass \(m\)</label><label><input type="radio" name="d14p7" value="b"> Parasite drag \(C_{D0}\)</label><label><input type="radio" name="d14p7" value="c"> Oswald factor \(e\)</label><label><input type="radio" name="d14p7" value="d"> Cruise speed \(V\)</label></div>
+    <button type="button" class="ghost" data-reveal="d14r7">Check</button>
+    <div class="reveal" id="d14r7"><b>Cruise speed.</b> At 15 m/s the model says parasite drag is about three quarters of the total, and parasite power grows like \(V^3\). Flying 20% faster costs about a third of the endurance; 20% slower gains over 40%. Next come \(C_{D0}\) and wing area \(S\) (they act the same way). Mass and \(e\) act only on the smaller induced part. <b>How you fly</b> moves endurance more than any one coefficient, but \(C_{D0}\) is still the biggest pure guess worth measuring.</div>
+  </div>
+  <div id="sensgate" class="locked">
+    <div class="gatemsg">Answer Prediction 7 and press Check. The tornado chart opens here.</div>
+    <div class="gated">
+      <div class="radios" role="radiogroup" aria-label="Output to analyze">
+        <label><input type="radio" name="d14sensmode" value="end" checked> Endurance</label>
+        <label><input type="radio" name="d14sensmode" value="stall"> Stall speed</label>
+      </div>
+      <div class="lab">
+        <div class="ctrl" id="ctl3"></div>
+        <div>
+          <svg class="fig" id="tornado" viewBox="0 0 560 330" role="img" aria-label="Tornado chart of percent change in the output for each input"></svg>
+          <div class="legend"><span>filled = input raised · outlined = input lowered · sorted by effect</span></div>
+          <div class="readout"><div><b id="ro_base">—</b><span id="ro_baseL">baseline</span></div></div>
+        </div>
+      </div>
+      <p class="vars">Switch to <b>stall speed</b>: the bars are nearly equal, because \(m\), \(S\), \(\rho\) and \(C_{L,\text{max}}\) all sit under a square root. Then rank by <b>uncertainty</b>: \(S\) is from the manual and \(\rho\) can be computed on the day, but \(m\) and \(C_{L,\text{max}}\) are assumptions. Weighing the plane is the cheapest experiment in this course.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 14 -->
+<section class="step" id="vvh" data-title="Verified · validated · hypothetical">
+  <h2>14 · Honest status: verified, validated, hypothetical</h2>
+  <p class="focus">Focus: most models are verified for the cases tested. None is validated on the Lark yet, because there are no flight logs.</p>
+  <p class="vars">Key: <span class="st yes">yes</span> done · <span class="st part">partly</span> some cases · <span class="st no">no</span> not yet. "Verified" = checked against hand calculations, exact solutions or conservation laws, only for the cases tested. "Validated" = compared with measurements from your Lark. Each day's <code>check()</code> may grow; the column says what kind of check it is.</p>
+  <div class="scroll"><table class="vvh">
+    <thead><tr><th>Model (day)</th><th>How it is verified</th><th>Verified</th><th>Validated on the Lark</th><th>Main hypothetical inputs</th><th>Data that would validate it</th></tr></thead>
+    <tbody>
+      <tr><td>Stick → tail force, \(q=\tfrac12\rho V^2\) (1)</td><td>Hand calculations in Day 1 check(); today's q tests</td><td><span class="st yes">yes</span></td><td><span class="st no">no</span></td><td>tail area, \(k_\delta\), tail arm</td><td>Tail measured with a ruler; servo travel measured</td></tr>
+      <tr><td>Wind triangle, pitot, barometer (2)</td><td>Hand calculations in Day 2 check()</td><td><span class="st yes">yes</span></td><td><span class="st no">no</span></td><td>wind, sensor noise</td><td>Airspeed sensor + global navigation satellite system (GNSS) logs on one flight</td></tr>
+      <tr><td>Euler time-stepping (3)</td><td>Exact constant-force error; observed order 1 (Day 3 and today)</td><td><span class="st yes">yes</span></td><td>n/a (math)</td><td>none</td><td>n/a: a method, not physics</td></tr>
+      <tr><td>Lift, drag, stall, glide (4)</td><td>Day 4 check() vs hand and calculus results; today's glide and energy tests</td><td><span class="st part">partly</span></td><td><span class="st no">no</span></td><td>\(C_{L,\text{max}}\), \(C_{D0}\), \(e\), mass</td><td>Weighed mass; logged glide sink rate; stall airspeed</td></tr>
+      <tr><td>Pitch rotation and stability (5)</td><td>Day 5 check() (hand value, Euler vs exact); today's oscillator tests</td><td><span class="st part">partly</span></td><td><span class="st no">no</span></td><td>\(I_{yy}\), stiffness, damping, CG</td><td>Measured CG; logged pitch response to a small input</td></tr>
+      <tr><td>Controller loop (6)</td><td>Day 6 check() vs hand formulas</td><td><span class="st part">partly</span></td><td><span class="st no">no</span></td><td>INAV version and settings, delays</td><td>Configuration backup + flight log (setpoint vs gyro rate)</td></tr>
+      <tr><td>Three-flight scenarios (7)</td><td>Day 7 check() on its helper calculations; the scenarios are qualitative</td><td><span class="st part">partly</span></td><td><span class="st no">no</span></td><td>almost everything</td><td>Logged flights; no cause is established</td></tr>
+      <tr><td>Battery and energy (8)</td><td>Day 8 check() hand calculations; today's unit-chain and Riemann-sum tests</td><td><span class="st yes">yes</span></td><td><span class="st no">no</span></td><td>pack size, efficiency, current</td><td>Logged current and voltage; bench thrust and current</td></tr>
+      <tr><td>Hover vs cruise power (9)</td><td>Day 9 check() hand value; today's \(T^{3/2}\) scaling test</td><td><span class="st yes">yes</span></td><td><span class="st no">no</span></td><td>figure of merit, vertical takeoff and landing (VTOL) masses</td><td>Supervised thrust-stand power vs thrust</td></tr>
+      <tr><td>Camera, ground sampling distance (GSD) (10)</td><td>Day 10 check() hand values; today's GSD test</td><td><span class="st yes">yes</span></td><td><span class="st no">no</span></td><td>pixel pitch, focal length</td><td>Photo of a ruler at a measured height</td></tr>
+      <tr><td>Detection metrics, learner (11)</td><td>Day 11 check() vs hand-computed metrics</td><td><span class="st yes">yes</span></td><td><span class="st no">no</span></td><td><b>all detection rates are hypothetical</b></td><td>The paired aerial image study</td></tr>
+      <tr><td>Hazard priority score (12)</td><td>Day 12 check() hand calculations</td><td><span class="st yes">yes</span></td><td>n/a (a value choice)</td><td>weights are choices</td><td>Review by people who know the creek</td></tr>
+      <tr><td>Integrated mission (13)</td><td>Day 13 check() hand calculations and a small Pareto example</td><td><span class="st part">partly</span></td><td><span class="st no">no</span></td><td>detection, energy, speed, combined</td><td>All of the above, then a test survey</td></tr>
+    </tbody>
+  </table></div>
+  <p style="margin-top:12px">Writing this honestly is a research skill. NASA-STD-7009B even requires a record of the units and coordinate frames of every quantity, like your quantities tables.</p>
+  <div class="checkq" data-answer="b"><p class="qq">Quick check · Which single measurement would start validating the most rows for the least cost?</p>
+    <div class="opts"><label><input type="radio" name="d14c2" value="a"> Running more unit tests</label><label><input type="radio" name="d14c2" value="b"> Weighing the Lark and finding its CG</label><label><input type="radio" name="d14c2" value="c"> Switching Euler to RK4</label><label><input type="radio" name="d14c2" value="d"> Re-running the Day 13 sweep</label></div>
+    <div class="why">Right: mass and CG feed stall, glide, power, endurance and stability, and a kitchen scale is cheap. Tests and better integrators are verification; only measurements validate.</div></div>
+</section>
+
+<!-- ============================================================ 15 -->
+<section class="step" id="exp1" data-title="Experiments: logs + airspeed">
+  <h2>15 · Experiment plans 1 and 2: the flight log and the airspeed sensor</h2>
+  <p class="focus">Focus: the two measurements that would start validating the flight models.</p>
+  <div class="safety"><b>Safety rules for every experiment.</b> An adult supervises. <b>Props off</b> for anything plugged into the flight controller (FC) on the bench. Claude never changes flight-controller settings, flashes firmware, arms motors or flies. Before any setting changes, save a configuration backup and decide with your supervising adult.</div>
+  <div class="grid2">
+    <div class="card">
+      <h3>1 · Flight data logging (Blackbox)</h3>
+      <div class="photos"><figure class="photo"><img src="img/photos/d07_flight_data_recorder.jpg" alt="A bright orange rectangular box with a cylindrical memory unit marked in French, on a blue background." loading="lazy"><figcaption><b>Flight data recorder</b> of an airliner. INAV's flight data logger (Blackbox) is the small-drone version. <span class="credit">"Fdr sidefront" by NTSB, Public domain, via Wikimedia Commons (resized).</span></figcaption></figure></div>
+      <dl class="plan2">
+        <dt>Question</dt><dd>What did the aircraft actually do, many times per second?</dd>
+        <dt>Measurements</dt><dd>Stick commands, gyro rates, accelerometer, controller corrections, battery voltage and current, GNSS data <span class="ver">INAV docs</span>.</dd>
+        <dt>Equipment</dt><dd>Your flight controller, the SpeedyBee F405 WING APP board, has a microSD slot <span class="mfr">manufacturer</span>; a microSD card; the Blackbox Explorer viewer.</dd>
+        <dt>Procedure</dt><dd>(1) Read-only first: with an adult, look for old logs on the card. (2) Turning logging on is a configuration change: back up and decide together. (3) Fly a planned, legal test: straight and level, a gentle pitch input, a motor-off glide.</dd>
+        <dt>Analysis</dt><dd>Gyro pitch rate vs the Day 6 controller model; ∫ voltage × current dt for energy (Day 8). Logs can test the Day 7 hypotheses without assuming a cause.</dd>
+      </dl>
+    </div>
+    <div class="card">
+      <h3>2 · Pitot-static airspeed sensor</h3>
+      <div class="photos"><figure class="photo"><img src="img/photos/d02_pitot_cessna172.jpg" alt="An L-shaped metal pitot tube sticking forward from under the wing of a white Cessna 172, above the cabin door." loading="lazy"><figcaption><b>Pitot-static tube</b> under a Cessna 172 wing, out in clean air away from the propeller. <span class="credit">"Cessna 172 Skyhawk II - Pitot tube" by Cjp24, CC BY-SA 4.0, via Wikimedia Commons (resized).</span></figcaption></figure></div>
+      <dl class="plan2">
+        <dt>Question</dt><dd>What is the real airspeed \(V\), not the ground speed, at cruise and near stall?</dd>
+        <dt>Measurements</dt><dd>Pressure difference \(\Delta p\), giving \(V = \sqrt{2\Delta p/\rho}\) (Day 2), logged with GNSS ground speed.</dd>
+        <dt>Equipment</dt><dd>A pitot tube plus a digital differential-pressure sensor that INAV supports (setting <code>pitot_hardware</code>, default NONE) <span class="ver">INAV docs</span>. Check the sensor against INAV's list before buying.</dd>
+        <dt>Procedure</dt><dd>Mount the tube away from the propeller. On the ground, props off: reading near zero in still air. Then log steady speeds, flying the same leg upwind and downwind.</dd>
+        <dt>Analysis</dt><dd>Wind triangle \(\vec V_g = \vec V_a + \vec V_w\) (vector equation, Day 2). Measured stall speed gives a real \(C_{L,\text{max}}\) (Day 4).</dd>
+      </dl>
+    </div>
+  </div>
+  <div class="scroll"><table class="cmp">
+    <thead><tr><th>Speed tool</th><th>Measures</th><th>Pros</th><th>Cons</th></tr></thead>
+    <tbody>
+      <tr><td>GNSS receiver (GPS module)</td><td>Ground speed \(V_g\)</td><td>Already on many builds</td><td>Off by the wind, which matters for stall</td></tr>
+      <tr><td>INAV "virtual" pitot</td><td>An <i>estimate</i> of airspeed</td><td>No extra hardware</td><td>An estimate can't validate anything</td></tr>
+      <tr><td>Pitot tube + airspeed sensor</td><td>\(\Delta p\) → airspeed \(V\)</td><td>The real quantity in the lift equation</td><td>Cost, mounting; noisy at low speed since Δp ∝ V²</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ============================================================ 16 -->
+<section class="step" id="exp2" data-title="Experiments: mass, CG, thrust">
+  <h2>16 · Experiment plans 3 and 4: weight, CG and a bench thrust test</h2>
+  <p class="focus">Focus: the cheapest high-value measurement (mass and CG), and the most dangerous one (thrust), done safely.</p>
+  <div class="grid2">
+    <div class="card">
+      <h3>3 · Weigh the Lark and find the CG</h3>
+      <figure style="margin:0 0 8px"><svg class="fig" id="cgSvg" viewBox="0 0 400 190" role="img" aria-label="The Lark resting on two scales at distances x1 and x2 from the wing leading edge; the CG lies between them."></svg></figure>
+      <dl class="plan2">
+        <dt>Question</dt><dd>The real all-up mass \(m\) (now an assumed 1.5 kg) and the CG position (Flightory: 66 mm behind the leading edge <span class="mfr">manufacturer</span>).</dd>
+        <dt>Procedure</dt><dd><b>Two scales:</b> rest the Lark level on two supports at known distances \(x_1, x_2\) from the leading edge. Torque balance (Day 5, scalar equation): \(x_{\text{cg}} = (F_1x_1 + F_2x_2)/(F_1 + F_2)\). Repeat three times and average.</dd>
+        <dt>Analysis</dt><dd>Mass feeds stall speed, power and endurance (screen 13). CG feeds static margin (Day 5).</dd>
+      </dl>
+      <div class="units">\(\dfrac{\text{N}\cdot\text{m} + \text{N}\cdot\text{m}}{\text{N}} = \text{m}\). Grams work too: the units cancel in the ratio.</div>
+      <div class="safety"><b>Safety:</b> electronic speed controller (ESC) unplugged or props off. Handle the lithium-polymer (LiPo) battery pack gently: no punctures, no swelling.</div>
+    </div>
+    <div class="card">
+      <h3>4 · Bench thrust test</h3>
+      <dl class="plan2">
+        <dt>Question</dt><dd>How do thrust, current and power change with throttle? Does Flightory's "about 4 A in level flight" (Day 8) fit your motor and propeller?</dd>
+        <dt>Stage A · props off</dt><dd>Propeller <b>removed</b>: check the brushless DC motor's spin direction, voltage and no-load current. Lowest risk.</dd>
+        <dt>Stage B · supervised thrust stand</dt><dd>Only with an experienced adult: motor bolted to a rigid stand clamped to a bench; nobody in line with the propeller disk; safety glasses; a checked LiPo pack in a fire-safe bag; a tested throttle cut. Raise throttle in steps; record thrust, current, voltage and revolutions per minute (rpm).</dd>
+        <dt>Analysis</dt><dd>Thrust vs rpm² (Day 8); electrical power \(P = UI\) vs thrust\(^{3/2}\) (Day 9).</dd>
+      </dl>
+      <div class="safety"><b>Danger:</b> a spinning 7-inch propeller can cut deeply and throw fragments. Never hold the motor in your hand, never stand in the propeller's plane, and keep props off for setup work.</div>
+    </div>
+  </div>
+  <div class="photos" style="margin-top:12px"><figure class="photo"><img src="img/photos/d05_tail_down_cg_bae146.jpg" alt="A BAe 146 airliner sitting on its tail on the ground." loading="lazy"><figcaption><b>Center of gravity (CG)</b> gone wrong: this airliner's load moved the CG behind its main wheels, so it sat on its tail. Weight and balance get checked at every scale. <span class="credit">"BAe 146 centre of gravity problem" by YSSYguy (talk) (Uploads), CC BY-SA 4.0, via Wikimedia Commons (resized).</span></figcaption></figure></div>
+</section>
+
+<!-- ============================================================ 17 -->
+<section class="step" id="rules" data-title="FAA rules">
+  <h2>17 · The rules: recreational flying vs Part 107</h2>
+  <p class="focus">Focus: never assume a TamAir survey flight is recreational. When unsure, the FAA says to assume Part 107.</p>
+  <p>The Federal Aviation Administration (FAA) has two main paths for small uncrewed aircraft systems (UAS). This summary comes from the official faa.gov pages linked below. <b>It is not legal advice.</b> Read the pages yourself and decide with an adult before any flight.</p>
+  <div class="figwrap"><svg class="fig" id="faaSvg" viewBox="0 0 400 234" role="img" aria-label="Decision picture: is the flight purely for fun? If yes, recreational rules with TRUST. If it has any other purpose, such as a survey for a group, Part 107 with a Remote Pilot Certificate. Both need registration and Remote ID for the Lark."></svg></div>
+  <div class="grid2" style="margin-top:12px">
+    <div class="card">
+      <h3>Recreational flyers</h3>
+      <ul>
+        <li>Only for flying purely for fun (49 U.S.C. 44809), following an FAA-recognized community-based organization's (CBO) safety guidelines.</li>
+        <li>Visual line of sight, or a visual observer next to you. That matters with first-person-view (FPV) goggles.</li>
+        <li>At or below 400 ft (about 122 m) above ground level (AGL) in uncontrolled (Class G) airspace. Controlled airspace near airports needs FAA authorization first, through Low Altitude Authorization and Notification Capability (LAANC) or FAA DroneZone.</li>
+        <li>Pass The Recreational UAS Safety Test (TRUST), free and online, and carry proof.</li>
+      </ul>
+      <p class="vars"><a href="https://www.faa.gov/uas/recreational_flyers" target="_blank" rel="noopener">faa.gov/uas/recreational_flyers</a></p>
+    </div>
+    <div class="card">
+      <h3>Part 107 (14 CFR Part 107)</h3>
+      <ul>
+        <li>The FAA calls it the default rule for drones under 55 lb (25 kg); it covers almost all non-recreational flying.</li>
+        <li>Needs a Remote Pilot Certificate: at least 16, and pass the FAA knowledge test at an approved testing center.</li>
+        <li>Same 400 ft AGL ceiling (higher only when staying within 400 ft of a structure, <a href="https://www.law.cornell.edu/cfr/text/14/107.51" target="_blank" rel="noopener">14 CFR 107.51</a>), visual line of sight, and airspace authorization near airports.</li>
+        <li>The FAA's words (recreational flyers page): "Goodwill can also be considered non-recreational. This would include things like volunteering to use your drone to survey coastlines on behalf of a non-profit organization."</li>
+        <li>"Compensation, or the lack of it, is not what determines if a flight was recreational or not."</li>
+      </ul>
+      <p class="vars"><a href="https://www.faa.gov/uas/commercial_operators" target="_blank" rel="noopener">faa.gov/uas/commercial_operators</a> · <a href="https://www.faa.gov/uas/recreational_flyers" target="_blank" rel="noopener">faa.gov/uas/recreational_flyers</a></p>
+    </div>
+  </div>
+  <div class="card" style="margin-top:12px">
+    <h3>What this means for you (check, don't assume)</h3>
+    <ul>
+      <li>The Lark is well over 250 g (Flightory lists 1.1–3.0 kg, about 2.4–6.6 lb, all-up weight <span class="mfr">manufacturer</span>), so <b>registration</b> and <b>Remote ID</b> (the drone broadcasts its identity and location; <a href="https://www.faa.gov/uas/getting_started/remote_id" target="_blank" rel="noopener">faa.gov Remote ID</a>) apply either way. The FAA page names one place where a drone may fly without broadcasting: inside an FAA-Recognized Identification Area (FRIA).</li>
+      <li>A TamAir trash survey has a purpose beyond fun. Going by the coastline example, it <b>may require Part 107</b>. Don't assume it's recreational.</li>
+      <li>Next step: run the FAA's <a href="https://www.faa.gov/uas/getting_started/user_identification_tool" target="_blank" rel="noopener">"What kind of drone flyer are you?" tool</a> with an adult. School groups have their own page (<a href="https://www.faa.gov/uas/educational_users" target="_blank" rel="noopener">educational users</a>).</li>
+    </ul>
+  </div>
+</section>
+
+<!-- ============================================================ 18 -->
+<section class="step" id="mission" data-title="Your mission">
+  <h2>18 · Your mission: experiment plan 5, the paired aerial image study</h2>
+  <p class="focus">Focus: the experiment that would replace the Day 13 hypothetical detection rates with measured ones.</p>
+  <p>Your original AI model was trained mostly on non-aerial photos. This study measures what really happens from the air. It is the most important validation in the whole project. It is also what makes the environmental data trustworthy: a cleanup group or a city can act on a debris map only if you can show, with measured numbers, how often the detector is right.</p>
+  <div class="figwrap"><svg class="fig" id="pairSvg" viewBox="0 0 400 236" role="img" aria-label="The same bottle photographed from the ground and from the air at two heights; the ground sampling distance grows with height."></svg></div>
+  <div class="grid2" style="margin-top:12px">
+    <div class="card">
+      <dl class="plan2">
+        <dt>Question</dt><dd>How do detection rates for common debris change with altitude, speed and lighting, compared with ground photos of the same objects?</dd>
+        <dt>Measurements</dt><dd>Per image: altitude \(H\), ground speed \(V_g\), exposure time, time of day, a hand-drawn label box per object. Computed: GSD = \(Hp/f\) and blur (Day 10); true positives, false positives and false negatives (TP/FP/FN), precision, recall (Day 11).</dd>
+        <dt>Equipment</dt><dd>A camera with known pixel pitch and focal length; a printed checkerboard to check GSD; clean stand-in objects (bottle, bag, can) you place and pick up afterward.</dd>
+      </dl>
+    </div>
+    <div class="card">
+      <dl class="plan2">
+        <dt>Procedure</dt><dd>(1) Photograph each object from the ground. (2) Photograph the same objects from the air at 2–3 heights, on a legal, supervised flight (screen 17: this purpose may fall under Part 107). (3) Repeat another day for different light. (4) Label before running the AI.</dd>
+        <dt>Analysis</dt><dd>Split train and test data <b>by session, not by frame</b>: neighboring video frames are near-copies (data leakage, Day 11). Report recall vs GSD with the number of objects, then replace the Day 13 hypothetical inputs and say how many samples they rest on.</dd>
+      </dl>
+      <div class="safety"><b>Safety and respect:</b> no flying over people or disturbing creek wildlife beyond what rules and landowners allow. Leave the site cleaner than you found it.</div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================ 19 -->
+<section class="step" id="reflect" data-title="Reflection">
+  <h2>19 · Reflection and self-assessment</h2>
+  <p class="focus">Focus: your own honest view of what you understand. Claude uses it to update your record and never guesses it for you.</p>
+  <div id="d14self">
+    <div class="grid2">
+      <div class="q"><label for="d14ref1">What did you expect this course to be like, and how was it different?</label><textarea id="d14ref1"></textarea></div>
+      <div class="q"><label for="d14ref2">What surprised you most in the 14 days?</label><textarea id="d14ref2"></textarea></div>
+      <div class="q"><label for="d14ref3">What is still unclear?</label><textarea id="d14ref3"></textarea></div>
+      <div class="q"><label for="d14ref4">Which equation do you now really understand, and how would you explain it to a friend?</label><textarea id="d14ref4"></textarea></div>
+      <div class="q"><label for="d14ref5">What would you test or measure next, and why?</label><textarea id="d14ref5"></textarea></div>
+    </div>
+    <h3>Self-assessment: 0–5 in the 12 areas</h3>
+    <p class="scale">0 not introduced · 1 introduced · 2 can explain it intuitively · 3 can solve simple math with it · 4 can implement or modify it in code · 5 can apply and critique it on my own</p>
+    <div class="selfgrid" id="selfGrid"></div>
+  </div>
+  <p style="margin-top:14px"><button type="button" data-copy="#d14self" data-copy-title="DAY 14 REFLECTION + SELF-ASSESSMENT">Copy my reflection and self-assessment</button></p>
+  <p class="vars">Paste this into Claude with your exercise answers. Your ratings are your own view; Claude records them next to your answers without replacing them.</p>
+</section>
+
+<!-- ============================================================ 20 -->
+<section class="step" id="keyterms" data-title="Key terms"><h2>20 · Key terms</h2><p class="focus">Focus: learn the official name of each idea and part from today, and recognize it in the photo.</p><div class="keyterms" data-terms="verification,validation,calibration,unit-test,time-step,euler-method,convergence,taylor,energy,sensitivity-analysis,blackbox,pitot,airspeed,ground-speed,cg,thrust-stand,part-107,remote-id,trust"></div></section>
+
+<!-- ============================================================ 21 -->
+<section class="step" id="quiz" data-title="Check your understanding">
+  <h2>21 · Check your understanding</h2>
+  <p class="focus">Focus: ten short questions on today's foundations. Each one explains itself after you answer.</p>
+  <div class="checkq" data-answer="b"><p class="qq">1 · Verification asks which question?</p>
+    <div class="opts"><label><input type="radio" name="d14q1" value="a"> Did I solve the right equations?</label><label><input type="radio" name="d14q1" value="b"> Did I solve the equations right?</label><label><input type="radio" name="d14q1" value="c"> Does the Lark fly like the simulator?</label><label><input type="radio" name="d14q1" value="d"> Are the inputs measured?</label></div>
+    <div class="why">Verification checks code against the equations. "The right equations" and "does it match the Lark" are validation, which needs real measurements.</div></div>
+  <div class="checkq" data-answer="a"><p class="qq">2 · Which of these is a unit test?</p>
+    <div class="opts"><label><input type="radio" name="d14q2" value="a"> Run dynamic_pressure(1.225, 15) and assert it is close to 137.8 Pa</label><label><input type="radio" name="d14q2" value="b"> Fly the Lark and watch how it behaves</label><label><input type="radio" name="d14q2" value="c"> Tune the drag coefficient until the glide matches a log</label><label><input type="radio" name="d14q2" value="d"> Print the result and look at it</label></div>
+    <div class="why">A unit test = one function + a known answer + an assert. Flying is a flight test, tuning \(C_{D0}\) is calibration, and "look at it" has no known answer to check against.</div></div>
+  <div class="checkq" data-answer="c"><p class="qq">3 · Which part is this, and what would it let you validate?</p>
+    <figure class="photo" style="max-width:420px"><img src="img/photos/d00_pitot_tube_boeing787.jpg" alt="A curved metal probe on a flat plate on the side of an airliner, labeled LEFT PITOT." loading="lazy"><figcaption><span class="credit">"Pitot - 787" by Tamorlan, CC BY-SA 3.0, via Wikimedia Commons (resized).</span></figcaption></figure>
+    <div class="opts"><label><input type="radio" name="d14q3" value="a"> A GNSS antenna: ground speed</label><label><input type="radio" name="d14q3" value="b"> A flight data recorder: stick inputs</label><label><input type="radio" name="d14q3" value="c"> A pitot-static tube: airspeed, for example the real stall speed</label><label><input type="radio" name="d14q3" value="d"> A barometer: air temperature</label></div>
+    <div class="why">It's a pitot tube (on a Boeing 787). It turns the pressure difference into airspeed, \(V = \sqrt{2\Delta p/\rho}\), which is what you need to check the model's stall speed.</div></div>
+  <div class="checkq" data-answer="d"><p class="qq">4 · Why do tests use math.isclose instead of == for decimals?</p>
+    <div class="opts"><label><input type="radio" name="d14q4" value="a"> == is slower</label><label><input type="radio" name="d14q4" value="b"> == only works on integers in Python</label><label><input type="radio" name="d14q4" value="c"> isclose rounds everything to 2 decimals</label><label><input type="radio" name="d14q4" value="d"> Computers store most decimals approximately, so 0.1 + 0.2 isn't exactly 0.3</label></div>
+    <div class="why">Binary can't store 0.1 exactly, so tiny round-off gaps appear. A tolerance asks "close enough?" instead of "identical?".</div></div>
+  <div class="checkq" data-answer="b"><p class="qq">5 · Euler's position error is \(\varepsilon = \tfrac12 a_x t\,\Delta t\). With \(a_x\) = 2 m/s², t = 5 s and Δt = 0.1 s, what is ε?</p>
+    <div class="opts"><label><input type="radio" name="d14q5" value="a"> 0.25 m</label><label><input type="radio" name="d14q5" value="b"> 0.5 m</label><label><input type="radio" name="d14q5" value="c"> 1 m</label><label><input type="radio" name="d14q5" value="d"> 0.5 m/s</label></div>
+    <div class="why">½ × 2 × 5 × 0.1 = 0.5. Units: m/s² × s × s = m, a distance, so "m/s" is the unit slip to avoid.</div></div>
+  <div class="checkq" data-answer="a"><p class="qq">6 · Two Euler runs: error 0.008 rad at Δt = 0.02 s and 0.004 rad at Δt = 0.01 s. Using \(p = \ln(\varepsilon_1/\varepsilon_2)/\ln(\Delta t_1/\Delta t_2)\), what is the observed order?</p>
+    <div class="opts"><label><input type="radio" name="d14q6" value="a"> 1</label><label><input type="radio" name="d14q6" value="b"> 2</label><label><input type="radio" name="d14q6" value="c"> 0.5</label><label><input type="radio" name="d14q6" value="d"> 4</label></div>
+    <div class="why">Both ratios are 2, so p = ln 2 / ln 2 = 1. Halving Δt halved the error: Euler is first order, a slope of 1 on a log-log plot.</div></div>
+  <div class="checkq" data-answer="c"><p class="qq">7 · Which Taylor terms does one Euler step keep?</p>
+    <div class="opts"><label><input type="radio" name="d14q7" value="a"> Only \(u\)</label><label><input type="radio" name="d14q7" value="b"> \(u + \dot u\Delta t + \tfrac12\ddot u\Delta t^2\)</label><label><input type="radio" name="d14q7" value="c"> The first two: \(u + \dot u\,\Delta t\)</label><label><input type="radio" name="d14q7" value="d"> All of them</label></div>
+    <div class="why">Euler is the tangent line: \(u + \dot u\Delta t\). The first dropped term, \(\tfrac12\ddot u\Delta t^2\), is about the size of one step's error.</div></div>
+  <div class="checkq" data-answer="d"><p class="qq">8 · In the glide energy check, why does lift add no energy?</p>
+    <div class="opts"><label><input type="radio" name="d14q8" value="a"> Lift is a scalar, so it has no direction</label><label><input type="radio" name="d14q8" value="b"> Lift is smaller than drag</label><label><input type="radio" name="d14q8" value="c"> Lift only acts in level flight</label><label><input type="radio" name="d14q8" value="d"> The lift vector is perpendicular to the velocity, so it does no work</label></div>
+    <div class="why">Lift \(\vec L\) is a vector at right angles to the motion, so its power (force along the motion × speed) is zero. Energy is a scalar, which is why one bookkeeping number checks the whole glide.</div></div>
+  <div class="checkq" data-answer="b"><p class="qq">9 · In the tornado chart, which ±20% change moved the Lark's endurance most?</p>
+    <div class="opts"><label><input type="radio" name="d14q9" value="a"> Oswald factor \(e\)</label><label><input type="radio" name="d14q9" value="b"> Cruise speed \(V\)</label><label><input type="radio" name="d14q9" value="c"> Air density \(\rho\)</label><label><input type="radio" name="d14q9" value="d"> Mass \(m\)</label></div>
+    <div class="why">At cruise, parasite drag dominates and its power grows like \(V^3\), so how fast you fly matters most. Mass and \(e\) only affect the smaller induced drag.</div></div>
+  <div class="checkq" data-answer="a"><p class="qq">10 · You plan a TamAir trash-survey flight over the creek. What does the lesson say about the rules?</p>
+    <div class="opts"><label><input type="radio" name="d14q10" value="a"> It may be non-recreational, so check with an adult and the FAA tool and assume Part 107 if unsure</label><label><input type="radio" name="d14q10" value="b"> It's recreational because nobody pays you</label><label><input type="radio" name="d14q10" value="c"> No rules apply under 3 kg</label><label><input type="radio" name="d14q10" value="d"> Only Remote ID matters</label></div>
+    <div class="why">The FAA says pay doesn't decide it, and volunteering a survey for a group can be non-recreational. Don't assume; check official faa.gov pages with an adult.</div></div>
+  <p><span class="quizscore"></span> <button type="button" class="ghost" data-quiz-reset>Try the quiz again</button></p>
+</section>
+
+<!-- ============================================================ 22 -->
+<section class="step" id="exercise" data-title="Exercise">
+  <h2>22 · Exercise</h2>
+  <p class="focus">Focus: eight questions that tie today's tools to your plane. Answer in your own words; short is fine.</p>
+  <div class="q"><label for="q1">1 · Explain. In your own words, what is the difference between verifying and validating your Lark simulator? Give one example of each from this course.</label><textarea id="q1"></textarea></div>
+  <div class="q"><label for="q2">2 · Units. Euler's global position error is \(\varepsilon \approx C\,\Delta t\) with \(\varepsilon\) in meters and Δt in seconds. What are the units of \(C\)? <span class="hint">(Hint: make both sides match.)</span></label><textarea id="q2"></textarea></div>
+  <div class="q"><label for="q3">3 · Calculation. A run gives Euler errors of \(1.2\times10^{-2}\) rad at Δt = 0.02 s and \(6.0\times10^{-3}\) rad at Δt = 0.01 s. Compute the observed order \(p\). Does it match the theory? <span class="hint">(Show the ln ratio.)</span></label><textarea id="q3"></textarea></div>
+  <div class="q"><label for="q4">4 · Calculus. In a simplified model <span class="assume">assumption</span>, after a throttle cut the airspeed decays as \(dV/dt = -\lambda V\) with \(\lambda = 0.1\) 1/s and \(V(0) = 15\) m/s. Find \(\dot V(0)\) and \(\ddot V(0)\), then the size of the first term Euler drops, \(\tfrac12\ddot V\Delta t^2\), for one step of Δt = 0.5 s. <span class="hint">(Hint: differentiate \(\dot V = -\lambda V\) once more.)</span></label><textarea id="q4"></textarea></div>
+  <div class="q"><label for="q5">5 · Vectors vs scalars. Sort these into vectors and scalars: \(\vec V_a\), \(V\), \(\vec L\), \(D\), \(E_D\), \(mgy\), \(q\). Why is energy bookkeeping easier than checking every force component?</label><textarea id="q5"></textarea></div>
+  <div class="q"><label for="q6">6 · Code. Write one more test for <code>test_sim_core.py</code>, in Python or in words: which function, what known answer, what assert, what tolerance. <span class="hint">(For example the stall speed, 9.54 m/s by hand.)</span></label><textarea id="q6"></textarea></div>
+  <div class="q"><label for="q7">7 · Your flights and mission. Pick one of the three 2025 flights. Which experiment from screens 15–18 would best help tell its competing hypotheses apart, and is that verification or validation? For a TamAir survey flight, which FAA rule set might apply, and who would you check with?</label><textarea id="q7"></textarea></div>
+  <div class="q"><label for="q8">8 · Reflection. Looking back over 14 days: what is the most important idea you learned, and what question would you ask next?</label><textarea id="q8"></textarea></div>
+  <p><button type="button" data-copy="answers">Copy all my answers</button></p>
+</section>
+
+<!-- ============================================================ 23 -->
+<section class="step" id="wrap" data-title="Wrap-up">
+  <h2>23 · Wrap-up: how the 14 days connect</h2>
+  <p class="focus">Focus: what you can now do, what is still unknown, and where the project goes from here.</p>
+  <div class="mapwrap"><svg id="mapSvg" viewBox="0 0 1000 700" role="img" aria-label="Concept map of the course: math tools, physics, your UAV and the mission, with lines showing how the days connect"></svg></div>
+  <p id="mapinfo" class="vars" aria-live="polite">Tap or tab to a box. Its connections light up, and links to its lessons appear here.</p>
+  <div class="grid2">
+    <div class="card">
+      <h3>You should now be able to…</h3>
+      <ul>
+        <li>Explain verification, validation and calibration, and say which one a given check is.</li>
+        <li>Write a unit test with an assert and a sensible tolerance.</li>
+        <li>Explain from the Taylor series why Euler's error shrinks like Δt.</li>
+        <li>Measure an observed order from two runs or a log-log slope (Euler ≈ 1).</li>
+        <li>Use energy accounting and a tornado chart to judge a model.</li>
+        <li>Plan a safe experiment, and know which faa.gov pages to read before flying it.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>What we assumed / what is still unknown</h3>
+      <ul>
+        <li>No model in this course is validated on the Lark: no flight logs, no measured mass, CG, drag or thrust.</li>
+        <li>Mass 1.5 kg, \(C_{L,\text{max}}\) 1.1, \(C_{D0}\) 0.035, \(e\) 0.8, the tail geometry and \(I_{yy}\) are assumptions.</li>
+        <li>The oscillator values (\(\omega_n\) = 6 rad/s, \(\zeta\) = 0.3) are illustrations.</li>
+        <li>Detection probabilities stay hypothetical until the paired image study is done.</li>
+        <li>The cause of the three 2025 flights' behavior is <b>not established</b>.</li>
+        <li>Whether a TamAir survey is recreational or Part 107 is for you, an adult and the FAA to determine.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="goingfurther"><p><b>Where the field goes next.</b> A <b>6-degree-of-freedom (6-DOF)</b> simulation adds roll and yaw: three positions plus three rotations, 12 states, the same Euler stepping and the same tests. A <b>Kalman filter</b> blends the gyro and accelerometer like Day 2's complementary filter, but recomputes the weight every step from how uncertain each source is. Both are courses of their own.</p></div>
+  <div class="card" style="margin-top:14px"><h3>Explore further</h3><ul>
+    <li><a href="https://www.3blue1brown.com/lessons/taylor-series" target="_blank" rel="noopener">3Blue1Brown: Taylor series</a>: a visual tour of the series behind screen 7's "why Euler is first order".</li>
+    <li><a href="https://www.youtube.com/watch?v=q87L9R9v274" target="_blank" rel="noopener">Khan Academy: Euler's method (AP Calculus BC)</a>: the BC version of the stepping your simulator does, by hand.</li>
+    <li><a href="https://docs.pytest.org/en/stable/getting-started.html" target="_blank" rel="noopener">pytest: Get started</a>: the official first steps for writing and running tests like test_sim_core.py.</li>
+    <li><a href="https://www.nasa.gov/blogs/artemis/2021/03/18/green-run-update-full-duration-hot-fire-successfully-completed-on-mar-18/" target="_blank" rel="noopener">NASA: SLS Green Run hot fire</a>: how a rocket stage is validated on a test stand before it ever flies.</li>
+    <li><a href="https://www.faa.gov/uas/recreational_flyers/knowledge_test_updates" target="_blank" rel="noopener">FAA: The Recreational UAS Safety Test (TRUST)</a>: the free test every recreational flyer must pass and carry proof of.</li>
+    <li><a href="https://marinedebris.noaa.gov/" target="_blank" rel="noopener">National Oceanic and Atmospheric Administration (NOAA) Marine Debris Program</a>: the U.S. program that studies and removes trash in coasts and waterways, the data your survey could one day add to.</li>
+  </ul></div>
+  <div class="card lastnext" style="margin-top:14px">
+    <h3>After Day 14: what happens next</h3>
+    <p>This is the last lesson, but not the end of the project. From here the work switches from lessons to <b>real measurements</b>, in the same kind of sessions (about 2 hours, at your pace).</p>
+    <ol>
+      <li><b>Today:</b> copy your answers (screen 22, <b>Copy all my answers</b>) and your reflection (screen 19, <b>Copy my reflection and self-assessment</b>), and paste both to Claude. Claude goes over them with you and updates your record on the Dashboard.</li>
+      <li><b>First measurement session (no flying, no power):</b> weigh the Lark and find its CG (screen 16), and read your battery's label (cells, mAh). These replace the 1.5 kg and 5 Ah assumptions.</li>
+      <li><b>Next, with an adult:</b> a read-only look at the flight controller's SD card for old logs (screen 15), then props-off bench checks.</li>
+      <li><b>Before any flight:</b> run the FAA's "What kind of drone flyer are you?" tool with an adult and settle recreational vs Part 107 (screen 17).</li>
+      <li><b>Then, supervised and legal:</b> logged flights (Blackbox, later a pitot sensor) and the paired aerial image study (screen 18).</li>
+    </ol>
+    <p>Every real number goes into <code>lark-data.js</code>, and the lessons update to use it. Any area you rated below 3 in your self-assessment gets a short review session, and later topics (RK4, a 6-DOF simulator, the Kalman filter) come once the data is flowing. Start each session from the <a href="../Dashboard.html">Dashboard</a>; the <a href="../Curriculum.html">Curriculum map</a> shows the whole path.</p>
+  </div>
+</section>
+
+</main>
+<footer id="lessonfoot" class="wrap"><p>Sources: FAA pages on recreational flyers, Part 107, Remote ID, TRUST and educational users (faa.gov; page text rechecked Dec 23, 2026, including the recreational flyers page quoted on screen 17; open the pages yourself before you fly); 14 CFR 107.51 (law.cornell.edu); NAR Standards and Testing and Model Rocket Safety Code (nar.org); <a href="https://standards.nasa.gov/standard/NASA/NASA-STD-7009" target="_blank" rel="noopener">NASA-STD-7009B</a> (standards.nasa.gov); NASA Artemis blog (SLS Green Run, Mar 18, 2021); NASA Armstrong (X-59 first flight, Oct 28, 2025); INAV documentation (Blackbox.md, Settings.md, USB mass-storage mode). Lesson written by Claude (AI) for Justin; numbers tagged by source.</p></footer>
+<script src="lark-data.js"></script>
+<script src="course.js"></script>
+<script src="acronyms.js"></script>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/contrib/auto-render.min.js"></script>
+<script src="lab.js"></script>
+<script>
+{
+  /* Day 14 lesson code. Written by Claude (AI). */
+  const NS = "http://www.w3.org/2000/svg";
+  const $ = id => document.getElementById(id);
+  const V = k => LARK.v(k);
+  const g = V("g");
+  const C = n => Lab.css(n);
+  function el(tag, attrs, parent, text) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; if (parent) parent.appendChild(e); return e; }
+  function arrowDefs(svg, id, color) { const d = el("defs", {}, svg); const m = el("marker", { id, viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse" }, d); el("path", { d: "M0,0 L10,5 L0,10 z", fill: color }, m); }
+
+  /* ---------------- integrators (same algorithms as sim_core.py) ---------------- */
+  const oscRHS = (wn, z) => (t, u) => [u[1], -2 * z * wn * u[1] - wn * wn * u[0]];
+  function eulerStep(f, t, u, h) { const r = f(t, u); return u.map((x, i) => x + h * r[i]); }
+  function rk4Step(f, t, u, h) {
+    const s1 = f(t, u);
+    const s2 = f(t + h / 2, u.map((x, i) => x + h / 2 * s1[i]));
+    const s3 = f(t + h / 2, u.map((x, i) => x + h / 2 * s2[i]));
+    const s4 = f(t + h, u.map((x, i) => x + h * s3[i]));
+    return u.map((x, i) => x + h / 6 * (s1[i] + 2 * s2[i] + 2 * s3[i] + s4[i]));
+  }
+  function oscExact(t, th0, wn, z) { const wd = wn * Math.sqrt(1 - z * z); return th0 * Math.exp(-z * wn * t) * (Math.cos(wd * t) + z * wn / wd * Math.sin(wd * t)); }
+  function oscExactW(t, th0, wn, z) { const wd = wn * Math.sqrt(1 - z * z); return -th0 * wn * wn / wd * Math.exp(-z * wn * t) * Math.sin(wd * t); }
+  function maxErr(method, h, p) {
+    const f = oscRHS(p.wn, p.z), step = method === "rk4" ? rk4Step : eulerStep, N = Math.round(p.tf / h);
+    let u = [p.th0, 0], e = 0;
+    for (let i = 0; i < N; i++) { u = step(f, i * h, u, h); const d = Math.abs(u[0] - oscExact((i + 1) * h, p.th0, p.wn, p.z)); if (d > e) e = d; }
+    return e;
+  }
+  function fitSlope(pts) { const n = pts.length; if (n < 2) return NaN; let sx = 0, sy = 0, sxx = 0, sxy = 0; pts.forEach(([x, y]) => { sx += x; sy += y; sxx += x * x; sxy += x * y; }); return (n * sxy - sx * sy) / (n * sxx - sx * sx); }
+  function convergence(p) {
+    const ks = []; for (let k = 3; k <= 14; k++) ks.push(k);
+    const E = [], R = [];
+    ks.forEach(k => { const h = p.tf / Math.pow(2, k); const lx = Math.log10(h); E.push([lx, Math.log10(Math.max(maxErr("euler", h, p), 1e-17))]); R.push([lx, Math.log10(Math.max(maxErr("rk4", h, p), 1e-17))]); });
+    const pe = fitSlope(E.slice(-4));
+    const above = R.filter(q => q[1] > -11.5);
+    const pr = fitSlope(above.slice(-4));
+    return { E, R, pe, pr, floor: Math.min(...R.map(q => q[1])) };
+  }
+
+  /* ---------------- hero: static log-log convergence plot ---------------- */
+  const narrow = () => window.innerWidth < 640;
+  function hero() {
+    const s = $("heroSvg"); s.innerHTML = "";
+    const mut = C("--mut"), acc = C("--acc"), line = C("--line"), ink = C("--ink");
+    const c = convergence({ th0: 0.1, wn: 6, z: 0.3, tf: 2 });
+    const L = 66, R = 408, T = 58, B = 262, xmin = -4, xmax = -0.5, ymin = -17, ymax = 0;
+    const X = x => L + (R - L) * (x - xmin) / (xmax - xmin), Y = y => T + (B - T) * (1 - (y - ymin) / (ymax - ymin));
+    el("text", { x: 6, y: 20, style: `fill:${ink};font-weight:700;font-size:17px` }, s, "How fast does the error shrink?");
+    el("text", { x: 6, y: 38, style: `fill:${mut};font-size:14px` }, s, "largest angle error (rad), log scale");
+    for (let y = -16; y <= ymax; y += 4) { el("line", { x1: L, x2: R, y1: Y(y), y2: Y(y), stroke: line }, s); el("text", { x: L - 6, y: Y(y) + 5, "text-anchor": "end", style: `fill:${mut};font-size:15px` }, s, "10" + sup(y)); }
+    for (let x = -4; x <= -1; x++) { el("line", { x1: X(x), x2: X(x), y1: B, y2: B + 4, stroke: mut }, s); el("text", { x: X(x), y: B + 20, "text-anchor": "middle", style: `fill:${mut};font-size:14px` }, s, "10" + sup(x)); }
+    el("line", { x1: L, x2: L, y1: T, y2: B, stroke: mut }, s); el("line", { x1: L, x2: R, y1: B, y2: B, stroke: mut }, s);
+    el("text", { x: R, y: B + 42, "text-anchor": "end", style: `fill:${mut};font-size:14px` }, s, "time step Δt (s)");
+    const path = (pts, dash) => el("path", { d: pts.map((p, i) => (i ? "L" : "M") + X(p[0]).toFixed(1) + "," + Y(p[1]).toFixed(1)).join(""), fill: "none", stroke: dash ? mut : acc, "stroke-width": dash ? 1.8 : 3, "stroke-dasharray": dash ? "6 5" : "none" }, s);
+    path(c.R, true); path(c.E, false);
+    c.E.forEach(p => el("circle", { cx: X(p[0]), cy: Y(p[1]), r: 3.4, fill: acc }, s));
+    const e0 = c.E[6], r0 = c.R[4];
+    el("text", { x: X(e0[0]) - 20, y: Y(e0[1]) + 32, style: `fill:${acc};font-weight:700;font-size:16px` }, s, "Euler · slope 1");
+    el("text", { x: X(r0[0]) - 10, y: Y(r0[1]) + 5, "text-anchor": "end", style: `fill:${mut};font-size:14px` }, s, "RK4 (preview)");
+  }
+  function sup(n) { const m = { "-": "⁻", "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹" }; return String(n).split("").map(c => m[c] || c).join(""); }
+
+  /* ---------------- V&V diagram (wide and phone layouts) ---------------- */
+  function vvDiagram() {
+    const s = $("vvSvg"); s.innerHTML = "";
+    const ink = C("--ink"), mut = C("--mut"), acc = C("--acc"), acc2 = C("--acc2");
+    arrowDefs(s, "d14arA", acc); arrowDefs(s, "d14arI", ink); arrowDefs(s, "d14arM", mut);
+    const box = (x, y, w, h, title, sub, fs) => { el("rect", { x, y, width: w, height: h, rx: 10, fill: acc2, stroke: acc, "stroke-width": 1.6 }, s); el("text", { x: x + w / 2, y: y + 26, "text-anchor": "middle", style: `font-weight:700;font-size:${fs + 2}px` }, s, title); sub.forEach((t, i) => el("text", { x: x + w / 2, y: y + 46 + i * 17, "text-anchor": "middle", style: `fill:${mut};font-size:${fs}px` }, s, t)); };
+    const P = (d, col, mk, w, dash) => el("path", { d, stroke: col, "stroke-width": w, fill: "none", "marker-end": `url(#${mk})`, "stroke-dasharray": dash || "none" }, s);
+    const T = (x, y, t, st, anchor) => el("text", { x, y, "text-anchor": anchor || "start", style: st }, s, t);
+    if (narrow()) {
+      s.setAttribute("viewBox", "0 0 360 470");
+      box(60, 30, 150, 86, "Reality", ["your Lark, real air,", "wind, battery"], 12.5);
+      box(60, 190, 150, 86, "Math model", ["equations +", "assumptions"], 12.5);
+      box(60, 350, 150, 86, "Code", ["sim_core.py,", "Euler, Δt"], 12.5);
+      P("M135,118 L135,186", mut, "d14arM", 1.8); T(141, 156, "modeling", `fill:${mut};font-size:12.5px`);
+      P("M135,278 L135,346", mut, "d14arM", 1.8); T(141, 316, "programming", `fill:${mut};font-size:12.5px`);
+      P("M212,74 C248,100 248,200 214,222", ink, "d14arI", 1.8, "2 4"); T(252, 140, "calibration", `fill:${ink};font-size:13px`); T(252, 156, "data tunes", `fill:${mut};font-size:12px`); T(252, 171, "inputs", `fill:${mut};font-size:12px`);
+      P("M212,396 C262,385 262,280 214,250", acc, "d14arA", 3, "7 5"); T(264, 312, "Verification", `fill:${acc};font-weight:700;font-size:13px`); T(264, 328, "code vs", `fill:${mut};font-size:12px`); T(264, 343, "equations", `fill:${mut};font-size:12px`);
+      P("M58,396 C8,370 8,110 56,75", acc, "d14arA", 3); T(4, 458, "Validation", `fill:${acc};font-weight:700;font-size:13px`); T(84, 458, "(left arrow): output vs measured data", `fill:${mut};font-size:12px`);
+      return;
+    }
+    s.setAttribute("viewBox", "0 0 760 300");
+    box(30, 20, 200, 92, "Reality", ["your Lark, real air,", "wind, real battery"], 12.5);
+    box(530, 20, 200, 92, "Mathematical model", ["equations + assumptions", "(Newton's law, lift, drag, …)"], 12.5);
+    box(280, 190, 200, 92, "Code (simulator)", ["sim_core.py, Euler, Δt", "prints numbers"], 12.5);
+    P("M232,52 L526,52", mut, "d14arM", 1.8); T(380, 44, "modeling: choose equations", `fill:${mut};font-size:12.5px`, "middle");
+    P("M600,114 C600,170 540,220 484,226", mut, "d14arM", 1.8); T(588, 142, "programming", `fill:${mut};font-size:12.5px`, "end");
+    P("M486,250 C580,262 680,200 688,118", acc, "d14arA", 3, "7 5"); T(600, 275, "VERIFICATION", `fill:${acc};font-weight:700;font-size:14px`); T(600, 292, "code vs equations: tests", `fill:${mut};font-size:12px`);
+    P("M276,250 C170,262 80,200 72,118", acc, "d14arA", 3); T(20, 275, "VALIDATION", `fill:${acc};font-weight:700;font-size:14px`); T(20, 292, "output vs measured data", `fill:${mut};font-size:12px`);
+    P("M150,114 C200,150 280,140 520,100", ink, "d14arI", 1.8, "2 4"); T(236, 160, "calibration: data tunes inputs (CD0, m)", `fill:${ink};font-size:12.5px`);
+  }
+
+  /* ---------------- test ladder ---------------- */
+  function ladder() {
+    const s = $("ladderSvg"); s.innerHTML = "";
+    const ink = C("--ink"), mut = C("--mut"), acc = C("--acc"), acc2 = C("--acc2"), card = C("--card");
+    arrowDefs(s, "d14arL", mut);
+    el("line", { x1: 120, y1: 10, x2: 120, y2: 250, stroke: mut, "stroke-width": 3 }, s); el("line", { x1: 300, y1: 10, x2: 300, y2: 250, stroke: mut, "stroke-width": 3 }, s);
+    const rungs = [["Flight test", "real air, whole system", false], ["Bench test", "one real part, on the ground", false], ["Analytic check", "integrator vs exact answer", true], ["Unit test", "one function, known answer", true]];
+    rungs.forEach(([t, sub, ver], i) => { const y = 16 + i * 58; el("rect", { x: 112, y, width: 196, height: 46, rx: 8, fill: ver ? acc2 : card, stroke: acc, "stroke-width": 1.6 }, s); el("text", { x: 210, y: y + 19, "text-anchor": "middle", style: `fill:${ink};font-weight:700;font-size:15px` }, s, t); el("text", { x: 210, y: y + 37, "text-anchor": "middle", style: `fill:${mut};font-size:13px` }, s, sub); });
+    el("path", { d: "M104,22 L96,22 L96,120 L104,120", fill: "none", stroke: acc, "stroke-width": 1.6 }, s); el("text", { x: 90, y: 72, "text-anchor": "end", style: `fill:${acc};font-weight:700;font-size:13px` }, s, "validation");
+    el("path", { d: "M104,138 L96,138 L96,236 L104,236", fill: "none", stroke: acc, "stroke-width": 1.6 }, s); el("text", { x: 90, y: 190, "text-anchor": "end", style: `fill:${acc};font-weight:700;font-size:13px` }, s, "verification");
+    el("line", { x1: 330, y1: 240, x2: 330, y2: 22, stroke: mut, "stroke-width": 2, "marker-end": "url(#d14arL)" }, s);
+    el("text", { x: 345, y: 130, transform: "rotate(-90 345 130)", "text-anchor": "middle", style: `fill:${mut};font-size:13px` }, s, "cost, risk, realism");
+    el("text", { x: 372, y: 130, transform: "rotate(-90 372 130)", "text-anchor": "middle", style: `fill:${mut};font-size:12px` }, s, "do these in order ↑");
+  }
+
+  /* ---------------- energy bookkeeping bars ---------------- */
+  function ebook() {
+    const s = $("ebookSvg"); s.innerHTML = "";
+    const ink = C("--ink"), mut = C("--mut"), acc = C("--acc"), acc2 = C("--acc2");
+    const L = 70, W = 316;
+    el("text", { x: L - 8, y: 48, "text-anchor": "end", style: `fill:${ink};font-weight:600;font-size:15px` }, s, "start");
+    el("rect", { x: L, y: 28, width: W, height: 30, fill: acc2, stroke: acc }, s);
+    el("text", { x: L + W / 2, y: 48, "text-anchor": "middle", style: `fill:${ink};font-size:15px` }, s, "½mV² + mgy");
+    el("text", { x: L - 8, y: 108, "text-anchor": "end", style: `fill:${ink};font-weight:600;font-size:15px` }, s, "later");
+    el("rect", { x: L, y: 88, width: W * 0.68, height: 30, fill: acc2, stroke: acc }, s);
+    el("rect", { x: L + W * 0.68, y: 88, width: W * 0.32, height: 30, fill: acc, stroke: acc }, s);
+    el("text", { x: L + W * 0.34, y: 108, "text-anchor": "middle", style: `fill:${ink};font-size:15px` }, s, "½mV² + mgy");
+    el("text", { x: L + W * 0.84, y: 108, "text-anchor": "middle", style: `fill:${C("--onacc")};font-weight:700;font-size:15px` }, s, "E_D");
+    el("line", { x1: L + W, y1: 20, x2: L + W, y2: 128, stroke: ink, "stroke-dasharray": "4 3" }, s);
+    el("text", { x: 200, y: 152, "text-anchor": "middle", style: `fill:${mut};font-size:14px` }, s, "same total; drag's share E_D grows at rate DV");
+  }
+
+  /* ---------------- Taylor / one Euler step ---------------- */
+  function taylorFig() {
+    const s = $("taylorSvg"); s.innerHTML = "";
+    const ink = C("--ink"), mut = C("--mut"), acc = C("--acc");
+    const u = t => 1 + 0.6 * t + 0.9 * t * t, X = t => 40 + 330 * t / 1.4, Y = v => 205 - 180 * (v - 1) / 2.7;
+    el("line", { x1: 40, y1: 205, x2: 390, y2: 205, stroke: mut }, s); el("line", { x1: 40, y1: 205, x2: 40, y2: 15, stroke: mut }, s);
+    el("text", { x: 390, y: 222, "text-anchor": "end", style: `fill:${mut};font-size:13px` }, s, "time t");
+    el("text", { x: 46, y: 18, style: `fill:${mut};font-size:13px` }, s, "state u");
+    let d = ""; for (let i = 0; i <= 60; i++) { const t = 1.3 * i / 60; d += (i ? "L" : "M") + X(t).toFixed(1) + "," + Y(u(t)).toFixed(1); }
+    el("path", { d, fill: "none", stroke: ink, "stroke-width": 2.4 }, s);
+    const t0 = 0.3, h = 0.8, sl = 0.6 + 1.8 * t0, ue = u(t0) + sl * h, ut = u(t0 + h);
+    el("line", { x1: X(t0), y1: Y(u(t0)), x2: X(t0 + h), y2: Y(ue), stroke: acc, "stroke-width": 2.6, "stroke-dasharray": "7 4" }, s);
+    el("circle", { cx: X(t0), cy: Y(u(t0)), r: 4.5, fill: ink }, s);
+    el("circle", { cx: X(t0 + h), cy: Y(ue), r: 4.5, fill: acc }, s); el("circle", { cx: X(t0 + h), cy: Y(ut), r: 4.5, fill: ink }, s);
+    el("line", { x1: X(t0 + h) + 10, y1: Y(ut), x2: X(t0 + h) + 10, y2: Y(ue), stroke: acc, "stroke-width": 3 }, s);
+    el("text", { x: X(t0 + h) + 4, y: Y(ut) - 6, "text-anchor": "end", style: `fill:${ink};font-size:13px` }, s, "true u(t+Δt)");
+    el("text", { x: 120, y: 40, style: `fill:${acc};font-weight:700;font-size:13px` }, s, "dashed = one Euler step (tangent line)");
+    el("text", { x: 120, y: 58, style: `fill:${ink};font-size:13px` }, s, "solid = true curve");
+    el("text", { x: X(t0 + h) + 16, y: (Y(ut) + Y(ue)) / 2 - 2, style: `fill:${acc};font-weight:700;font-size:13px` }, s, "gap ≈");
+    el("text", { x: X(t0 + h) + 16, y: (Y(ut) + Y(ue)) / 2 + 15, style: `fill:${acc};font-weight:700;font-size:13px` }, s, "½ü Δt²");
+    el("text", { x: X(t0) - 4, y: Y(u(t0)) - 10, "text-anchor": "middle", style: `fill:${ink};font-size:13px` }, s, "now");
+    el("line", { x1: X(t0), y1: 196, x2: X(t0 + h), y2: 196, stroke: mut }, s);
+    el("text", { x: (X(t0) + X(t0 + h)) / 2, y: 191, "text-anchor": "middle", style: `fill:${mut};font-size:13px` }, s, "one step Δt");
+  }
+
+  /* ---------------- slope-1 log-log sketch ---------------- */
+  function slopeFig() {
+    const s = $("slopeSvg"); s.innerHTML = "";
+    const ink = C("--ink"), mut = C("--mut"), acc = C("--acc"), line = C("--line");
+    const L = 64, R = 385, T = 20, B = 245, X = k => L + (R - L) * (k + 3) / 3, Y = k => B - (B - T) * (k + 4) / 3;
+    for (let k = -3; k <= 0; k++) { el("line", { x1: X(k), x2: X(k), y1: T, y2: B, stroke: line }, s); el("text", { x: X(k), y: B + 20, "text-anchor": "middle", style: `fill:${mut};font-size:14px` }, s, "10" + sup(k)); }
+    for (let k = -4; k <= -1; k++) { el("line", { x1: L, x2: R, y1: Y(k), y2: Y(k), stroke: line }, s); el("text", { x: L - 6, y: Y(k) + 5, "text-anchor": "end", style: `fill:${mut};font-size:14px` }, s, "10" + sup(k)); }
+    el("line", { x1: X(-3), y1: Y(-4), x2: X(0), y2: Y(-1), stroke: acc, "stroke-width": 3 }, s);
+    el("path", { d: `M${X(-2)},${Y(-3)} L${X(-1)},${Y(-3)} L${X(-1)},${Y(-2)}`, fill: "none", stroke: ink, "stroke-width": 1.8, "stroke-dasharray": "5 4" }, s);
+    el("text", { x: (X(-2) + X(-1)) / 2, y: Y(-3) + 18, "text-anchor": "middle", style: `fill:${ink};font-size:13px` }, s, "Δt × 10");
+    el("text", { x: X(-1) + 6, y: (Y(-3) + Y(-2)) / 2 + 4, style: `fill:${ink};font-size:13px` }, s, "error × 10");
+    el("text", { x: X(-2.7), y: Y(-1.6), style: `fill:${acc};font-weight:700;font-size:15px` }, s, "Euler: slope p = 1");
+    el("text", { x: R, y: B + 42, "text-anchor": "end", style: `fill:${mut};font-size:13px` }, s, "time step Δt (s), log scale");
+    el("text", { x: L, y: T - 6, style: `fill:${mut};font-size:13px` }, s, "error ε, log scale");
+  }
+
+  /* ---------------- two-scale CG sketch ---------------- */
+  function cgFig() {
+    const s = $("cgSvg"); s.innerHTML = "";
+    const ink = C("--ink"), mut = C("--mut"), acc = C("--acc"), acc2 = C("--acc2");
+    arrowDefs(s, "d14arC", ink);
+    el("rect", { x: 40, y: 50, width: 330, height: 14, rx: 7, fill: acc2, stroke: ink }, s);
+    el("text", { x: 300, y: 42, style: `fill:${mut};font-size:14px` }, s, "the Lark (side)");
+    el("line", { x1: 80, y1: 20, x2: 80, y2: 175, stroke: mut, "stroke-dasharray": "4 4" }, s);
+    el("text", { x: 84, y: 30, style: `fill:${mut};font-size:14px` }, s, "wing leading edge (x = 0)");
+    [[110, "F₁", "x₁"], [300, "F₂", "x₂"]].forEach(([x, F, xl], i) => {
+      el("path", { d: `M${x},64 L${x - 10},90 L${x + 10},90 Z`, fill: mut }, s);
+      el("rect", { x: x - 30, y: 90, width: 60, height: 22, rx: 4, fill: "none", stroke: ink }, s);
+      el("text", { x, y: 106, "text-anchor": "middle", style: `fill:${ink};font-weight:700;font-size:15px` }, s, F);
+      const yy = 135 + i * 22; el("line", { x1: 80, y1: yy, x2: x, y2: yy, stroke: ink, "marker-end": "url(#d14arC)" }, s);
+      el("text", { x: x + 6, y: yy + 5, style: `fill:${ink};font-size:15px` }, s, xl);
+    });
+    const xc = 160; el("circle", { cx: xc, cy: 57, r: 9, fill: "none", stroke: acc, "stroke-width": 2.4 }, s);
+    el("path", { d: `M${xc},57 L${xc},48 A9,9 0 0,1 ${xc + 9},57 Z M${xc},57 L${xc},66 A9,9 0 0,1 ${xc - 9},57 Z`, fill: acc }, s);
+    el("text", { x: xc, y: 186, "text-anchor": "middle", style: `fill:${acc};font-weight:700;font-size:15px` }, s, "CG at x_cg = (F₁x₁ + F₂x₂)/(F₁ + F₂)");
+  }
+
+  /* ---------------- FAA decision picture ---------------- */
+  function faaFig() {
+    const s = $("faaSvg"); s.innerHTML = "";
+    const ink = C("--ink"), mut = C("--mut"), acc = C("--acc"), acc2 = C("--acc2"), card = C("--card");
+    arrowDefs(s, "d14arF", mut);
+    const box = (x, y, w, h, lines, fill, bold) => { el("rect", { x, y, width: w, height: h, rx: 9, fill, stroke: acc, "stroke-width": 1.6 }, s); lines.forEach((t, i) => el("text", { x: x + w / 2, y: y + 20 + i * 17, "text-anchor": "middle", style: `fill:${ink};font-size:12.5px;${i === 0 && bold ? "font-weight:700" : ""}` }, s, t)); };
+    box(90, 6, 220, 44, ["Is the flight purely", "for fun?"], card, false);
+    el("path", { d: "M150,52 L105,84", stroke: mut, "stroke-width": 1.8, "marker-end": "url(#d14arF)" }, s); el("text", { x: 108, y: 66, "text-anchor": "end", style: `fill:${mut};font-size:12.5px` }, s, "yes");
+    el("path", { d: "M250,52 L295,84", stroke: mut, "stroke-width": 1.8, "marker-end": "url(#d14arF)" }, s); el("text", { x: 288, y: 66, style: `fill:${mut};font-size:12.5px` }, s, "other purpose");
+    box(6, 88, 186, 78, ["Recreational", "TRUST + CBO safety rules", "line of sight, ≤ 400 ft", "(122 m) AGL, Class G"], card, true);
+    box(208, 88, 186, 78, ["Part 107", "Remote Pilot Certificate", "(16+, knowledge test)", "e.g. a survey for a group"], acc2, true);
+    box(6, 176, 388, 30, ["Both, for the Lark (over 250 g): register it + Remote ID"], card, false);
+    el("text", { x: 200, y: 226, "text-anchor": "middle", style: `fill:${acc};font-weight:700;font-size:13px` }, s, "Unsure? The FAA says: assume Part 107.");
+  }
+
+  /* ---------------- paired image study sketch ---------------- */
+  function pairFig() {
+    const s = $("pairSvg"); s.innerHTML = "";
+    const ink = C("--ink"), mut = C("--mut"), acc = C("--acc"), acc2 = C("--acc2");
+    const G = 180;
+    el("line", { x1: 6, y1: G, x2: 394, y2: G, stroke: mut, "stroke-width": 2 }, s);
+    [[70, 150, "ground photo", "many pixels on it"], [200, 100, "air, height H", "GSD = Hp/f"], [330, 30, "air, height 2H", "GSD doubles"]].forEach(([x, cy, t1, t2], i) => {
+      const half = (G - cy) * 0.45;
+      el("path", { d: `M${x},${cy} L${x - half},${G} L${x + half},${G} Z`, fill: acc2, stroke: acc, opacity: 0.85 }, s);
+      el("rect", { x: x - 10, y: cy - 8, width: 20, height: 12, rx: 2, fill: ink }, s);
+      el("rect", { x: x - 3, y: G - 14, width: 6, height: 14, rx: 2, fill: acc }, s);
+      el("text", { x, y: G + 17, "text-anchor": "middle", style: `fill:${ink};font-weight:600;font-size:15px` }, s, t1);
+      el("text", { x, y: G + 32, "text-anchor": "middle", style: `fill:${mut};font-size:13.5px` }, s, t2);
+    });
+    el("text", { x: 8, y: 18, style: `fill:${mut};font-size:14px` }, s, "same bottle, same day: compare recall");
+  }
+
+  /* ---------------- Riemann triangles figure ---------------- */
+  function riemann() {
+    const s = $("riemannSvg"); s.innerHTML = "";
+    const ink = C("--ink"), mut = C("--mut"), acc = C("--acc"), acc2 = C("--acc2");
+    arrowDefs(s, "d14arR", mut);
+    const L = 50, R = 400, T = 20, B = 250, n = 5, v0 = 8, a = 1.6, tf = 4, vmax = 16;
+    const X = t => L + (R - 20 - L) * t / tf, Y = v => B - (B - T) * v / vmax;
+    el("line", { x1: L, y1: B, x2: R, y2: B, stroke: mut, "marker-end": "url(#d14arR)" }, s);
+    el("line", { x1: L, y1: B, x2: L, y2: T - 6, stroke: mut, "marker-end": "url(#d14arR)" }, s);
+    el("text", { x: R, y: B + 32, "text-anchor": "end", style: `fill:${mut};font-size:14px` }, s, "time t (s)");
+    el("text", { x: L + 6, y: T, style: `fill:${mut};font-size:14px` }, s, "velocity v (m/s)");
+    const h = tf / n;
+    for (let j = 0; j < n; j++) {
+      const t0 = j * h, vj = v0 + a * t0;
+      el("rect", { x: X(t0), y: Y(vj), width: X(h) - X(0), height: B - Y(vj), fill: acc2, stroke: acc, "stroke-width": 1 }, s);
+      el("path", { d: `M${X(t0)},${Y(vj)} L${X(t0 + h)},${Y(vj + a * h)} L${X(t0 + h)},${Y(vj)} Z`, fill: acc, opacity: 0.85 }, s);
+    }
+    el("line", { x1: X(0), y1: Y(v0), x2: X(tf), y2: Y(v0 + a * tf), stroke: ink, "stroke-width": 2.4 }, s);
+    el("text", { x: X(tf) - 6, y: Y(v0 + a * tf) + 22, "text-anchor": "end", style: `fill:${ink};font-weight:600;font-size:14px` }, s, "exact v = v₀ + aₓt");
+    el("text", { x: X(0.15), y: Y(3.5), style: `fill:${ink};font-size:14px` }, s, "Euler rectangles (left sum)");
+    el("text", { x: X(0.1), y: Y(14.2), style: `fill:${acc};font-weight:600;font-size:14px` }, s, "dark triangles = area Euler misses");
+    [0, 2, 4].forEach(t => el("text", { x: X(t), y: B + 16, "text-anchor": "middle", style: `fill:${mut};font-size:13px` }, s, String(t)));
+    [0, 8, 16].forEach(v => el("text", { x: L - 6, y: Y(v) + 4, "text-anchor": "end", style: `fill:${mut};font-size:13px` }, s, String(v)));
+    el("text", { x: X(h / 2), y: B + 30, "text-anchor": "middle", style: `fill:${mut};font-size:13px` }, s, "Δt");
+  }
+
+  /* ---------------- quantities table ---------------- */
+  function qtyTable() {
+    const rows = [
+      ["\\(\\Delta t\\)", "Time step", "scalar", "s", "0.001–0.2 (labs), 0.1 and 0.05 (worked example)", "chosen by you (a numerical setting)"],
+      ["\\(t,\\ t_f\\)", "Time; final time of a run", "scalar", "s", "4 s (case A), 2 s (case B)", "chosen"],
+      ["\\(N\\)", "Number of steps, \\(t_f/\\Delta t\\)", "scalar (count)", "(none)", "8 to 16,384", "derived"],
+      ["\\(\\varepsilon,\\ \\varepsilon_{loc}\\)", "Global error; one-step (local) error", "scalar", "units of the state (m or rad)", "measured by the code", "derived (simulation vs exact)"],
+      ["\\(p\\)", "Order of accuracy (log-log slope)", "scalar", "(none)", "1 for Euler (4 for RK4, preview)", "derived from Taylor series"],
+      ["\\(C\\)", "Error constant in \\(\\varepsilon \\approx C\\Delta t^p\\)", "scalar", "[error]/sᵖ", "depends on the problem", "derived"],
+      ["\\(M\\)", "Typical size of \\(|\\ddot u|\\) (error estimate; optional Lagrange bound)", "scalar", "[u]/s²", "3.6 rad/s² (oscillator)", "derived: \\(\\omega_n^2\\theta_0\\)"],
+      ["\\(\\vec u\\)", "State list, e.g. \\((\\theta,\\omega)\\)", "vector (list of components)", "mixed (rad, rad/s)", "\\((0.1, 0)\\) at start", "assumption"],
+            ["\\(x,\\ v,\\ a_x\\)", "Position, speed, acceleration along x", "scalar components", "m, m/s, m/s²", "\\(v_0\\) = 8 m/s, \\(a_x\\) = 1.6 m/s²", "assumption (Day 3: 2.4 N net force ÷ 1.5 kg)"],
+      ["\\(\\theta,\\ \\omega\\)", "Pitch angle; pitch rate \\(\\dot\\theta\\)", "scalar", "rad, rad/s", "\\(\\theta_0\\) = 0.1 rad", "assumption (illustration)"],
+      ["\\(\\omega_n,\\ \\omega_d\\)", "Natural and damped frequency", "scalar", "rad/s", "6 rad/s (slider 2–12)", "assumption (illustration, not Lark data)"],
+      ["\\(\\zeta\\)", "Damping ratio", "scalar", "(none)", "0.3 (slider 0–0.9)", "assumption (illustration)"],
+      ["\\(k_\\theta,\\ c,\\ I\\)", "Pitch stiffness, damping, inertia (Day 5)", "scalar", "N·m/rad, N·m·s/rad, kg·m²", "enter only through \\(\\omega_n,\\zeta\\)", "Day 5"],
+      ["\\(e\\) (energy)", "Oscillator energy per unit inertia, \\(E/I\\)", "scalar", "1/s²", "relative \\(e/e_0\\) shown", "derived"],
+      ["\\(E_D\\)", "Energy removed by drag so far", "scalar", "J", "computed", "derived (\\(dE_D/dt = DV\\))"],
+      ["\\(\\vec V_a,\\ V\\)", "Air-relative velocity; airspeed (its magnitude)", "vector; scalar", "m/s", `${V("V")} m/s`, "assumption (lark-data)"],
+      ["\\(\\vec L,\\ \\vec D,\\ \\vec W\\)", "Lift, drag, weight", "vectors (magnitudes L, D, W)", "N", "\\(W = mg\\) = 14.7 N", "derived"],
+      ["\\(q\\)", "Dynamic pressure", "scalar", "Pa", "137.8 Pa at 15 m/s", "derived"],
+      ["\\(\\rho\\)", "Air density", "scalar", "kg/m³", `${V("rho0")}`, "derived (ISA, lark-data)"],
+      ["\\(g\\)", "Gravitational acceleration (magnitude of \\(\\vec g\\))", "scalar", "m/s²", `${V("g")}`, "constant"],
+      ["\\(m\\)", "Mass (all-up)", "scalar", "kg", `${V("m")}`, "assumption (lark-data)"],
+      ["\\(S,\\ b,\\ AR\\)", "Wing area, span, aspect ratio", "scalar", "m², m, (none)", `${V("S")}, ${V("b")}, ${V("AR")}`, "manual, manufacturer, derived"],
+      ["\\(C_{L,max}\\)", "Maximum lift coefficient", "scalar", "(none)", `${V("CLmax")}`, "assumption (lark-data)"],
+      ["\\(C_{D0},\\ e,\\ k\\)", "Parasite drag coeff., Oswald factor, induced factor", "scalar", "(none)", `${V("CD0")}, ${V("e")}, 0.057`, "assumption, assumption, derived \\(1/(\\pi e AR)\\)"],
+      ["\\(C_L\\)", "Lift coefficient in the glide test", "scalar", "(none)", "0.5", "assumption (mid-range glide)"],
+      ["\\(V_s\\)", "Stall speed", "scalar", "m/s", "9.5 m/s", "derived \\(\\sqrt{2mg/(\\rho S C_{L,max})}\\)"],
+      ["\\(P,\\ E_{bat}\\)", "Power required; usable battery energy", "scalar", "W; J", "23 W at 15 m/s; E unknown (cancels)", "derived; unknown"],
+      ["\\(x_{cg},\\ F_1,\\ F_2\\)", "CG position; two scale readings", "scalar", "m; N", `${(V("x_cg") * 1000).toFixed(0)} mm (Flightory)`, "manufacturer; to be measured"]
+    ];
+    $("qtyBody").innerHTML = rows.map(r => `<tr>${r.map(c => `<td>${c}</td>`).join("")}</tr>`).join("");
+    Lab.math($("qtyBody"));
+  }
+
+  /* ---------------- gating helper ---------------- */
+  function gate(boxId, ids, onOpen) {
+    const box = $(boxId); let opened = false;
+    const upd = () => { const ok = ids.every(id => Lab.state.rev[id]); box.classList.toggle("locked", !ok); if (ok && !opened) { opened = true; requestAnimationFrame(() => onOpen && onOpen()); } };
+    document.addEventListener("click", e => { if (e.target.closest && e.target.closest("[data-reveal]")) setTimeout(upd, 0); });
+    upd();
+  }
+
+  /* ---------------- Lab 1: convergence ---------------- */
+  let p1 = null;
+  function drawLab1() {
+    if (!p1) return;
+    const p = { th0: 0.1, wn: p1.wn, z: p1.z, tf: p1.tf };
+    const c = convergence(p);
+    Lab.plot($("chartLL"), { xLabel: "log₁₀ Δt (s)", yLabel: "log₁₀ largest error (rad)", series: [{ pts: c.E, label: "Euler" }, { pts: c.R, dash: true, color: "ink", label: "RK4" }], legend: true });
+    $("ro_pe").textContent = Lab.fmt(c.pe, 2); $("ro_pr").textContent = Lab.fmt(c.pr, 2);
+    const h = p1.h, N = Math.round(p.tf / h), f = oscRHS(p.wn, p.z);
+    let ue = [p.th0, 0], ur = [p.th0, 0]; const pe = [[0, p.th0]], pr = [[0, p.th0]], px = [];
+    for (let i = 0; i < N; i++) { ue = eulerStep(f, i * h, ue, h); ur = rk4Step(f, i * h, ur, h); pe.push([(i + 1) * h, ue[0]]); pr.push([(i + 1) * h, ur[0]]); }
+    for (let i = 0; i <= 400; i++) { const t = p.tf * i / 400; px.push([t, oscExact(t, p.th0, p.wn, p.z)]); }
+    Lab.plot($("chartTH"), { xLabel: "time t (s)", yLabel: "pitch angle θ (rad)", yMin: -0.2, yMax: 0.2, series: [{ pts: pe, label: "Euler" }, { pts: pr, dash: true, color: "ink", label: "RK4" }, { pts: px, color: "mut", width: 1.4, label: "exact" }], legend: true });
+  }
+  Lab.sliders($("ctl1"), [
+    { id: "wn", label: "Natural frequency \\(\\omega_n\\)", min: 2, max: 12, step: 0.5, value: 6, unit: "rad/s", tag: "assume", note: "how fast the nose swings back (illustration, not a Lark measurement)" },
+    { id: "z", label: "Damping ratio \\(\\zeta\\)", min: 0, max: 0.9, step: 0.05, value: 0.3, unit: "", tag: "assume", note: "0 = no damping; must stay below 1 for this formula" },
+    { id: "tf", label: "Run length \\(t_f\\)", min: 1, max: 5, step: 0.5, value: 2, unit: "s" },
+    { id: "h", label: "Δt for the time plot", min: 0.005, max: 0.2, step: 0.005, value: 0.05, unit: "s", digits: 3, note: "only changes the lower chart" }
+  ], v => { p1 = { ...v }; if (!$("lab1gate").classList.contains("locked")) drawLab1(); }, [
+    { label: "Default", values: { wn: 6, z: 0.3, tf: 2, h: 0.05 } },
+    { label: "No damping", values: { wn: 6, z: 0, tf: 2, h: 0.05 } },
+    { label: "Big Δt", values: { wn: 6, z: 0.3, tf: 2, h: 0.1 } }
+  ]);
+  gate("lab1gate", ["d14r4", "d14r5"], drawLab1);
+
+  /* ---------------- Lab 2: energy ---------------- */
+  let p2 = null;
+  function drawLab2() {
+    if (!p2) return;
+    const wn = p2.wn, z = p2.z, h = p2.h, tf = 10, th0 = 0.1, N = Math.round(tf / h), f = oscRHS(wn, z);
+    const en = u => 0.5 * u[1] * u[1] + 0.5 * wn * wn * u[0] * u[0];
+    let ue = [th0, 0], ur = [th0, 0]; const e0 = en(ue);
+    let lossE = 0;
+    const se = [[0, 0]], sr = [[0, 0]], sx = [[0, 0]];
+    const every = Math.max(1, Math.floor(N / 500));
+    for (let i = 0; i < N; i++) {
+      lossE += 2 * z * wn * ue[1] * ue[1] * h;   /* left Riemann sum of the damping power, same steps as Euler */
+      ue = eulerStep(f, i * h, ue, h); ur = rk4Step(f, i * h, ur, h);
+      if ((i + 1) % every === 0 || i === N - 1) {
+        const t = (i + 1) * h;
+        se.push([t, Math.log10(Math.max(en(ue) / e0, 1e-12))]); sr.push([t, Math.log10(Math.max(en(ur) / e0, 1e-12))]);
+        const ex = [oscExact(t, th0, wn, z), oscExactW(t, th0, wn, z)]; sx.push([t, Math.log10(Math.max(en(ex) / e0, 1e-12))]);
+      }
+    }
+    Lab.plot($("chartE"), { xLabel: "time t (s)", yLabel: "log₁₀ (e / e₀)", series: [{ pts: se, label: "Euler" }, { pts: sr, dash: true, color: "ink", label: "RK4" }, { pts: sx, color: "mut", width: 1.4, label: "exact" }], legend: true });
+    const big = x => x >= 1e4 ? x.toExponential(2).replace("e+", "×10^") : Lab.fmt(x, 3);
+    $("ro_eE").textContent = big(en(ue) / e0);
+    $("ro_eF").textContent = z === 0 ? big(Math.pow(1 + wn * wn * h * h, N)) : "n/a (ζ > 0)";
+    $("ro_eR").textContent = Lab.fmt(en(ur) / e0, 4);
+    $("ro_acc").textContent = big((en(ue) + lossE - e0) / e0);
+  }
+  Lab.sliders($("ctl2"), [
+    { id: "wn", label: "Natural frequency \\(\\omega_n\\)", min: 2, max: 12, step: 0.5, value: 6, unit: "rad/s", tag: "assume" },
+    { id: "z", label: "Damping ratio \\(\\zeta\\)", min: 0, max: 0.5, step: 0.05, value: 0, unit: "", tag: "assume" },
+    { id: "h", label: "Time step Δt", min: 0.001, max: 0.05, step: 0.001, value: 0.02, unit: "s", digits: 3, note: "run length 10 s" }
+  ], v => { p2 = { ...v }; if (!$("lab2gate").classList.contains("locked")) drawLab2(); }, [
+    { label: "Undamped, Δt 0.02 s", values: { wn: 6, z: 0, h: 0.02 } },
+    { label: "Undamped, Δt 0.002 s", values: { wn: 6, z: 0, h: 0.002 } },
+    { label: "Damped ζ 0.2", values: { wn: 6, z: 0.2, h: 0.02 } }
+  ]);
+  gate("lab2gate", ["d14r6"], drawLab2);
+
+  /* ---------------- Sensitivity tornado ---------------- */
+  const base = { m: V("m"), S: V("S"), b: V("b"), CLmax: V("CLmax"), CD0: V("CD0"), e: V("e"), rho: V("rho0"), V: V("V"), Eb: 1 };
+  const stallV = p => Math.sqrt(2 * p.m * g / (p.rho * p.S * p.CLmax));
+  function powerReq(p) { const q = 0.5 * p.rho * p.V * p.V, CL = p.m * g / (q * p.S), k = 1 / (Math.PI * p.e * p.b * p.b / p.S); return q * p.S * (p.CD0 + k * CL * CL) * p.V; }
+  const endur = p => p.Eb / powerReq(p);
+  const SENS = {
+    end: { f: endur, keys: [["V", "cruise speed V"], ["Eb", "battery Ebat"], ["CD0", "parasite CD0"], ["S", "wing area S"], ["b", "wingspan b"], ["rho", "density ρ"], ["m", "mass m"], ["e", "Oswald e"]] },
+    stall: { f: stallV, keys: [["m", "mass m"], ["S", "wing area S"], ["CLmax", "CL,max"], ["rho", "density ρ"]] }
+  };
+  let sensMode = "end", sensPct = 20, sensV = base.V;
+  function tornado() {
+    const s = $("tornado"); s.innerHTML = "";
+    const ink = C("--ink"), mut = C("--mut"), acc = C("--acc"), card = C("--card"), line = C("--line");
+    const B = { ...base, V: sensV }, M = SENS[sensMode], y0 = M.f(B), r = sensPct / 100;
+    const rows = M.keys.map(([k, name]) => { const up = { ...B }, dn = { ...B }; up[k] *= 1 + r; dn[k] *= 1 - r; return { name, up: 100 * (M.f(up) / y0 - 1), dn: 100 * (M.f(dn) / y0 - 1) }; }).sort((a, b) => Math.max(Math.abs(b.up), Math.abs(b.dn)) - Math.max(Math.abs(a.up), Math.abs(a.dn)));
+    const lim = Math.max(10, ...rows.map(q => Math.max(Math.abs(q.up), Math.abs(q.dn)))) * 1.08;
+    const nw = narrow(), Wd = nw ? 380 : 560, fs = nw ? 13 : 12.5; s.setAttribute("viewBox", `0 0 ${Wd} 330`);
+    const Lx = nw ? 112 : 160, Rx = Wd - 48, cx = (Lx + Rx) / 2, X = v => cx + (Rx - Lx) / 2 * v / lim, top = 26, rh = Math.min(34, 280 / rows.length);
+    el("text", { x: nw ? 4 : Lx, y: 16, style: `fill:${mut};font-size:${fs}px` }, s, `% change in ${sensMode === "end" ? "endurance" : "stall speed"} for ±${sensPct}% input change`);
+    const step = nw ? (lim > 30 ? 20 : 10) : (lim > 60 ? 20 : lim > 30 ? 10 : 5);
+    for (let v = -Math.floor(lim / step) * step; v <= lim; v += step) { el("line", { x1: X(v), x2: X(v), y1: top, y2: top + rh * rows.length, stroke: line }, s); el("text", { x: X(v), y: top + rh * rows.length + 16, "text-anchor": "middle", style: `fill:${mut};font-size:${fs - 1}px` }, s, (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v) + "%"); }
+    rows.forEach((q, i) => {
+      const y = top + i * rh + 4, hgt = rh - 8;
+      el("text", { x: Lx - 8, y: y + hgt / 2 + 4, "text-anchor": "end", style: `fill:${ink};font-size:${fs}px` }, s, q.name);
+      const bar = (v, filled) => { const x1 = Math.min(X(0), X(v)), w = Math.abs(X(v) - X(0)); el("rect", { x: x1, y: filled ? y : y + hgt * 0.5, width: Math.max(w, 1), height: hgt * 0.5, fill: filled ? acc : card, stroke: acc, "stroke-width": 1.4 }, s); const tx = v >= 0 ? X(v) + 4 : X(v) - 4; el("text", { x: tx, y: (filled ? y : y + hgt * 0.5) + hgt * 0.5 - 3, "text-anchor": v >= 0 ? "start" : "end", style: `fill:${mut};font-size:${fs - 1.5}px` }, s, (v >= 0 ? "+" : "−") + Math.abs(v).toFixed(1)); };
+      bar(q.up, true); bar(q.dn, false);
+    });
+    el("line", { x1: X(0), x2: X(0), y1: top - 4, y2: top + rh * rows.length, stroke: ink, "stroke-width": 1.6 }, s);
+    if (sensMode === "end") { $("ro_base").textContent = Lab.fmt(powerReq(B), 1) + " W"; $("ro_baseL").textContent = `baseline power required at ${Lab.fmt(sensV, 1)} m/s (endurance = E_bat ÷ electrical power; E_bat unknown, so only % changes are shown)`; }
+    else { $("ro_base").textContent = Lab.fmt(stallV(B), 2) + " m/s"; $("ro_baseL").textContent = "baseline stall speed from lark-data values"; }
+  }
+  Lab.sliders($("ctl3"), [
+    { id: "pct", label: "Change in each input", min: 5, max: 40, step: 5, value: 20, unit: "%", note: "each input is moved up and down by this much, one at a time" },
+    { id: "Vc", label: "Cruise airspeed \\(V\\) (endurance only)", min: 11, max: 20, step: 0.5, value: V("V"), unit: "m/s", tag: "assume", note: "stays above the 9.5 m/s stall speed" }
+  ], v => { sensPct = v.pct; sensV = v.Vc; if (!$("sensgate").classList.contains("locked")) tornado(); });
+  document.querySelectorAll("input[name=d14sensmode]").forEach(r => r.addEventListener("change", () => { sensMode = r.value; tornado(); }));
+  gate("sensgate", ["d14r7"], () => { const c = document.querySelector("input[name=d14sensmode]:checked"); if (c) sensMode = c.value; tornado(); });
+
+  /* ---------------- float demo ---------------- */
+  $("floatBtn").addEventListener("click", () => { $("floatOut").textContent = String(0.1 + 0.2) + (0.1 + 0.2 === 0.3 ? "  (equal)" : "  ≠ 0.3"); });
+
+  /* ---------------- concept map ---------------- */
+  const FILES = {}; (window.COURSE || []).forEach(c => { FILES[c.day] = c; });
+  const COLS = ["Math tools", "Physics", "Your UAV", "Mission"];
+  const NODES = [
+    ["m1", 0, "Functions & chain rule", [1]], ["m2", 0, "Trig & vectors", [2]], ["m3", 0, "Derivatives & integrals", [3]], ["m4", 0, "ODEs & Euler's method", [3, 5]],
+    ["m5", 0, "Taylor & optimization", [4, 14]], ["m6", 0, "Riemann sums, power laws", [8, 9]], ["m7", 0, "Similar triangles & rates", [10]], ["m8", 0, "Partial derivatives, gradient", [11]],
+    ["m9", 0, "Scores & expected value", [12]], ["m10", 0, "Objectives & Pareto fronts", [13]], ["m11", 0, "Convergence & tests", [14]],
+    ["p1", 1, "Pressure & dynamic pressure", [1, 2]], ["p2", 1, "Velocity & wind triangle", [2]], ["p3", 1, "Newton's laws & energy", [3]], ["p4", 1, "Lift, drag, stall", [4]],
+    ["p5", 1, "Torque & stability", [5]], ["p6", 1, "Feedback control", [6]], ["p7", 1, "Electricity, motors, props", [8]], ["p8", 1, "Hover momentum theory", [9]], ["p9", 1, "Light & optics", [10]],
+    ["u1", 2, "Stick → elevator chain", [1]], ["u2", 2, "Radio & sensors", [2]], ["u3", 2, "Point-mass flight sim", [3, 4]], ["u4", 2, "Pitch dynamics & CG", [5]],
+    ["u5", 2, "INAV: ANGLE vs MANUAL", [6]], ["u6", 2, "Three flights (cause open)", [7]], ["u7", 2, "Battery & propulsion", [8]], ["u8", 2, "VTOL options", [9]], ["u9", 2, "Camera & GSD", [10]],
+    ["s1", 3, "Survey coverage", [10, 13]], ["s2", 3, "AI detection & metrics", [11]], ["s3", 3, "Hazard priority", [12]], ["s4", 3, "Integrated mission", [13]], ["s5", 3, "Verify, validate, experiments", [14]]
+  ];
+  const EDGES = [["m1", "p1"], ["m1", "u1"], ["p1", "u1"], ["m2", "p2"], ["p2", "u2"], ["m3", "p3"], ["m4", "p3"], ["p3", "u3"], ["m5", "p4"], ["p4", "u3"], ["m4", "p5"], ["p5", "u4"], ["m3", "p6"], ["p6", "u5"],
+    ["u3", "u6"], ["u4", "u6"], ["u5", "u6"], ["m6", "p7"], ["p7", "u7"], ["m6", "p8"], ["p8", "u8"], ["m7", "p9"], ["p9", "u9"], ["u9", "s1"], ["u9", "s2"], ["m8", "s2"], ["m9", "s3"], ["s2", "s3"],
+    ["m10", "s4"], ["s1", "s4"], ["s3", "s4"], ["u7", "s4"], ["u8", "s4"], ["m11", "s5"], ["s4", "s5"], ["u6", "s5"], ["m5", "m11"], ["p2", "u6"]];
+  let mapSel = null;
+  function wrapWords(t, n) { const out = []; let cur = ""; t.split(" ").forEach(w => { if ((cur + " " + w).trim().length > n && cur) { out.push(cur); cur = w; } else cur = (cur + " " + w).trim(); }); if (cur) out.push(cur); return out; }
+  function conceptMap() {
+    const s = $("mapSvg"); s.innerHTML = "";
+    const ink = C("--ink"), mut = C("--mut"), acc = C("--acc"), acc2 = C("--acc2"), card = C("--card"), line = C("--line");
+    const nb = new Set(); if (mapSel) EDGES.forEach(([a, b]) => { if (a === mapSel) nb.add(b); if (b === mapSel) nb.add(a); });
+    const node = (n, x, y, W, H, lines, fs) => {
+      const gN = el("g", { class: "node", tabindex: 0, role: "button", "aria-label": `${n[2]}, Day ${n[3].join(" and ")}` }, s);
+      const on = n[0] === mapSel, near = nb.has(n[0]);
+      el("rect", { x, y, width: W, height: H, rx: 8, fill: on ? acc : near ? acc2 : card, stroke: on || near ? acc : line, "stroke-width": on || near ? 2.2 : 1.4, opacity: mapSel && !on && !near ? 0.55 : 1 }, gN);
+      lines.forEach((t, i) => el("text", { x: x + 9, y: y + 18 + i * (fs + 3), style: `fill:${on ? C("--onacc") : ink};font-size:${fs}px;font-weight:600` }, gN, t));
+      el("text", { x: x + 9, y: y + H - 8, style: `fill:${on ? C("--onacc") : mut};font-size:${fs - 1}px` }, gN, (n[3].length > 1 ? "Days " : "Day ") + n[3].join(", "));
+      const pick = () => { mapSel = mapSel === n[0] ? null : n[0]; conceptMap(); showInfo(); const again = [...s.querySelectorAll(".node")].find(q => q.getAttribute("aria-label").startsWith(n[2])); again && again.focus(); };
+      gN.addEventListener("click", pick); gN.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pick(); } });
+    };
+    if (narrow()) {
+      /* phone: the four groups stacked, two boxes per row, no crossing lines; tapping a box lights up its connections */
+      const W = 168, H = 60, gap = 8; let y = 8;
+      COLS.forEach((t, c) => {
+        el("text", { x: 6, y: y + 18, style: `fill:${acc};font-weight:700;font-size:15px` }, s, t); y += 28;
+        NODES.filter(n => n[1] === c).forEach((n, i) => { const col = i % 2, row = Math.floor(i / 2); node(n, 6 + col * (W + gap), y + row * (H + gap), W, H, wrapWords(n[2], 21).slice(0, 2), 12.5); });
+        y += Math.ceil(NODES.filter(n => n[1] === c).length / 2) * (H + gap) + 10;
+      });
+      s.setAttribute("viewBox", `0 0 356 ${y}`);
+      return;
+    }
+    s.setAttribute("viewBox", "0 0 1000 700");
+    const cx = [120, 372, 624, 876], W = 216, H = 44, pos = {};
+    const counts = [0, 0, 0, 0], tot = [0, 0, 0, 0]; NODES.forEach(n => tot[n[1]]++);
+    NODES.forEach(n => { const c = n[1], i = counts[c]++, gp = (690 - 56) / tot[c]; pos[n[0]] = { x: cx[c], y: 56 + gp * i + gp / 2 }; });
+    COLS.forEach((t, i) => el("text", { x: cx[i], y: 30, "text-anchor": "middle", style: `fill:${acc};font-weight:700;font-size:16px` }, s, t));
+    EDGES.forEach(([a, b]) => {
+      const A = pos[a], Bp = pos[b]; let d;
+      const ca = NODES.find(n => n[0] === a)[1], cb = NODES.find(n => n[0] === b)[1];
+      if (ca === cb) { const sd = ca === 3 ? -1 : 1, xr = A.x + sd * W / 2; d = `M${xr},${A.y} C${xr + sd * 30},${A.y} ${xr + sd * 30},${Bp.y} ${xr},${Bp.y}`; }
+      else { const [P, Q] = ca < cb ? [A, Bp] : [Bp, A]; const x1 = P.x + W / 2, x2 = Q.x - W / 2, mx = (x1 + x2) / 2; d = `M${x1},${P.y} C${mx},${P.y} ${mx},${Q.y} ${x2},${Q.y}`; }
+      const on = mapSel && (a === mapSel || b === mapSel);
+      el("path", { d, fill: "none", stroke: on ? acc : mut, "stroke-width": on ? 2.6 : 1, opacity: mapSel ? (on ? 1 : 0.18) : 0.45 }, s);
+    });
+    NODES.forEach(n => { const P = pos[n[0]]; node(n, P.x - W / 2, P.y - H / 2, W, H, [n[2]], 13); });
+  }
+  function showInfo() {
+    const box = $("mapinfo");
+    if (!mapSel) { box.textContent = "Click or tab to a box. Its connections light up, and links to its lessons appear here."; return; }
+    const n = NODES.find(x => x[0] === mapSel);
+    const links = EDGES.filter(e => e.includes(mapSel)).map(e => NODES.find(x => x[0] === (e[0] === mapSel ? e[1] : e[0]))[2]);
+    const days = n[3].map(d => FILES[d] ? `<a href="${Lab.esc(FILES[d].file)}">Day ${d}: ${Lab.esc(FILES[d].title)}</a>` : `Day ${d}`).join(" · ");
+    box.innerHTML = `<b>${Lab.esc(n[2])}</b> (${COLS[n[1]]}) · ${days}<br>Connects to: ${links.map(Lab.esc).join(", ")}.`;
+  }
+
+  /* ---------------- self-assessment selects ---------------- */
+  const AREAS = ["Mathematics and calculus", "Newtonian mechanics", "Aerodynamics", "Avionics and electronics", "Programming and numerical simulation", "Flight dynamics and automatic control", "Propulsion and sustainable aviation", "VTOL aircraft design", "Imaging physics", "Artificial intelligence", "Environmental mission optimization", "Scientific documentation"];
+  $("selfGrid").innerHTML = AREAS.map((a, i) => `<div><label for="d14m${i + 1}">${i + 1}. ${Lab.esc(a)}</label><select class="save" id="d14m${i + 1}"><option value="">choose 0–5</option>${[0, 1, 2, 3, 4, 5].map(n => `<option value="${n}">${n}</option>`).join("")}</select></div>`).join("");
+  /* restore saved selects (the engine restores elements present at load; these were added later) */
+  AREAS.forEach((a, i) => { const s = $("d14m" + (i + 1)), v = Lab.state.f["d14m" + (i + 1)]; if (v != null) s.value = v; s.addEventListener("change", () => { Lab.state.f[s.id] = s.value; Lab.save(); }); });
+
+  /* ---------------- draw + theme ---------------- */
+  function redraw() { hero(); vvDiagram(); riemann(); figs(); conceptMap(); if (!$("lab1gate").classList.contains("locked")) drawLab1(); if (!$("lab2gate").classList.contains("locked")) drawLab2(); if (!$("sensgate").classList.contains("locked")) tornado(); }
+  function figs() { ladder(); ebook(); taylorFig(); slopeFig(); cgFig(); faaFig(); pairFig(); }
+  qtyTable(); hero(); vvDiagram(); riemann(); figs(); conceptMap();
+  Lab.onTheme(redraw);
+  let wasNarrow = narrow(); window.addEventListener("resize", () => { if (narrow() !== wasNarrow) { wasNarrow = narrow(); vvDiagram(); conceptMap(); if (!$("sensgate").classList.contains("locked")) tornado(); } });
+}
+</script>
+</body>
+</html>

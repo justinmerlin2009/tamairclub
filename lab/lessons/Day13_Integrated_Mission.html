@@ -1,0 +1,1266 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="../../images/logo.png">
+<script src="../firebase-config.js"></script>
+<script src="../cloud.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 13 · The integrated mission</title>
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="lab.css">
+<style>
+svg .sa{stroke:var(--acc)} svg .fa{fill:var(--acc)} svg .si{stroke:var(--ink)} svg .fi{fill:var(--ink)}
+svg .sm{stroke:var(--mut)} svg .fm{fill:var(--mut)} svg .sl{stroke:var(--line)} svg .fc{fill:var(--card)} svg .fs{fill:var(--soft)} svg .fa2{fill:var(--acc2)}
+svg text.s{font-size:11px;fill:var(--mut)} svg text.b{font-weight:700} svg text.acc{fill:var(--acc)} svg text.big{font-size:15px}
+.hero .heroviz svg{background:transparent}
+.hyp{background:var(--warnbg);color:var(--warn);border:1px dashed var(--warn);display:inline-block;font-size:12px;border-radius:4px;padding:1px 6px;margin-left:4px;font-weight:600;white-space:nowrap;vertical-align:1px}
+.hypbanner{background:var(--warnbg);color:var(--ink);border:2px dashed var(--warn);border-radius:10px;padding:10px 14px;margin:6px 0 16px;font-size:14.5px}
+.hypbanner b:first-child{color:var(--warn);letter-spacing:.03em}
+.tg{font-size:10.5px!important;padding:0 4px!important;margin-left:3px!important}
+.pc{font-size:12.5px;font-weight:700;color:var(--acc);margin:8px 0 2px;text-transform:uppercase;letter-spacing:.04em}
+.arch ul,.strat ul{margin:2px 0 0;padding-left:18px;font-size:14.5px}
+.arch .uses,.strat .uses{font-size:13.5px;color:var(--mut);margin-top:8px}
+.arch svg,.strat svg{width:100%;height:auto;display:block;background:var(--soft);border-radius:8px;margin-bottom:8px}
+table.spec td,table.spec th{white-space:nowrap;font-size:13.5px}
+table.spec td:first-child{font-weight:600}
+table.spec tr.sub td{color:var(--mut)}
+.planner{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:860px){.planner{grid-template-columns:minmax(0,1fr)}}
+.planner select{margin:2px 0 10px}
+.ctlhead{font-size:13px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;margin:8px 0 4px}
+svg.map{width:100%;height:auto;display:block;background:var(--card);border:1px solid var(--line);border-radius:10px}
+svg.map text{font-family:Inter,sans-serif;fill:var(--ink)}
+.maplegend{margin:4px 0 8px;line-height:1.5}
+svg.scat{width:100%;height:auto;display:block;background:var(--card);border:1px solid var(--line);border-radius:10px}
+svg.scat text{font:11.5px Inter,sans-serif;fill:var(--mut)}
+.batt{height:16px;border:1px solid var(--line);background:var(--soft);border-radius:6px;overflow:hidden;position:relative;margin:4px 0 2px}
+.batt i{display:block;height:100%;background:var(--acc)}
+.batt.over i{background:var(--warn)}
+.status{font-weight:700;padding:6px 10px;border-radius:8px;margin:6px 0;font-size:14.5px}
+.status.ok{background:var(--acc2);color:var(--acc)}
+.status.bad{background:var(--warnbg);color:var(--warn)}
+.shape-legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mut);margin:6px 0}
+.shape-legend svg{width:14px;height:14px;vertical-align:-2px;margin-right:4px}
+table.robust td,table.robust th{font-size:13.5px}
+.pylab{margin:14px 0}
+pre.code{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:13px/1.5 "SF Mono",Menlo,monospace;overflow-x:auto}
+.small{font-size:14px;color:var(--mut)}
+.chart.tall{height:280px}
+.kv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;font-size:14.5px}
+.kv span:nth-child(even){font-family:"SF Mono",Menlo,monospace;color:var(--acc);text-align:right}
+</style>
+</head>
+<body data-day="13">
+<header class="lesson-head"><div class="hero">
+  <div>
+    <div id="coursepath"></div>
+    <span class="tag">TamAir Research Lab · Day 13 of 14</span>
+    <h1>The integrated mission</h1>
+    <p>For twelve days you built separate pieces: lift and drag, the battery, hover power, the camera, the detector and the risk score. Today they become one simulator that plans a survey along a creek and asks a real engineering question: which aircraft and which plan collect the most useful information for each watt-hour of battery?</p>
+    <div class="plan"><span>10 min · last time + the question</span><span>20 min · optimization from scratch</span><span>25 min · the mission model</span><span>10 min · six aircraft</span><span>10 min · Calc BC</span><span>20 min · labs</span><span>10 min · simulator</span><span>15 min · quiz + exercise</span></div>
+  </div>
+  <figure class="heroviz"><svg id="heromap" class="map" viewBox="-110 -6 1220 452" role="img" aria-label="Synthetic survey map: a 1000 by 400 meter area, a creek along the bottom, twelve debris items and a lawnmower flight path"></svg></figure>
+</div></header>
+
+<main class="wrap">
+
+<!-- ================= 1 ================= -->
+<section class="step" id="question" data-title="The question">
+<h2>1 · Which plan buys the most information per watt-hour?</h2>
+<p class="focus">Focus: a quick look back at Day 12, then today's question and the six earlier pieces it uses.</p>
+<div class="card"><h3>Today at a glance</h3>
+<p><b>What it's about:</b> joining lift and drag, the battery, hover power, the camera, the detector and the risk score into one mission simulator, then using it to compare plans and aircraft. <b>Time:</b> about 2 hours (23 screens). Answers save as you go, so you can stop after any screen. <b>By the end you'll be able to:</b> set up an optimization problem (objective, decisions, constraints), compute a survey's lines, time and energy, and read a Pareto front.</p></div>
+<div class="soft"><b>Last time → today.</b> On <a href="Day12_Hazard_Priority.html">Day 12</a> you turned each detection into a transparent priority score from 0 to 1. Confidence (how sure the detector is) and hazard (how bad the object would be) stayed separate, and objects near water scored higher. Today that score decides which objects deserve a second look, and the battery decides how many second looks you can afford.</div>
+<div class="checkq" data-answer="c"><p class="qq">Warm-up 1 (Day 12) · Why did Day 12 keep the detector's confidence and the object's hazard as two separate numbers?</p>
+<div class="opts"><label><input type="radio" name="d13w1" value="a"> They are the same number with different names</label><label><input type="radio" name="d13w1" value="b"> Hazard is only used for bottles</label><label><input type="radio" name="d13w1" value="c"> Confidence says how sure we are it's there; hazard says how bad it would be if it is</label><label><input type="radio" name="d13w1" value="d"> Confidence is a vector and hazard is a scalar</label></div>
+<div class="why">Right: they answer two different questions. An uncertain but possibly hazardous object (say, maybe a battery) should be checked, not dismissed. Today that is exactly what an inspection pass does.</div></div>
+<div class="checkq" data-answer="b"><p class="qq">Warm-up 2 (Day 12) · The nearness factor was \(N = e^{-d/d_0}\). For an object right at the water's edge (\(d = 0\)), what is \(N\)?</p>
+<div class="opts"><label><input type="radio" name="d13w2" value="a"> 0</label><label><input type="radio" name="d13w2" value="b"> 1</label><label><input type="radio" name="d13w2" value="c"> \(d_0\)</label><label><input type="radio" name="d13w2" value="d"> \(e\), about 2.72</label></div>
+<div class="why">\(e^0 = 1\), the largest value the factor can take. It decays toward 0 as the object gets farther from the water. Today's risk score \(r\) uses the same decay shape, with a longer decay length (screen 10 says why).</div></div>
+<div class="scroll"><svg class="fig" style="min-width:646px" viewBox="0 0 680 210" role="img" aria-label="Six earlier lessons feed one mission simulator that outputs energy, information and the objective J">
+<g font-size="13">
+<g class="fc sl" stroke-width="1.5"><rect x="6" y="8" width="190" height="30" rx="7"/><rect x="6" y="42" width="190" height="30" rx="7"/><rect x="6" y="76" width="190" height="30" rx="7"/><rect x="6" y="110" width="190" height="30" rx="7"/><rect x="6" y="144" width="190" height="30" rx="7"/><rect x="6" y="178" width="190" height="30" rx="7"/></g>
+<text x="16" y="28">Day 4 · cruise power P = DV</text><text x="16" y="62">Day 8 · battery energy (Wh)</text><text x="16" y="96">Day 9 · hover power</text><text x="16" y="130">Day 10 · GSD and swath</text><text x="16" y="164">Day 11 · detection chance</text><text x="16" y="198">Day 12 · risk score</text>
+<g class="sm" stroke-width="1.5" fill="none"><path d="M196,23 C240,23 240,108 270,108"/><path d="M196,57 C240,57 240,108 270,108"/><path d="M196,91 L270,108"/><path d="M196,125 L270,108"/><path d="M196,159 C240,159 240,108 270,108"/><path d="M196,193 C240,193 240,108 270,108"/></g>
+<rect x="270" y="70" width="190" height="76" rx="10" class="fa2 sa" stroke-width="2.5"/>
+<text x="365" y="100" text-anchor="middle" class="b acc">Day 13</text><text x="365" y="120" text-anchor="middle" class="b">mission simulator</text>
+<line x1="460" y1="108" x2="500" y2="108" class="sa" stroke-width="2.5"/><path d="M500,102 L510,108 L500,114 Z" class="fa"/>
+<g class="fc sl" stroke-width="1.5"><rect x="512" y="52" width="162" height="30" rx="7"/><rect x="512" y="93" width="162" height="30" rx="7"/><rect x="512" y="134" width="162" height="30" rx="7"/></g>
+<text x="522" y="72">energy E (Wh)</text><text x="522" y="113">information 𝓘</text><text x="522" y="154" class="b acc">J = 𝓘 / E</text>
+</g></svg></div>
+<p class="small">Links: <a href="Day04_Lift_Drag_Stall.html">Day 4</a> · <a href="Day08_Propulsion_Energy.html">Day 8</a> · <a href="Day09_Hover_vs_Cruise_VTOL.html">Day 9</a> · <a href="Day10_Aerial_Imaging.html">Day 10</a> · <a href="Day11_How_AI_Learns.html">Day 11</a> · <a href="Day12_Hazard_Priority.html">Day 12</a>. Each formula below says which day it comes from.</p>
+<p>The question: a 1000 m stretch of creek with a 400 m strip of land beside it, debris scattered on it, and one battery. Fly high (fewer lines, but a coarser ground sampling distance (GSD), Day 10) or low? Fly back over a risky object, circle it, or hover with a vertical takeoff and landing (VTOL) aircraft? Every choice spends energy and buys information.</p>
+<div class="predict">
+<h4>Prediction 1 · which aircraft wins?</h4>
+<p>Six aircraft fly the same survey with the same camera. Which do you expect to collect the most risk-weighted information per watt-hour?</p>
+<div class="opts">
+<label><input type="radio" name="d13p1" value="quad"> <span>A quadcopter (it can hover anywhere)</span></label>
+<label><input type="radio" name="d13p1" value="lark"> <span>The Lark (light, efficient wing)</span></label>
+<label><input type="radio" name="d13p1" value="svtol"> <span>The Stallion VTOL (wing plus hover)</span></label>
+<label><input type="radio" name="d13p1" value="mvtol"> <span>A big Moose-sized VTOL (biggest battery)</span></label>
+</div>
+<button type="button" class="ghost" data-reveal="d13r1">Check</button>
+<div class="reveal" id="d13r1">In today's model, with today's assumptions, the <b>Lark</b> wins on information per watt-hour for this 40-hectare area. It needs about 49 W to fly, while the hovering aircraft need about 160 to 780 W whenever they hover. Two warnings. First, "wins" depends on what you measure: the VTOL and the quadcopter collect <i>more</i> total information, they just pay much more for it. Second, the detection numbers are hypothetical. Screen 17 shows how much the answer moves when they change.</div>
+</div>
+</section>
+
+<!-- ================= 2 ================= -->
+<section class="step" id="intuition" data-title="Intuition">
+<h2>2 · Every gain costs something</h2>
+<p class="focus">Focus: altitude trades sharpness for speed, and inspection trades energy for certainty.</p>
+<div class="grid2">
+<div>
+<div class="scroll"><svg class="fig" style="min-width:494px" viewBox="0 0 520 300" role="img" aria-label="Two camera footprints: low altitude gives a narrow swath and many lines, high altitude gives a wide swath and few lines">
+<line x1="20" y1="250" x2="500" y2="250" class="si" stroke-width="2"/>
+<!-- low -->
+<g><path d="M130,130 L85,250 L175,250 Z" class="fa2 sa" stroke-width="1.5" opacity=".9"/><rect x="118" y="120" width="24" height="10" rx="3" class="fi"/><text x="130" y="110" text-anchor="middle" class="b">60 m</text>
+<text x="130" y="272" text-anchor="middle">swath 83 m · 7 lines</text><text x="130" y="290" text-anchor="middle" class="s">GSD 2.1 cm/pixel: sharp</text></g>
+<!-- high -->
+<g><path d="M380,40 L295,250 L465,250 Z" class="fa2 sa" stroke-width="1.5" opacity=".9"/><rect x="368" y="30" width="24" height="10" rx="3" class="fi"/><text x="380" y="22" text-anchor="middle" class="b">110 m</text>
+<text x="380" y="272" text-anchor="middle">swath 152 m · 4 lines</text><text x="380" y="290" text-anchor="middle" class="s">GSD 3.8 cm/pixel: blurrier</text></g>
+<g class="fi"><circle cx="130" cy="246" r="3"/><circle cx="380" cy="246" r="3"/></g>
+</svg></div>
+<p class="small">Same camera both times. The cone is what the camera sees. Higher means a wider strip per pass (fewer passes, less flying), but each pixel covers more ground (small things get fewer pixels).</p>
+</div>
+<div class="card">
+<h4>The three tensions in today's problem</h4>
+<ol>
+<li><b>Altitude.</b> Fly higher and you finish faster on less energy, but a bottle shrinks to a few pixels and the detector misses it more often.</li>
+<li><b>Inspection.</b> A second look at a flagged object makes you more sure what it is. It also costs time and energy. Hovering costs the most.</li>
+<li><b>Aircraft.</b> A wing is cheap to keep in the air. Rotors can stop and stare, but they pay for every second of it.</li>
+</ol>
+<p>No single choice is best at everything. That is why engineers need words and tools for trade-offs. Those come next.</p>
+</div>
+</div>
+</section>
+
+<!-- ================= 3 ================= -->
+<section class="step" id="vocab" data-title="Optimization words">
+<h2>3 · Four words: objective, decision variables, constraints, feasible set</h2>
+<p class="focus">Focus: what each of the four words means, using a road trip first and then the mission.</p>
+<div class="grid2">
+<div class="card">
+<h4>Everyday example: a road trip</h4>
+<ul>
+<li><b>Decision variables</b>: what you get to choose. Route and speed.</li>
+<li><b>Objective function</b>: the single number you want to make as good as possible. Say, arrival time (smaller is better).</li>
+<li><b>Constraints</b>: rules you can't break. Speed ≤ the limit, fuel ≥ 0 at all times.</li>
+<li><b>Feasible set</b>: every choice that obeys all the constraints. You only compare choices inside it.</li>
+</ul>
+<p>"Optimization" means finding the feasible choice with the best objective.</p>
+</div>
+<div class="card">
+<h4>The same words for the mission</h4>
+<ul>
+<li><b>Decision variables</b>: aircraft, altitude \(H\) [m], airspeed \(V\) [m/s], sidelap \(o_s\) (no unit), inspection strategy, and which objects to inspect.</li>
+<li><b>Objective</b>: \(J = \mathcal I / E\), expected risk-weighted information per watt-hour (built on screen 10).</li>
+<li><b>Constraints</b>: \(E \le E_{\text{bat}}\) (keep a 20% reserve), \(H \le 120\) m (the 400 ft limit), GSD ≤ 3 cm, a fixed wing can't hover, ground speed into the wind ≥ 2 m/s (about 4 kt).</li>
+<li><b>Scenario inputs</b> (not decisions, you don't choose them): the wind, the area, where the debris is.</li>
+</ul>
+</div>
+</div>
+<div class="scroll"><svg class="fig" style="min-width:608px" viewBox="0 0 640 300" role="img" aria-label="Decision space for the Lark: altitude on the horizontal axis, airspeed on the vertical axis, with constraint lines bounding a shaded feasible rectangle">
+<line x1="70" y1="250" x2="610" y2="250" class="si"/><line x1="70" y1="250" x2="70" y2="20" class="si"/>
+<text x="610" y="292" text-anchor="end">altitude H (m)</text><text x="76" y="16">airspeed V (m/s)</text>
+<g class="s"><text x="70" y="266" text-anchor="middle" class="s">0</text><text x="190" y="266" text-anchor="middle" class="s">40</text><text x="310" y="266" text-anchor="middle" class="s">80</text><text x="430" y="266" text-anchor="middle" class="s">120</text><text x="550" y="266" text-anchor="middle" class="s">160</text>
+<text x="62" y="254" text-anchor="end" class="s">8</text><text x="62" y="194" text-anchor="end" class="s">12</text><text x="62" y="134" text-anchor="end" class="s">16</text><text x="62" y="74" text-anchor="end" class="s">20</text></g>
+<rect x="130" y="74" width="201" height="120" class="fa2"/>
+<line x1="130" y1="30" x2="130" y2="250" class="sa" stroke-width="2" stroke-dasharray="5 4"/><text x="126" y="44" text-anchor="end" class="s">H ≥ 20 m</text>
+<line x1="331" y1="30" x2="331" y2="250" class="sa" stroke-width="2"/><text x="336" y="44" class="acc">GSD ≤ 3 cm → H ≤ 87 m</text>
+<line x1="430" y1="30" x2="430" y2="250" class="si" stroke-width="2" stroke-dasharray="2 3"/><text x="435" y="232">H ≤ 120 m (400 ft rule)</text>
+<line x1="70" y1="194" x2="600" y2="194" class="sm" stroke-dasharray="5 4"/><text x="598" y="188" text-anchor="end" class="s">V ≥ 12 m/s (assumed safe margin)</text>
+<line x1="70" y1="74" x2="600" y2="74" class="sm" stroke-dasharray="5 4"/><text x="598" y="90" text-anchor="end" class="s">V ≤ 20 m/s (assumed)</text>
+<text x="230" y="140" text-anchor="middle" class="b acc big">feasible set</text>
+<circle cx="355" cy="147" r="5" class="fi"/><text x="363" y="151">H = 95 m: not allowed</text>
+</svg></div>
+<p class="small">Only the shaded box is feasible for the Lark. The tightest altitude limit here is the GSD rule (\(\text{GSD} = Hp/f \le 3\) cm gives \(H \le 0.03 \times 4.5\text{ mm} / 1.55\ \mu\text{m} = 87\) m), not the law. Number check: a point at \(H = 95\) m, \(V = 15\) m/s breaks the GSD rule, so it is not in the feasible set however good its objective looks.</p>
+<div class="checkq" data-answer="c"><p class="qq">Quick check · In today's problem, the wind speed along the lines is…</p>
+<div class="opts"><label><input type="radio" name="d13c1" value="a"> a decision variable, because it changes the result</label><label><input type="radio" name="d13c1" value="b"> the objective</label><label><input type="radio" name="d13c1" value="c"> a scenario input: it matters, but you don't get to choose it</label><label><input type="radio" name="d13c1" value="d"> a constraint</label></div>
+<div class="why">Wind changes the answer, but you can't pick it, so it isn't a decision variable. Decisions are things you choose (aircraft, altitude, speed, strategy). The objective is the one number you score, and constraints are rules you can't break.</div></div>
+</section>
+
+<!-- ================= 4 ================= -->
+<section class="step" id="sweep" data-title="Sweeping">
+<h2>4 · Optimization by sweeping: try everything, keep the best</h2>
+<p class="focus">Focus: grid search is slow but honest, because you can see every option it compared.</p>
+<div class="grid2">
+<div class="card">
+<h4>The algorithm</h4>
+<ol>
+<li>Pick a list of values for each decision variable (a grid).</li>
+<li>For every combination, run the model.</li>
+<li>Throw out combinations that break a constraint.</li>
+<li>Compare the survivors by the objective.</li>
+</ol>
+<p>That's called <b>brute-force grid search</b>. No calculus, no clever tricks. You used the same idea on Day 7 with parameter sweeps.</p>
+</div>
+<div class="card">
+<h4>Why it is a good first method</h4>
+<ul>
+<li><b>Transparent:</b> you can print every row and check any one by hand.</li>
+<li><b>Honest:</b> it can't get stuck on a "local" best the way a downhill search can.</li>
+<li><b>Handles jumps:</b> today's model has steps in it (the number of lines is a whole number). Derivatives don't like steps; a sweep doesn't care.</li>
+<li><b>Cost:</b> the number of runs multiplies. 10 values for each of 6 variables is \(10^6\) runs. That is why big design teams use derivatives (screen 19).</li>
+</ul>
+</div>
+</div>
+<div class="scroll"><svg class="fig" style="min-width:608px" viewBox="0 0 640 214" role="img" aria-label="Grid search picture: one row per aircraft-strategy pair, one column per altitude; crossed-out cells break a constraint and one starred cell is the best feasible option">
+<line x1="150" y1="170" x2="630" y2="170" class="si"/><text x="630" y="208" text-anchor="end">altitude H (m) →</text>
+<g text-anchor="middle" class="s"><text x="175" y="186" class="s">30</text><text x="275" y="186" class="s">50</text><text x="375" y="186" class="s">70</text><text x="475" y="186" class="s">90</text><text x="575" y="186" class="s">110</text></g>
+<g text-anchor="end"><text x="140" y="40">Lark · none</text><text x="140" y="80">Lark · repass</text><text x="140" y="120">Lark · loiter</text><text x="140" y="160">… 17 more rows</text></g>
+<g id="d13grid"></g>
+<text x="380" y="18" text-anchor="middle" class="s">● run the model · ✕ breaks a constraint (here GSD > 3 cm) · ★ best feasible J</text>
+</svg></div>
+<div class="soft">
+<b>Number check: today's sweep.</b> 6 aircraft. The quadcopter has 3 possible strategies (none, repass, hover), each pure fixed wing has 3 (none, repass, loiter), each VTOL has 4. That's \(3 + 3\times 3 + 2\times 4 = 20\) aircraft-strategy pairs. Times 10 altitudes (30, 40, …, 120 m) gives <b>200 missions</b>. A browser runs all 200 in about a millisecond.
+</div>
+</section>
+
+<!-- ================= 5 ================= -->
+<section class="step" id="pareto" data-title="Pareto front">
+<h2>5 · The Pareto front: when two goals pull apart</h2>
+<p class="focus">Focus: the definition of "dominated", and why the best options form a curve rather than a single point.</p>
+<div class="grid2">
+<div>
+<p>Suppose you care about two things at once: use <b>less energy</b> \(E\) and get <b>more information</b> \(\mathcal I\). Option B <b>dominates</b> option A if B is at least as good on both and strictly better on at least one. Nobody should choose a dominated option: something else is better for free.</p>
+<p>The <b>Pareto front</b> (after the economist Vilfredo Pareto) is the set of options that nothing dominates. Moving along it, you can only gain information by spending energy. Which point you pick depends on what you value. That's a human choice, not a math result.</p>
+<p class="small">Everyday version: phones. If phone B is cheaper <i>and</i> has a better camera than phone A, A is dominated. If C has a better camera but costs more, B and C are both on the front.</p>
+</div>
+<div class="scroll"><svg class="fig" style="min-width:399px" viewBox="0 0 420 300" role="img" aria-label="Five options plotted by energy and information; A, B and D lie on the Pareto front, C and E are dominated">
+<line x1="50" y1="260" x2="400" y2="260" class="si"/><line x1="50" y1="260" x2="50" y2="20" class="si"/>
+<text x="400" y="285" text-anchor="end">energy E (Wh) → worse</text><text x="56" y="16">information 𝓘 ↑ better</text>
+<polyline points="90,200 170,110 300,60" fill="none" class="sa" stroke-width="2.5"/>
+<g class="fa"><circle cx="90" cy="200" r="7"/><circle cx="170" cy="110" r="7"/><circle cx="300" cy="60" r="7"/></g>
+<g class="fc sm" stroke-width="2"><circle cx="220" cy="160" r="7"/><circle cx="340" cy="120" r="7"/></g>
+<g class="b"><text x="100" y="218">A</text><text x="180" y="128">B</text><text x="230" y="178">C</text><text x="310" y="78">D</text><text x="350" y="138">E</text></g>
+<path d="M220,160 L170,160 L170,110" fill="none" class="sm" stroke-dasharray="4 3"/>
+<text x="232" y="196" class="s">C uses more energy than B</text><text x="232" y="210" class="s">and gets less information</text>
+</svg></div>
+</div>
+<div class="predict">
+<h4>Prediction 2 · read the front</h4>
+<p>Look at the five options above. E sits to the right of D (more energy) and below D (less information). Which statement is right?</p>
+<div class="opts">
+<label><input type="radio" name="d13p2" value="a"> <span>E is on the front because it is far right</span></label>
+<label><input type="radio" name="d13p2" value="b"> <span>E is dominated by D</span></label>
+<label><input type="radio" name="d13p2" value="c"> <span>A is dominated because it has little information</span></label>
+</div>
+<button type="button" class="ghost" data-reveal="d13r2">Check</button>
+<div class="reveal" id="d13r2"><b>E is dominated by D</b>: D uses less energy and gets more information. A is <i>not</i> dominated: nothing else uses as little energy. Being worst on one goal doesn't knock you off the front, as long as you're best on something nobody beats. The test in code is: "is there any other point with \(E' \le E\) and \(\mathcal I' \ge \mathcal I\), strictly better on at least one?"</div>
+</div>
+</section>
+
+<!-- ================= 7 ================= -->
+<section class="step" id="coverage" data-title="Lawnmower">
+<h2>6 · Coverage geometry: the lawnmower pattern</h2>
+<p class="focus">Focus: how altitude and sidelap set the line spacing, and how that sets the number of lines.</p>
+<div class="grid2">
+<div class="scroll"><svg class="fig" style="min-width:437px" viewBox="0 0 460 300" role="img" aria-label="Lawnmower pattern: parallel lines with overlapping camera swaths, line spacing d, swath w, and turns at the ends">
+<rect x="40" y="40" width="360" height="220" class="fs sl"/>
+<g opacity=".55"><rect x="40" y="40" width="360" height="80" class="fa2"/><rect x="40" y="100" width="360" height="80" class="fa2"/><rect x="40" y="160" width="360" height="80" class="fa2"/></g>
+<rect x="40" y="100" width="360" height="20" class="fa" opacity=".18"/>
+<g class="sa" stroke-width="2.5" fill="none"><path d="M40,80 L400,80 C440,80 440,140 400,140 L40,140 C0,140 0,200 40,200 L400,200"/></g>
+<line x1="330" y1="140" x2="330" y2="200" class="si" stroke-width="1.5"/><line x1="324" y1="140" x2="336" y2="140" class="si"/><line x1="324" y1="200" x2="336" y2="200" class="si"/><text x="340" y="176" class="b">d (spacing)</text>
+<line x1="60" y1="40" x2="60" y2="120" class="si" stroke-dasharray="3 3"/><text x="66" y="62">w (swath)</text>
+<text x="230" y="114" text-anchor="middle" class="s">overlap = o_s · w (sidelap)</text>
+<text x="230" y="278" text-anchor="middle">lines run along the creek, length ℓ = 1000 m</text>
+<text x="20" y="30" class="s">area width b_A = 400 m</text>
+</svg></div>
+<div>
+<p><b>Swath.</b> From <a href="Day10_Aerial_Imaging.html">Day 10</a>, by similar triangles, one photo covers a ground width \(w = H\,s_w/f\), where \(s_w\) is the sensor width and \(f\) the focal length (scalar equation: all lengths). Today's camera is a generic phone-class camera, \(f = 4.5\) mm, \(p = 1.55\ \mu\)m, \(s_w = 6.2\) mm <span class="assume">assumption</span>, the same for every aircraft so the comparison is fair.</p>
+<p><b>Sidelap</b> (side overlap \(o_s\), Day 10). Neighboring strips overlap by a fraction \(o_s\), so a gust or a small bank doesn't leave a gap. The line spacing is</p>
+<div class="eq">\[ d = (1-o_s)\,w \qquad\text{(scalar)} \]</div>
+<p><b>Number of lines.</b> To cover a width \(b_A\) you need</p>
+<div class="eq">\[ N = \left\lceil \frac{b_A}{d} \right\rceil \qquad\text{(scalar, a count)} \]</div>
+<p>The brackets \(\lceil\ \rceil\) mean "round <b>up</b>" (ceiling). You can't fly 6.9 lines, and 6 would leave a gap.</p>
+<p class="mini">Symbol note: today \(N\) counts lines and \(d\) is the line spacing. On Day 12 the same letters meant nearness and distance to the creek; today those are written \(e^{-d_{\text{creek}}/d_0}\) and \(d_{\text{creek}}\).</p>
+<div class="units">\([w] = \text{m}\cdot\text{m}/\text{m} = \text{m}\); \([d] = \text{m}\); \([b_A/d] = \text{m}/\text{m}\) = a pure number, as a count must be.</div>
+</div>
+</div>
+<div class="soft"><b>Number check (Lark camera, \(H = 60\) m).</b> \(w = 60 \times 6.2\text{ mm}/4.5\text{ mm} = 82.7\) m. With \(o_s = 0.3\): \(d = 0.7\times 82.7 = 57.9\) m. \(N = \lceil 400/57.9\rceil = \lceil 6.91\rceil = 7\) lines.</div>
+<div class="checkq" data-answer="c"><p class="qq">Quick check · The line spacing is \(d = 70\) m and the area is \(b_A = 400\) m wide. How many lines, \(N = \lceil 400/70\rceil\)?</p>
+<div class="opts"><label><input type="radio" name="d13c2" value="a"> 5</label><label><input type="radio" name="d13c2" value="b"> 5.71</label><label><input type="radio" name="d13c2" value="c"> 6</label><label><input type="radio" name="d13c2" value="d"> 7</label></div>
+<div class="why">\(400/70 = 5.71\), and the ceiling rounds <b>up</b> to 6. Five lines would leave a strip unphotographed, and you can't fly 0.71 of a line.</div></div>
+<div class="card strat" style="margin-top:14px">
+<h4>Survey patterns compared</h4>
+<div class="scroll"><table>
+<tr><th>Pattern</th><th>Pros</th><th>Cons</th><th>Use here?</th></tr>
+<tr><td><b>Lawnmower grid</b> (parallel lines)</td><td>Even coverage, easy to plan and check, standard for mapping</td><td>Many turns; a fixed wing wastes time in each one</td><td>Yes: today's model</td></tr>
+<tr><td>Creek-following line</td><td>Few turns; stays where the risk is</td><td>Misses debris farther from the water</td><td>Good second pass idea</td></tr>
+<tr><td>Expanding spiral / perimeter</td><td>Smooth for a fixed wing (no sharp turns)</td><td>Uneven overlap, harder to stitch into a map</td><td>Not modeled</td></tr>
+</table></div>
+<p class="uses">What you'd use: a mission planner (for example an INAV waypoint mission or ArduPilot's survey tool) can generate a lawnmower. This lesson only simulates it. Don't load or fly a mission from this page.</p>
+</div>
+</section>
+
+<!-- ================= 8 ================= -->
+<section class="step" id="turnswind" data-title="Turns & wind">
+<h2>7 · Path length, turns, and why wind always costs time</h2>
+<p class="focus">Focus: a fixed wing needs room to turn, and an upwind-downwind pair is slower than flying in still air.</p>
+<div class="grid2">
+<div>
+<h4>Turns</h4>
+<p>A fixed wing can't stop and sidestep. It flies a half circle of radius \(R_t\). <b>Preview (not derived in this course):</b> in a steady banked turn at bank angle \(\phi_b\), \(R_t = V^2/(g\tan\phi_b)\). We assume \(\phi_b = 30^\circ\) <span class="assume">assumption</span>. For the Lark at 15 m/s: \(R_t = 225/(9.81\times 0.577) = 39.7\) m.</p>
+<p>A half circle spans \(2R_t\) sideways. If the next line is a different distance \(d\) away, the plane makes up the difference with a short straight. So each turn's path length is about</p>
+<div class="eq">\[ s_{\text{turn}} \approx \pi R_t + |d - 2R_t| \qquad\text{(scalar, an approximation)} \]</div>
+<p>A quadcopter has \(R_t = 0\), so its "turn" is just the sidestep \(d\). Total path: \(s_{\text{path}} = N\ell + (N-1)s_{\text{turn}}\).</p>
+<div class="units">\([\pi R_t] = \text{m}\), \([|d-2R_t|] = \text{m}\), so \([s_{\text{turn}}] = \text{m}\).</div>
+</div>
+<div>
+<h4>Wind along the lines</h4>
+<div class="scroll"><svg class="fig" style="min-width:399px" viewBox="0 0 420 200" role="img" aria-label="Wind triangle along the lines: upwind ground velocity is airspeed minus wind, downwind is airspeed plus wind">
+<defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--ink)"/></marker>
+<marker id="aa" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--acc)"/></marker></defs>
+<text x="10" y="24" class="b">upwind line</text>
+<line x1="40" y1="50" x2="340" y2="50" class="si" stroke-width="2.5" marker-end="url(#ah)"/><text x="170" y="40"><tspan>V</tspan><tspan dx="-9" dy="-10" font-size="10">→</tspan><tspan dx="1" dy="12" font-size="10">a</tspan><tspan dy="-2"> (15 m/s)</tspan></text>
+<line x1="340" y1="68" x2="280" y2="68" class="si" stroke-width="2.5" marker-end="url(#ah)"/><text x="350" y="72"><tspan>V</tspan><tspan dx="-9" dy="-10" font-size="10">→</tspan><tspan dx="1" dy="12" font-size="10">w</tspan><tspan dy="-2"> (3 m/s)</tspan></text>
+<line x1="40" y1="88" x2="280" y2="88" class="sa" stroke-width="3.5" marker-end="url(#aa)"/><text x="120" y="110" class="acc b"><tspan>V</tspan><tspan dx="-9" dy="-10" font-size="10">→</tspan><tspan dx="1" dy="12" font-size="10">g</tspan><tspan dy="-2">: 12 m/s</tspan></text>
+<text x="10" y="134" class="b">downwind line</text>
+<line x1="380" y1="150" x2="80" y2="150" class="si" stroke-width="2.5" marker-end="url(#ah)"/>
+<line x1="80" y1="166" x2="20" y2="166" class="si" stroke-width="2.5" marker-end="url(#ah)"/>
+<line x1="380" y1="184" x2="20" y2="184" class="sa" stroke-width="3.5" marker-end="url(#aa)"/><text x="160" y="178" class="acc b"><tspan>V</tspan><tspan dx="-9" dy="-10" font-size="10">→</tspan><tspan dx="1" dy="12" font-size="10">g</tspan><tspan dy="-2">: 18 m/s</tspan></text>
+</svg></div>
+<p>The wind triangle from <a href="Day02_Vectors_Radio_Sensors.html">Day 2</a> is a vector equation, \(\vec V_g = \vec V_a + \vec V_w\). When the wind blows exactly along the line, all three arrows are parallel, so the magnitudes just add or subtract: \(V_g = V - V_w\) upwind, \(V + V_w\) downwind (scalar equations along the line).</p>
+</div>
+</div>
+<div class="eq">\[ t_{\text{pair}} = \frac{\ell}{V - V_w} + \frac{\ell}{V+V_w} = \frac{2\ell V}{V^2 - V_w^2} \;\ge\; \frac{2\ell}{V} \qquad\text{(scalar)} \]</div>
+<div class="units">\([\ell/(V-V_w)] = \text{m}/(\text{m/s}) = \text{s}\). And \([2\ell V/(V^2-V_w^2)] = \text{m}\cdot\text{m/s}/(\text{m}^2/\text{s}^2) = \text{s}\).</div>
+<div class="predict">
+<h4>Prediction 3 · does a tailwind pay you back?</h4>
+<p>The Lark flies 1000 m upwind and 1000 m back at airspeed 15 m/s (about 29 kt) in a 3 m/s wind (about 6 kt). Compared with no wind, the round trip takes…</p>
+<div class="opts">
+<label><input type="radio" name="d13p3" value="same"> <span>the same time (the tailwind cancels the headwind)</span></label>
+<label><input type="radio" name="d13p3" value="longer"> <span>longer</span></label>
+<label><input type="radio" name="d13p3" value="shorter"> <span>shorter</span></label>
+</div>
+<button type="button" class="ghost" data-reveal="d13r3">Check</button>
+<div class="reveal" id="d13r3"><b>Longer.</b> Upwind: \(1000/12 = 83.3\) s. Downwind: \(1000/18 = 55.6\) s. Total 138.9 s, versus \(2000/15 = 133.3\) s in still air: 4.2% longer. You spend more <i>time</i> going slowly than you save going fast. The formula shows it: \(V^2/(V^2-V_w^2) = 225/216 = 1.042\). Because power at a given airspeed is the same either way, extra time is extra energy. Stronger wind makes it worse quickly, and at \(V_w = V\) you never get back.</div>
+</div>
+</section>
+
+<!-- ================= 9 ================= -->
+<section class="step" id="energy" data-title="Energy budget">
+<h2>8 · Energy = power × time, added up over the mission</h2>
+<p class="focus">Focus: the mission's energy is the area under its power-versus-time curve.</p>
+<div class="grid2">
+<div class="card">
+<h4>The power levels (all from earlier days)</h4>
+<ul>
+<li><b>Wing in level flight</b> (<a href="Day04_Lift_Drag_Stall.html">Day 4</a>, <a href="Day08_Propulsion_Energy.html">Day 8</a>): \(P_{\text{fly}} = DV/(\eta_p\eta_d)\), with propeller efficiency \(\eta_p = \) <span data-lark="eta_prop">0.65</span> and motor + electronic speed controller (ESC) efficiency \(\eta_d = \) <span data-lark="eta_drive">0.8</span> <span class="assume">assumption</span>.</li>
+<li><b>Hover</b> (<a href="Day09_Hover_vs_Cruise_VTOL.html">Day 9</a>): \(P_{\text{hov}} = \dfrac{(mg)^{3/2}}{\sqrt{2\rho A}}\cdot\dfrac{1}{FM\cdot\eta_d}\), figure of merit \(FM = \) <span data-lark="FM">0.6</span> <span class="assume">assumption</span>.</li>
+<li><b>Quadcopter forward flight</b>: \(0.85\,P_{\text{hov}}\) <span class="assume">assumption</span>. At moderate speed a rotor needs a little less than hover power; we don't model that curve.</li>
+<li><b>Avionics</b> (Day 8): flight controller, receiver, video transmitter, camera, \(P_{\text{av}} = \) <span data-lark="P_av">5</span> W <span class="assume">assumption</span>, always on.</li>
+<li><b>Climb</b> (<a href="Day03_Calculus_of_Motion.html">Day 3</a>): lifting the plane to \(H\) stores \(mgH\) of potential energy, which costs \(mgH/(\eta_p\eta_d)\) from the battery.</li>
+</ul>
+</div>
+<div>
+<svg class="chart" id="profchart" aria-label="Power versus time for the Lark worked-example mission"></svg>
+<p class="small">The Lark plan from the worked example (60 m, 15 m/s, repass). The tall strip at the start is the climb. Inspections are drawn at the end so you can see them; in flight they happen along the way.</p>
+</div>
+</div>
+<aside class="link">
+<p><b>Calc BC: energy is an integral.</b> Power is the rate of using energy, \(P = dE/dt\). By the Fundamental Theorem of Calculus (Day 3),</p>
+<div class="eq">\[ E = \int_0^{T} P(t)\,dt \qquad\text{(scalar)} \]</div>
+<p>Our power is <b>piecewise constant</b>: one value while climbing, one while surveying, one while hovering. For a piecewise-constant function the integral is <i>exactly</i> a sum of rectangles, \(E = \sum_k P_k\,\Delta t_k\). That's the Riemann sum from Days 3 and 8, with no error, because the function really is flat on each piece. If power varied smoothly (for example during a gusty climb), the same sum with small \(\Delta t\) would approximate the integral, just as Euler's method does.</p>
+<div class="units">\([P\,\Delta t] = \text{W}\cdot\text{s} = \text{J}\). And 1 Wh = 1 W × 3600 s = 3600 J.</div>
+</aside>
+<p><b>Battery and reserve</b> (Day 8): usable energy \(E_{\text{bat}} = (1-r_{\text{res}})\,n_s U_{\text{cell}} C\) with reserve \(r_{\text{res}} = \) <span data-lark="reserve">0.2</span> <span class="assume">assumption</span>: we plan to land with 20% left, like an airliner's fuel reserve (screen 19). For the Lark we use the same assumed 4S 5 Ah lithium-polymer (LiPo) pack as Day 9: \(0.8 \times 4 \times 3.7\text{ V}\times 5\text{ Ah} = 59.2\) Wh. Why this pack: hovering is expensive, and at about 238 W the 2.3 Ah pack would give only about 7 minutes of hover against about 15 for the 5 Ah pack (Day 9). Keeping Day 9's pack also makes today's hover and cruise numbers match Day 9's. A real 74 Wh LiPo weighs about 0.6 kg, so a Lark carrying it would be nearer 1.8 kg than 1.5 kg; we keep 1.5 kg as the stated assumption so the lessons stay comparable. (Day 8's worked example used a smaller 2.3 Ah pack. Your real pack is <span class="unk">unknown</span>; once you read its label, both lessons can use it.)</p>
+</section>
+
+<!-- ================= 10 ================= -->
+<section class="step" id="inspect" data-title="Inspection choices">
+<h2>9 · Three ways to take a second look</h2>
+<p class="focus">Focus: what each inspection costs in energy, and what it might buy in certainty (a hypothetical number).</p>
+<div class="hypbanner"><b>HYPOTHETICAL INPUTS.</b> The "chance of a correct identification" numbers \(c_k\) on this screen are made up to make the model run. Nobody has measured them. You can change all of them on screen 17.</div>
+<div class="grid3">
+<div class="card strat"><h4>Repass</h4>
+<svg viewBox="0 0 200 110" aria-label="Repass: the aircraft leaves the line, loops around and flies over the object again"><line x1="10" y1="80" x2="190" y2="80" class="sm" stroke-width="2"/><path d="M60,80 L150,80 C185,80 185,30 150,30 L40,30 C5,30 5,80 40,80" fill="none" class="sa" stroke-width="2.5" stroke-dasharray="6 4"/><circle cx="100" cy="80" r="6" class="fa"/><text x="100" y="104" text-anchor="middle" class="s">loop back, overfly again</text></svg>
+<p>Energy: fly a circle plus an 80 m straight approach <span class="assume">assumption</span>: \(s = 2\pi R_t + 80\) m at cruise power.</p>
+<p>Gain: \(c_{\text{repass}} = 0.70\) <span class="hyp">hypothetical</span></p>
+<p class="pc">Pros</p><ul><li>Cheap: about 22 s for the Lark</li><li>Any aircraft can do it</li></ul>
+<p class="pc">Cons</p><ul><li>Still moving: same blur and same angle as before</li></ul>
+</div>
+<div class="card strat"><h4>Loiter</h4>
+<svg viewBox="0 0 200 110" aria-label="Loiter: the aircraft circles the object several times"><circle cx="100" cy="52" r="38" fill="none" class="sa" stroke-width="2.5" stroke-dasharray="6 4"/><circle cx="100" cy="52" r="30" fill="none" class="sa" stroke-width="1.2" opacity=".5"/><circle cx="100" cy="52" r="6" class="fa"/><text x="100" y="104" text-anchor="middle" class="s">circle 3 times, many angles</text></svg>
+<p>Energy: 3 circles of radius \(R_t\) <span class="assume">assumption</span>: \(s = 3\cdot 2\pi R_t\) at cruise power.</p>
+<p>Gain: \(c_{\text{loiter}} = 0.80\) <span class="hyp">hypothetical</span></p>
+<p class="pc">Pros</p><ul><li>Many viewing angles, still at cruise power</li><li>Natural for a fixed wing</li></ul>
+<p class="pc">Cons</p><ul><li>Banked camera looks sideways; 3–4 times a repass</li></ul>
+</div>
+<div class="card strat"><h4>Hover</h4>
+<svg viewBox="0 0 200 110" aria-label="Hover: the aircraft stops above the object"><line x1="100" y1="22" x2="100" y2="70" class="sm" stroke-dasharray="3 3"/><rect x="82" y="14" width="36" height="10" rx="3" class="fi"/><line x1="70" y1="12" x2="94" y2="12" class="sa" stroke-width="3"/><line x1="106" y1="12" x2="130" y2="12" class="sa" stroke-width="3"/><circle cx="100" cy="76" r="6" class="fa"/><text x="100" y="104" text-anchor="middle" class="s">stop and stare, 20 s</text></svg>
+<p>Energy: 20 s at hover power <span class="assume">assumption</span>, plus two 10 s transitions for a VTOL (none for a quadcopter).</p>
+<p>Gain: \(c_{\text{hover}} = 0.90\) <span class="hyp">hypothetical</span></p>
+<p class="pc">Pros</p><ul><li>No motion blur; can wait for good light</li></ul>
+<p class="pc">Cons</p><ul><li>Hover power is about 5× cruise (Day 9)</li><li>Impossible for a fixed wing</li></ul>
+</div>
+</div>
+<p style="margin-top:12px"><b>Who gets inspected?</b> Only objects the first pass flags, and only those with a risk score \(r \ge r_{\text{thr}}\) (default 0.5, the same as Day 12's inspect threshold). Because a flag is only a probability, the <i>expected</i> number of inspections is the sum of those flag probabilities (expected value, <a href="Day12_Hazard_Priority.html">Day 12</a>: probability × outcome, added up). Without an inspection, a flagged object is identified correctly with \(c_{\text{none}} = 0.50\) <span class="hyp">hypothetical</span>.</p>
+</section>
+
+<!-- ================= 11 ================= -->
+<section class="step" id="objective" data-title="The objective">
+<h2>10 · The objective: expected risk-weighted information per watt-hour</h2>
+<p class="focus">Focus: three chances multiply into one number per object, and the objective divides their sum by the energy.</p>
+<div class="hypbanner"><b>HYPOTHETICAL INPUTS.</b> The ramp numbers and every \(c_k\) below are invented placeholders, not measurements of any detector.</div>
+<div class="grid2">
+<div>
+<div class="scroll"><svg class="fig" style="min-width:380px" viewBox="0 0 400 220" role="img" aria-label="Flag chance p_d versus pixels across the object: zero below 3 pixels, rising in a straight line to 0.8 at 12 pixels, flat after that">
+<line x1="50" y1="180" x2="390" y2="180" class="si"/><line x1="50" y1="180" x2="50" y2="20" class="si"/>
+<text x="390" y="212" text-anchor="end">pixels across the object, n = L / GSD</text><text x="56" y="16">flag chance p_d</text>
+<polyline points="50,180 110,180 290,52 385,52" fill="none" class="sa" stroke-width="3"/>
+<line x1="50" y1="52" x2="290" y2="52" class="sm" stroke-dasharray="4 3"/><text x="44" y="56" text-anchor="end" class="s">0.8</text><text x="44" y="184" text-anchor="end" class="s">0</text>
+<line x1="110" y1="180" x2="110" y2="186" class="si"/><text x="110" y="198" text-anchor="middle" class="s">3</text>
+<line x1="290" y1="52" x2="290" y2="186" class="sm" stroke-dasharray="4 3"/><text x="290" y="198" text-anchor="middle" class="s">12</text>
+<text x="78" y="170" class="s">too few</text><text x="300" y="44" class="s">enough pixels</text>
+<text x="230" y="130" class="acc b">ramp</text>
+</svg></div>
+<p class="small"><b>Step 1, will the first pass flag it?</b> From Day 10, an object of size \(L_i\) spans \(n_i = L_i/\text{GSD}\) pixels. Below 3 pixels: never flagged. From 12 pixels up: flagged with the best chance \(p_{\text{max}} = 0.8\). In between: a straight ramp <span class="hyp">hypothetical</span>. (The code also lowers it if motion blur, Day 10, passes 1 pixel.)</p>
+</div>
+<div>
+<p><b>Step 2, how much does it matter?</b> The risk score \(r_i\) from 0 to 1 (Day 12 style): \(r_i = 0.6\,h_{\text{cat}} + 0.4\,e^{-d_{\text{creek}}/50\text{ m}}\), hazard of the category plus closeness to water. A simplified two-factor version of Day 12's score; the weights are choices.</p>
+<p class="mini"><b>Why not Day 12's exact numbers?</b> Today's score drops Day 12's runoff and quantity factors, so it uses a gentler decay length, \(d_0 = 50\) m instead of Day 12's 30 m <span class="assume">assumption</span>, so that objects 50–100 m back in this 400 m wide strip still count for something. Its hazard table is also a little higher for some categories (e-waste 0.9, tire 0.8, unknown 0.7, metal 0.6, against Day 12's 0.8, 0.7, 0.5, 0.4). Both sets are value choices. We reran the simulator with Day 12's exact values: every risk score drops a little and \(J\) falls by about 16%, but the same five objects still clear the 0.5 inspection threshold (the unknown item only just, at 0.504), the same nine missions form the Pareto front, and the winner is unchanged (Lark, repass, 70 m). So the conclusions don't depend on which set you pick.</p>
+<p><b>Step 3, will we get it right?</b> \(c_k\): \(c_{\text{none}} = 0.5\) without a second look, or the inspection's \(c_k\) (screen 9).</p>
+<div class="eq">\[ \mathcal I = \sum_{i} r_i\, p_{d,i}\, c_{k(i)} \qquad\text{(scalar)} \]</div>
+<p>Each term: how much it matters × chance we see it × chance we get it right. The curly \(\mathcal I\) is information, not current.</p>
+<div class="eq">\[ J = \frac{\mathcal I}{E} \qquad\text{(scalar; maximize it, obeying every constraint)} \]</div>
+<div class="units">\(r\), \(p_d\), \(c\) have no units, so \(\mathcal I\) is a pure number ("risk-weighted items"). \([J] = 1/\text{Wh}\).</div>
+</div>
+</div>
+<div class="card"><h4>Same idea, different ways to write it: an optimization problem</h4>
+<div class="scroll"><table>
+<tr><th>Form</th><th>How it looks</th><th>Where you'll see it</th></tr>
+<tr><td>Words (this course)</td><td>maximize \(J\) subject to \(E \le E_{\text{bat}}\), GSD ≤ 3 cm, …</td><td>today</td></tr>
+<tr><td>Math class</td><td>\(\max_{x \in \mathcal F} J(x)\), with \(\mathcal F\) the feasible set</td><td>Calc BC optimization problems</td></tr>
+<tr><td>Engineering papers</td><td>\(x^* = \arg\max_x J(x)\) s.t. \(g(x) \le 0\)</td><td>design optimization (screen 19)</td></tr>
+<tr><td>Code</td><td><code>best = max(feasible, key=lambda p: p["J"])</code></td><td>today's simulator</td></tr>
+</table></div>
+<p class="small">Why a ratio? It rewards efficient plans, which matters when one battery must cover a long creek. Its weakness: a tiny mission that sees almost nothing can still score well. That's why the Pareto front of \((E, \mathcal I)\) keeps both numbers visible.</p></div>
+</section>
+
+<!-- ================= 12 ================= -->
+<section class="step" id="qty" data-title="Quantities">
+<h2>11 · Every quantity in today's model</h2>
+<p class="focus">Focus: what each symbol means, whether it's a vector, its unit and where its value comes from.</p>
+<div class="scroll"><table class="qty">
+<tr><th>Symbol</th><th>Quantity</th><th>Scalar or vector</th><th>SI unit</th><th>Value used</th><th>Where it comes from</th></tr>
+<tr><td>\(H\)</td><td>Altitude above ground</td><td>scalar</td><td>m</td><td>20–120 (decision)</td><td>decision variable; ≤ 120 m from the 400 ft rule</td></tr>
+<tr><td>\(V\)</td><td>Airspeed, \(|\vec V_a|\)</td><td>vector magnitude</td><td>m/s</td><td>Lark 15</td><td><span class="assume">assumption</span> middle of Flightory's 50–60 km/h</td></tr>
+<tr><td>\(V_w\)</td><td>Wind speed along the lines, \(|\vec V_w|\)</td><td>vector magnitude</td><td>m/s</td><td>3</td><td><span class="assume">assumption</span> scenario input</td></tr>
+<tr><td>\(V_g\)</td><td>Ground speed, \(|\vec V_g|\)</td><td>vector magnitude</td><td>m/s</td><td>\(V\mp V_w\)</td><td>derived (wind triangle)</td></tr>
+<tr><td>\(o_s\)</td><td>Sidelap fraction</td><td>scalar</td><td>(none)</td><td>0.3</td><td>decision variable</td></tr>
+<tr><td>\(f,\ p\)</td><td>Focal length, pixel pitch</td><td>scalar</td><td>m</td><td>4.5 mm, 1.55 µm</td><td><span class="assume">assumption</span> generic phone-class camera (Day 10 symbols)</td></tr>
+<tr><td>\(s_w\)</td><td>Sensor width</td><td>scalar</td><td>m</td><td>6.2 mm</td><td>derived: 4000 px × 1.55 µm</td></tr>
+<tr><td>GSD</td><td>Ground sampling distance \(Hp/f\)</td><td>scalar</td><td>m/pixel</td><td>2.07 cm at 60 m</td><td>derived (Day 10)</td></tr>
+<tr><td>\(w,\ d\)</td><td>Swath, line spacing</td><td>scalar</td><td>m</td><td>82.7, 57.9 at 60 m</td><td>derived</td></tr>
+<tr><td>\(\ell,\ b_A\)</td><td>Line length, area width</td><td>scalar</td><td>m</td><td>1000, 400</td><td><span class="assume">assumption</span> synthetic area</td></tr>
+<tr><td>\(N\)</td><td>Number of lines</td><td>scalar (count)</td><td>(none)</td><td>7 at 60 m</td><td>derived \(\lceil b_A/d\rceil\)</td></tr>
+<tr><td>\(R_t,\ \phi_b\)</td><td>Turn radius, bank angle</td><td>scalar</td><td>m, rad</td><td>39.7 m, 30°</td><td>\(\phi_b\) <span class="assume">assumption</span>; \(R_t\) derived (preview formula)</td></tr>
+<tr><td>\(s_{\text{turn}},\ s_{\text{path}}\)</td><td>Turn length, total path length</td><td>scalar</td><td>m</td><td>146, 7878</td><td>derived</td></tr>
+<tr><td>\(m\)</td><td>Mass</td><td>scalar</td><td>kg</td><td>Lark 1.5</td><td><span class="assume">assumption</span> (lark-data.js)</td></tr>
+<tr><td>\(g,\ \rho\)</td><td>Gravity, air density</td><td>scalar</td><td>m/s², kg/m³</td><td>9.81, 1.225</td><td><span class="ver">constant</span> standard gravity; International Standard Atmosphere (ISA) sea level</td></tr>
+<tr><td>\(\eta_p,\ \eta_d,\ FM\)</td><td>Propeller, drive efficiency; figure of merit</td><td>scalar</td><td>(none)</td><td>0.65, 0.80, 0.6</td><td><span class="assume">assumption</span> (lark-data.js, Days 8–9)</td></tr>
+<tr><td>\(P_{\text{fly}},\ P_{\text{hov}},\ P_{\text{av}}\)</td><td>Battery power: flying, hovering, avionics</td><td>scalar</td><td>W</td><td>Lark 44.2, —, 5</td><td>derived; \(P_{\text{av}}\) <span class="assume">assumption</span></td></tr>
+<tr><td>\(E,\ E_{\text{bat}}\)</td><td>Mission energy, usable battery energy</td><td>scalar</td><td>J (shown in Wh)</td><td>9.31, 59.2 Wh</td><td>derived; 20% reserve <span class="assume">assumption</span> (lark-data.js); 4S 5 Ah pack <span class="assume">assumption</span></td></tr>
+<tr><td>\(L_i\)</td><td>Object size</td><td>scalar</td><td>m</td><td>0.15–0.6</td><td><span class="assume">assumption</span> per category</td></tr>
+<tr><td>\(n_i\)</td><td>Pixels across the object</td><td>scalar</td><td>(none)</td><td>\(L_i/\text{GSD}\)</td><td>derived</td></tr>
+<tr><td>\(p_{\text{max}},\ n_{\text{min}},\ n_{\text{full}}\)</td><td>Detection ramp</td><td>scalar</td><td>(none), px</td><td>0.8, 3, 12</td><td><span class="hyp">hypothetical</span></td></tr>
+<tr><td>\(t_{\text{exp}}\)</td><td>Exposure time</td><td>scalar</td><td>s</td><td>1/1000</td><td><span class="assume">assumption</span></td></tr>
+<tr><td>\(p_{d,i}\)</td><td>Chance the first pass flags item \(i\)</td><td>scalar</td><td>(none)</td><td>0–0.8</td><td>derived from hypothetical inputs</td></tr>
+<tr><td>\(c_k\)</td><td>Chance of correct identification with strategy \(k\)</td><td>scalar</td><td>(none)</td><td>0.5 / 0.7 / 0.8 / 0.9</td><td><span class="hyp">hypothetical</span></td></tr>
+<tr><td>\(r_i,\ r_{\text{thr}}\)</td><td>Risk score, inspection threshold</td><td>scalar</td><td>(none)</td><td>0.12–0.86, 0.5</td><td>Day 12 style score; threshold is a decision</td></tr>
+<tr><td>\(\mathcal I\)</td><td>Expected risk-weighted information</td><td>scalar</td><td>(none)</td><td>2.72 (worked example)</td><td>derived</td></tr>
+<tr><td>\(J\)</td><td>Objective \(\mathcal I/E\)</td><td>scalar</td><td>1/Wh</td><td>0.292</td><td>derived</td></tr>
+</table></div>
+</section>
+
+<!-- ================= 13 ================= -->
+<section class="step" id="aircraft" data-title="Six aircraft">
+<h2>12 · Six aircraft, six sets of trade-offs</h2>
+<p class="focus">Focus: a wing is cheap to keep in the air, rotors can stop and stare; and which numbers are Flightory's versus ours.</p>
+<div class="photos">
+<figure class="photo"><img src="img/photos/d09_quadcopter_in_flight.jpg" alt="A white four-rotor camera drone hovering over the sea with a camera on a gimbal under its body." loading="lazy">
+<figcaption>A <b>quadcopter</b> (multirotor), one kind of vertical takeoff and landing (VTOL) aircraft. It can hover over an object, but every second in the air costs hover-level power. <span class="credit">"Quadcopter camera drone in flight" by Josh Sorenson, CC0, via Wikimedia Commons (resized).</span></figcaption></figure>
+<figure class="photo"><img src="img/photos/d13_tamair_hand_launch.jpg" alt="Two young men in a dry grassy field; one throws a white and red model airplane upward while the other holds a radio transmitter." loading="lazy">
+<figcaption>A TamAir <b>fixed-wing</b> drone being hand-launched while the pilot holds the radio transmitter (TX). A wing must keep moving to make lift, so it can't hover. <span class="credit">Photo: Justin Merlin / TamAir (own photo).</span></figcaption></figure>
+</div>
+<div class="scroll"><table>
+<tr><th>Aircraft</th><th>Good at</th><th>Pays for it with</th><th>Status</th></tr>
+<tr><td><b>Quadcopter</b> (generic)</td><td>Hovers, takes off anywhere</td><td>Hover-level power all the time; short range</td><td>Not a product; all numbers assumed. TamAir's first flyby used one.</td></tr>
+<tr><td><b>Flightory Lark</b> (yours)</td><td>Lowest power in this set; pusher prop keeps the nose clear</td><td>Can't hover; needs a launch and landing area</td><td>Mass, battery, drag still assumed until measured</td></tr>
+<tr><td><b>Flightory Stallion</b></td><td>Twin motors; room for a larger Li-ion pack</td><td>Heavier and faster: more power</td><td>Not owned; span and speeds from Flightory</td></tr>
+<tr><td><b>Flightory Moose</b></td><td>Payload bay (14 × 11.8 × 9 cm), up to 6S</td><td>Highest fixed-wing power; payload not rewarded with the same camera</td><td>Not owned; wing area assumed</td></tr>
+<tr><td><b>Stallion VTOL</b></td><td>Wing for the survey, rotors for hover</td><td>Extra mass in cruise; every transition costs energy</td><td>Flightory add-on (tricopter, front motors tilt, ArduPilot); not owned</td></tr>
+<tr><td><b>Moose-sized VTOL</b> (concept)</td><td>Biggest battery and payload</td><td>Heaviest: hover power grows like \(m^{3/2}\) (Day 9)</td><td>Thought experiment; every number assumed</td></tr>
+</table></div>
+<h4>The numbers behind each aircraft</h4>
+<div class="hypbanner"><b>MOSTLY ASSUMPTIONS.</b> Flightory publishes span, speed ranges, mass ranges and recommended batteries, not drag, wing area (except the Lark's manual) or efficiency. Values come from the research-lab <code>aircraft.json</code> file plus labeled assumptions.</div>
+<div class="scroll"><table class="spec" id="spectable"></table></div>
+<p class="small">Tags: <span class="mfr">mfr</span> = Flightory product page; <span class="mfr">manual</span> = Lark manual; <span class="ver">derived</span> = calculated from other rows; <span class="assume">assume</span> = our choice, inside Flightory's range where one exists. Endurance = usable battery ÷ (flying power + avionics). Turn radius uses a 30° bank.</p>
+</section>
+
+<!-- ================= 15 ================= -->
+<section class="step" id="worked" data-title="Worked example">
+<h2>13 · Worked example: the Lark at 60 m with repasses</h2>
+<p class="focus">Focus: follow one mission from geometry to the objective, with units at every step.</p>
+<div class="hypbanner"><b>HYPOTHETICAL INPUTS.</b> Detection chances and \(c_k\) values are placeholders; the map is synthetic.</div>
+<svg id="workmap" class="map" viewBox="-110 -6 1220 452" role="img" aria-label="The worked-example mission on the synthetic map: 7 lines, the five high-risk items get a repass loop"></svg>
+<div class="maplegend small" id="workmapLegend"></div>
+<p class="small">Setup: Lark, \(H = 60\) m, \(V = 15\) m/s, \(o_s = 0.3\), wind 3 m/s along the lines, area 1000 m × 400 m, inspect flagged items with \(r \ge 0.5\) by repass.</p>
+<ol class="steps">
+<li><span class="where">Geometry</span><br>\(w = 60\text{ m}\times 6.2/4.5 = 82.67\) m; \(d = 0.7 \times 82.67 = 57.87\) m; \(N = \lceil 400/57.87\rceil = 7\) lines.</li>
+<li><span class="where">Turns</span><br>\(R_t = 15^2/(9.81\tan 30^\circ) = 39.73\) m. One turn: \(\pi(39.73) + |57.87 - 79.45| = 124.80 + 21.59 = 146.39\) m. Six turns: 878.3 m. Path: \(7000 + 878 = 7878\) m.</li>
+<li><span class="where">Time with wind</span><br>4 upwind lines: \(4\times1000/12 = 333.3\) s. 3 downwind: \(3\times1000/18 = 166.7\) s. Turns at airspeed: \(878.3/15 = 58.6\) s. Total \(t_s = 558.6\) s = 9.31 min.</li>
+<li><span class="where">Power (Day 4)</span><br>\(q = \tfrac12(1.225)(15^2) = 137.8\) Pa; \(C_L = 14.715/(137.8\times0.24) = 0.445\); \(k = 1/(\pi\cdot0.8\cdot6.93) = 0.0574\); \(C_D = 0.035 + 0.0574\times0.445^2 = 0.0464\); \(D = 137.8\times0.24\times0.0464 = 1.53\) N; \(P_{\text{fly}} = 1.53\times15/(0.65\times0.80) = 44.2\) W. Add avionics: 49.2 W.</li>
+<li><span class="where">Energy</span><br>Survey: \(49.23\text{ W}\times558.6\text{ s} = 27{,}500\) J = 7.64 Wh. Climb: \(1.5\times9.81\times60/0.52 = 1698\) J = 0.47 Wh. Each repass: \(s = 2\pi(39.73) + 80 = 329.6\) m, so 21.97 s × 49.23 W = 1082 J.</li>
+<li><span class="where">Expected inspections</span><br>Five items have \(r \ge 0.5\) (tire 0.67, battery 0.86, container 0.63, e-waste 0.68, unknown 0.69). At 60 m all span ≥ 12 pixels, so each has \(p_d = 0.8\): expected inspections \(5\times0.8 = 4.0\). Energy \(4.0\times1082 = 4327\) J = 1.20 Wh.</li>
+<li><span class="where">Total and constraint</span><br>\(E = 7.64 + 0.47 + 1.20 = 9.31\) Wh, against \(E_{\text{bat}} = 59.2\) Wh usable: 16% of usable energy (13% of the full 74 Wh pack). Feasible.</li>
+<li><span class="where">Information and objective</span><br>Inspected: \((0.672+0.860+0.627+0.684+0.687)\times0.8\times0.7 = 1.977\). Not inspected: the other seven give 0.739 (the two small litter pieces are only 7.3 pixels across, so \(p_d = 0.38\)). \(\mathcal I = 2.716\); \(J = 2.716/9.31 = 0.292\) per Wh.</li>
+</ol>
+<div class="soft"><b>Sanity check.</b> Flightory says the Lark cruises at about 4 A on 4S, roughly 4 A × 14.8 V ≈ 59 W. Our 49 W total is in the same range, a little lower, which fits a light 1.5 kg build. A 9-minute survey using 16% of usable energy (13% of the full pack) also feels right for a plane rated for long endurance. Compared with no inspection (8.11 Wh, \(\mathcal I = 2.15\)), the repasses add about 15% to the energy and raise \(\mathcal I\) by about 26%, according to these hypothetical numbers.</div>
+</section>
+
+<!-- ================= 16 ================= -->
+<section class="step" id="calc1" data-title="Calc BC: altitude">
+<h2>14 · Calc BC in action: the energy-optimal altitude, and a constraint that wins</h2>
+<p class="focus">Focus: set a derivative to zero, then check it against the interval's endpoints.</p>
+<aside class="link">
+<p><b>Smooth version of the model.</b> Ignore the rounding up of \(N\), the turns and the wind. Then survey time ≈ area ÷ (spacing × speed) \(= \dfrac{\ell\,b_A}{(1-o_s)\,w\,V}\), and since \(w = H s_w/f\), survey energy falls like \(1/H\). Climb energy grows like \(H\), with \(\lambda\) (lambda) the battery energy per meter of climb. So</p>
+<div class="eq">\[ E(H) = \frac{\kappa}{H} + \lambda H, \qquad \kappa = \frac{(P_{\text{fly}}+P_{\text{av}})\,\ell\, b_A\, f}{(1-o_s)\,s_w\,V},\quad \lambda = \frac{mg}{\eta_p\eta_d} \qquad\text{(scalar)} \]</div>
+<div class="units">\([\kappa] = \text{W}\cdot\text{m}^2\cdot\text{m}/(\text{m}\cdot\text{m/s}) = \text{J}\cdot\text{m}\), so \([\kappa/H] = \text{J}\). \([\lambda] = \text{kg}\cdot\text{m/s}^2 = \text{N} = \text{J/m}\), so \([\lambda H] = \text{J}\).</div>
+<p><b>Lark numbers.</b> \(\kappa = 49.23\times1000\times400\times4.5/(0.7\times6.2\times15) = 1.361\times10^6\) J·m. \(\lambda = 1.5\times9.81/0.52 = 28.3\) J/m.</p>
+<p><b>Derivative.</b> \(E'(H) = -\kappa/H^2 + \lambda\). Set it to zero: \(H^* = \sqrt{\kappa/\lambda} = \sqrt{1.361\times10^6/28.3} = 219\) m. Second derivative \(E''(H) = 2\kappa/H^3 > 0\), so it's a minimum.</p>
+<p><b>Now the constraints.</b> The feasible interval is \(20 \le H \le H_{\text{max}}\), with \(H_{\text{max}} = \min(120\text{ m},\ 87\text{ m from GSD} \le 3\text{ cm})= 87\) m. The critical point 219 m is <i>outside</i> it. On \([20, 87]\), \(E' < 0\) everywhere, so \(E\) keeps falling, and the minimum sits at the endpoint \(H = 87\) m. That's the Extreme Value Theorem in action: check critical points <b>and</b> endpoints. In engineering words, <b>the constraint is active</b>.</p>
+</aside>
+<svg class="chart" id="calc1chart" aria-label="Energy versus altitude for the Lark: smooth model and full model"></svg>
+<p class="small">Solid line: the smooth formula. Dashed: the full simulator (no inspection), with its jumps where \(N\) changes. The gap between them is the turns and the wind. The full model also prefers high altitude, so the closed form told the truth about the trend, but not about the steps.</p>
+<div class="card"><h4>Going further (optional, not quizzed): \(J\) has a corner</h4>
+<p class="small">Take one bottle (\(L = 0.25\) m). It gets the full 12 pixels while \(H \le Lf/(12p) = 60.5\) m. Below that, \(p_d\) is constant and \(E\) falls with \(H\), so \(J = \mathcal I/E\) <b>rises</b>. Above it, \(p_d\) shrinks like \(1/H\) faster than \(E\) falls, so \(J\) <b>falls</b> (quotient rule; the numerator of \(J'\) is negative from 60.5 to 120 m). The best point is the corner at 60.5 m, where \(J'\) doesn't exist, like \(|x|\) at 0. In words: <b>fly as high as you can while the object still gets enough pixels.</b></p>
+<svg class="chart" id="calc2chart" aria-label="Objective versus altitude: simplified one-object model with a corner, and the full model"></svg>
+<p class="small">Both curves are divided by their own maximum. Solid: one bottle, smooth energy (corner at 60.5 m). Dashed: the full simulator, Lark with repasses; its best grid point is 70 m, because the bigger items still have enough pixels there and 70 m needs 6 lines instead of 7.</p></div>
+</section>
+
+<!-- ================= 18 ================= -->
+<section class="step" id="planner" data-title="Lab: planner">
+<h2>15 · Lab: plan a mission</h2>
+<p class="focus">Focus: change one setting at a time and watch the path, the energy bar and \(J\).</p>
+<div class="hypbanner" id="plannerBanner"></div>
+<div class="planner">
+<div>
+<div class="ctlhead">Decisions</div>
+<label for="pAc" class="small">Aircraft</label>
+<select id="pAc"></select>
+<label for="pStrat" class="small">Inspection strategy</label>
+<select id="pStrat"><option value="none">No inspection</option><option value="repass">Repass</option><option value="loiter">Loiter (fixed wing / VTOL)</option><option value="hover">Hover (VTOL / quadcopter)</option></select>
+<div class="ctrl" id="pctl"></div>
+</div>
+<div>
+<svg id="planmap" class="map" viewBox="-110 -6 1220 452" role="img" aria-label="Mission map with the planned path"></svg>
+<div class="maplegend small" id="planmapLegend"></div>
+<div class="status" id="pStatus"></div>
+<div class="small">Energy used vs usable battery (20% reserve kept)</div>
+<div class="batt" id="pBatt"><i></i></div>
+<div class="readout" id="pRead"></div>
+</div>
+</div>
+<div class="predict">
+<h4>Prediction 4 · climb the Lark from 60 m to 80 m (repass)</h4>
+<p>Predict first, then use the altitude slider to check. What happens to the information \(\mathcal I\) and to \(J = \mathcal I/E\)?</p>
+<div class="opts">
+<label><input type="radio" name="d13p4" value="a"> <span>Both go up</span></label>
+<label><input type="radio" name="d13p4" value="b"> <span>\(\mathcal I\) goes down, \(J\) goes up</span></label>
+<label><input type="radio" name="d13p4" value="c"> <span>Both go down</span></label>
+<label><input type="radio" name="d13p4" value="d"> <span>\(\mathcal I\) goes up, \(J\) goes down</span></label>
+</div>
+<button type="button" class="ghost" data-reveal="d13r4">Check</button>
+<div class="reveal" id="d13r4"><b>\(\mathcal I\) goes down and \(J\) goes up</b> (2.72 → 2.40, and 0.292 → 0.300 per Wh). At 80 m the litter and bottles get fewer pixels, so you expect to identify less. But you fly 6 lines instead of 7, so energy falls from 9.3 to 8.0 Wh, and energy fell faster than information. Notice that 80 m with GSD 2.8 cm is allowed, but 90 m (3.1 cm) breaks the 3 cm rule. Two objectives, two different answers: this is why the next screen shows them together.</div>
+</div>
+</section>
+
+<!-- ================= 19 ================= -->
+<section class="step" id="paretolab" data-title="Lab: Pareto">
+<h2>16 · Lab: every mission on one chart</h2>
+<p class="focus">Focus: which missions are not beaten on both energy and information.</p>
+<div class="hypbanner" id="paretoBanner"></div>
+<div class="lab">
+<div>
+<div class="ctrl" id="xctl"></div>
+<div class="kv" id="xRead" style="margin-top:10px"></div>
+</div>
+<div>
+<div class="scroll"><svg id="scat" class="scat" style="min-width:560px" viewBox="0 0 640 400" role="img" aria-label="Scatter of mission energy versus expected information, Pareto front highlighted"></svg></div>
+<div class="shape-legend" id="shapeLegend"></div>
+</div>
+</div>
+<h4>The non-dominated set</h4>
+<div class="scroll"><table id="frontTable"></table></div>
+<p class="small">Each point is one aircraft + strategy + altitude (30 to 120 m in 10 m steps, at the aircraft's default speed). Only feasible missions are drawn. Filled points joined by the line are the Pareto front. Try more blocks of creek (a longer survey): watch the small-battery aircraft drop out as \(E \le E_{\text{bat}}\) starts to bind.</p>
+</section>
+
+<!-- ================= 20 ================= -->
+<section class="step" id="senslab" data-title="Lab: sensitivity">
+<h2>17 · Lab: when is hovering worth it? When is a repass enough?</h2>
+<p class="focus">Focus: move one hypothetical input and see if the winning strategy changes.</p>
+<div class="hypbanner"><b>THIS SCREEN IS ALL ABOUT HYPOTHETICAL INPUTS.</b> The sliders below set the made-up detection numbers used on every lab screen. Nothing here is measured. The point is to learn which ones matter enough to measure first.</div>
+<div class="card"><h4>Sensitivity analysis: does the answer survive a changed assumption?</h4>
+<p>Every model rests on numbers you're not sure of. <b>Sensitivity analysis</b> changes one of them at a time and asks: does my conclusion change? Everyday version: a route to school that is 2 minutes faster. If it is still faster with 20% more traffic, the choice is <b>robust</b>. If it loses as soon as traffic changes a little, it is <b>fragile</b>, and you should measure the traffic before trusting it.</p>
+<p class="small">Two kinds. <b>Local sensitivity</b> is a slope, how fast \(J\) changes per unit of an input (a derivative, like Day 9's sensitivity). <b>Decision sensitivity</b> asks whether the <i>winner</i> changes. For planning, the second one matters most.</p></div>
+<div class="lab">
+<div>
+<label for="sAc" class="small">Aircraft</label>
+<select id="sAc"></select>
+<label for="sParam" class="small">Sweep this input along the chart's x-axis</label>
+<select id="sParam"><option value="hover">c_hover (identification with hover)</option><option value="repass">c_repass</option><option value="loiter">c_loiter</option><option value="none">c_none (no inspection)</option><option value="pmax">p_max (best flag chance)</option><option value="thov">hover time (s)</option></select>
+<div class="ctrl" id="sctl"></div>
+<button type="button" class="ghost" id="sReset" style="margin-top:8px">Reset hypothetical inputs</button>
+</div>
+<div>
+<svg class="chart tall" id="senschart" aria-label="Objective J for each inspection strategy as one hypothetical input changes"></svg>
+<div class="kv" id="sRead" style="margin-top:8px"></div>
+</div>
+</div>
+<div class="predict">
+<h4>Prediction 5 · can a better hover rescue the Stallion VTOL?</h4>
+<p>Pick the Stallion VTOL and sweep \(c_{\text{hover}}\). Before you look: is there any \(c_{\text{hover}} \le 1\) where hovering beats a repass on \(J\) (at 60 m)?</p>
+<div class="opts">
+<label><input type="radio" name="d13p5" value="yes"> <span>Yes, above about 0.9</span></label>
+<label><input type="radio" name="d13p5" value="no"> <span>No, not even at 1.0</span></label>
+</div>
+<button type="button" class="ghost" data-reveal="d13r5">Check</button>
+<div class="reveal" id="d13r5"><b>No.</b> Even a perfect hover (\(c_{\text{hover}} = 1\)) gives \(J \approx 0.080\) per Wh against 0.120 for a repass. Each VTOL hover costs 20 s of hover plus two 10 s transitions at about 550 W: about 6 Wh per object, while a repass costs under 1 Wh. Now switch to the <b>quadcopter</b>: it has no transitions, and hover beats repass once \(c_{\text{hover}}\) passes about 0.74. So the honest answer to "when is hovering worth it?" in this model is: <b>when there's no transition cost, the hover's gain is large, and few objects need it.</b> Hovering also wins on total information (it sits at the top of the Pareto front), so if a single high-risk object <i>must</i> be identified, add that as a constraint rather than hoping the ratio picks it. A repass is enough whenever \(c_{\text{repass}}\) is close to \(c_{\text{hover}}\). That's a question about real images, which is why it should be measured.</div>
+</div>
+<h4>Does the overall winner survive? (best \(J\) over all 200 missions)</h4>
+<div class="scroll"><table class="robust" id="robust"></table></div>
+</section>
+
+<!-- ================= 21 ================= -->
+<section class="step" id="sim" data-title="Simulator step 12">
+<h2>18 · Simulator build, step 12: the integrated mission simulator</h2>
+<p class="focus">Focus: how the earlier steps plug together, and the four pieces you write.</p>
+<div class="grid2">
+<div class="card">
+<h4>The algorithm in words</h4>
+<ol>
+<li>For one aircraft: compute flying power (Day 4) or hover power (Day 9), and usable battery (Day 8).</li>
+<li>From altitude: GSD and swath (Day 10). From sidelap: spacing, number of lines, turn lengths.</li>
+<li>Survey time with upwind and downwind legs.</li>
+<li>For each debris item: risk (Day 12), flag chance (Day 11 style, hypothetical), and its expected information.</li>
+<li>Expected inspections × energy per inspection. Add climb and survey energy.</li>
+<li>Check constraints. Compute \(J = \mathcal I/E\).</li>
+<li>Sweep all aircraft × strategies × altitudes. Keep the Pareto front.</li>
+</ol>
+</div>
+<div class="card">
+<h4>Pseudocode</h4>
+<pre class="code">for aircraft in AIRCRAFT:
+  for strategy allowed for it:
+    for H in 30, 40, ..., 120:
+      n, straight, turns = lawnmower(...)   # gap 1
+      t = survey_time(...)                  # gap 2
+      info = sum of r * p_d * c             # gap 3
+      E = climb + survey + inspections
+      keep if feasible
+front = pareto(missions)                    # gap 4</pre>
+<p class="small">Pieces pasted in and labeled "from Day k (provided)": cruise power (Day 4), battery (Day 8), hover power (Day 9), GSD and swath (Day 10), the detection ramp (Day 11 style), the risk score (Day 12).</p>
+</div>
+</div>
+<div class="scroll"><svg class="fig" style="min-width:646px" viewBox="0 0 680 120" role="img" aria-label="Simulator step 12 as a chain of functions: lawnmower, survey_time, information, energy and constraints, then sweep and pareto">
+<g font-size="13"><g class="fc sl" stroke-width="1.5"><rect x="4" y="30" width="112" height="46" rx="8"/><rect x="140" y="30" width="112" height="46" rx="8"/><rect x="276" y="30" width="112" height="46" rx="8"/><rect x="412" y="30" width="112" height="46" rx="8"/></g>
+<rect x="548" y="30" width="128" height="46" rx="8" class="fa2 sa" stroke-width="2"/>
+<text x="60" y="51" text-anchor="middle" class="b">lawnmower()</text><text x="60" y="68" text-anchor="middle" class="s">gap 1: N, turns</text>
+<text x="196" y="51" text-anchor="middle" class="b">survey_time()</text><text x="196" y="68" text-anchor="middle" class="s">gap 2: wind</text>
+<text x="332" y="51" text-anchor="middle" class="b">info 𝓘</text><text x="332" y="68" text-anchor="middle" class="s">gap 3: r·p_d·c</text>
+<text x="468" y="51" text-anchor="middle" class="b">E, constraints</text><text x="468" y="68" text-anchor="middle" class="s">provided</text>
+<text x="612" y="51" text-anchor="middle" class="b acc">pareto()</text><text x="612" y="68" text-anchor="middle" class="s">gap 4</text>
+<g class="sm" stroke-width="2"><line x1="116" y1="53" x2="138" y2="53"/><line x1="252" y1="53" x2="274" y2="53"/><line x1="388" y1="53" x2="410" y2="53"/><line x1="524" y1="53" x2="546" y2="53"/></g>
+<text x="340" y="104" text-anchor="middle" class="s">provided from Days 4, 8, 9, 10, 11, 12: cruise power, battery, hover power, GSD + swath, detection ramp, risk score</text>
+<text x="290" y="20" text-anchor="middle" class="s">one mission → run 200 times by sweep() →</text></g>
+</svg></div>
+<h4>The heart of today: the dominance test</h4>
+<pre class="code">def pareto(points):
+    front = []
+    for a in points:
+        dominated = any((b["E"] &lt;= a["E"] and b["I"] &gt;= a["I"]) and
+                        (b["E"] &lt; a["E"] or b["I"] &gt; a["I"]) for b in points)
+        if not dominated:
+            front.append(a)
+    return sorted(front, key=lambda p: p["E"])</pre>
+<p class="small">Line by line: for each point <code>a</code>, look for any <code>b</code> that is at least as good on both (less or equal energy, more or equal information) and strictly better on one. If none exists, <code>a</code> is on the front. This compares every pair, so 200 points means 40,000 comparisons, still instant. (The page's JavaScript version below does the same thing.)</p>
+<div class="pylab" data-file="day13_mission_sim.py"></div>
+<p class="small">The Python box runs the file <code>exercises/day13_mission_sim.py</code> right in the page. <b>What to do:</b> press <b>Run my code</b> once. You'll see "TODO" lines: that's expected. Fill the four <code>YOUR CODE</code> gaps in order, press <b>Run my code</b> again, then look for <b>PASS</b> at the end of the output. <code>check()</code> compares your result with the hand calculation from screen 13 (7 lines, 558.6 s) and a 3-point Pareto test, then prints PASS or FAIL. If Python can't load, open the file in any editor; the same gaps are there.</p>
+<details><summary class="small">Show this page's JavaScript <code>pareto()</code> (it drives the lab charts)</summary><pre class="code" id="jsPareto"></pre></details>
+</section>
+
+<!-- ================= 22 ================= -->
+<section class="step" id="mission" data-title="Bigger machines & your mission">
+<h2>19 · Same physics, bigger machines, and what it means for TamAir</h2>
+<p class="focus">Focus: the same four words (objective, variables, constraints, trade-offs) run big aerospace projects; then what today's simulator can and can't tell TamAir.</p>
+<div class="card">
+<h3 style="margin-top:0">Same physics, bigger machines</h3>
+<div class="grid3">
+<div><h4>Design optimization</h4>
+<p class="small">Multidisciplinary design optimization (MDO) tunes aerodynamics, structure and propulsion together, because changing one changes the others. Prof. Joaquim R. R. A. Martins leads the MDO Lab at the University of Michigan, which works on computing derivatives efficiently for gradient-based optimization of aircraft, with goals such as lower environmental impact. A wing can have hundreds of shape variables, far too many to grid, so they follow the gradient uphill (the idea from Day 11).</p></div>
+<div><h4>Satellite coverage</h4>
+<p class="small">The European Space Agency's (ESA's) Sentinel-2 mission uses two satellites in the same orbit. Each image strip is 290 km wide, and together they revisit a spot every 5 days. That's your lawnmower at orbital scale: swath sets how many passes it takes, and two vehicles halve the revisit time.</p></div>
+<div><h4>Fuel reserves</h4>
+<p class="small">Under <a href="https://www.law.cornell.edu/cfr/text/14/91.151" target="_blank" rel="noopener">14 CFR 91.151</a> (Code of Federal Regulations), an airplane flying by visual flight rules (VFR) must be able to reach its first intended landing point and then fly 30 more minutes by day (45 at night). Instrument flight rules (IFR, <a href="https://www.law.cornell.edu/cfr/text/14/91.167" target="_blank" rel="noopener">91.167</a>) add an alternate airport plus 45 minutes, and U.S. airlines have a similar rule of their own (<a href="https://www.law.cornell.edu/cfr/text/14/121.639" target="_blank" rel="noopener">121.639</a>). The reserve is a <b>constraint</b>, not part of the objective, just like your 20%.</p></div>
+</div>
+<div class="card" style="margin:10px 0 8px"><h4>Rockets, and the model rockets you could build</h4>
+<p class="small">A launch is planned the same way: the objective is payload, the decisions are propellant and structure, and peak dynamic pressure \(q\) (Day 4) is a constraint. The National Aeronautics and Space Administration (NASA) and the U.S. Geological Survey (USGS) launched Landsat 9 on an Atlas V rocket in 2021; it maps the land in 185 km wide strips, a lawnmower from orbit that tracks burn scars and coastlines. Model rocketeers sweep too: free simulators such as OpenRocket compare certified motors before a supervised launch under the National Association of Rocketry (NAR) safety code. <b>For your Lark:</b> same three words, objective, decisions, constraints.</p></div>
+<p class="small"><b>For your uncrewed aerial vehicle (UAV) this means:</b> keep the reserve as a hard constraint, use a sweep while the model is small and transparent, and switch to derivatives only when there are too many choices to grid. <b>For the mission:</b> a plan that buys more information per watt-hour covers more creek and shoreline on one charge, so more trash gets found for the same energy.</p>
+</div>
+<div class="grid2">
+<figure class="photo"><img src="img/photos/d13_richardson_bay_aerial.jpg" alt="Aerial view of a calm blue bay surrounded by golden hills, towns and peninsulas, with islands beyond." loading="lazy">
+<figcaption>Richardson Bay in Marin County. Shallow bays and creek mouths like this are where trash collects and where a TamAir <b>coverage</b> survey would fly. <span class="credit">"Aerial view of Richardson Bay, September 2019" by Pi.1415926535, CC BY-SA 3.0, via Wikimedia Commons (resized).</span></figcaption></figure>
+<div>
+<div class="card"><h4>What the model says (hypothetical inputs)</h4>
+<ul>
+<li>For a 40-hectare strip, the Lark with repasses gives the most information per watt-hour, at the highest altitude that still gives small objects enough pixels.</li>
+<li>Hovering is expensive. It can pay off for a quadcopter with a large hover gain; for a VTOL the transitions usually cost more than the extra certainty.</li>
+<li>Over a longer creek, the battery constraint binds and only bigger packs stay feasible.</li>
+</ul></div>
+<div class="card"><h4>What would turn this into research</h4>
+<ul>
+<li><b>\(c_{\text{none}}, c_{\text{repass}}, c_{\text{hover}}\)</b>: the paired aerial study from Day 11 over known, placed objects, counting identifications from one pass, a repass and a hover.</li>
+<li><b>\(p_d\) versus pixels</b>: the same flights at several altitudes give a measured ramp.</li>
+<li><b>Power</b>: log battery current (Day 8) on straight lines and in turns.</li>
+<li><b>Wind</b>: real wind isn't exactly along the lines.</li>
+</ul></div>
+</div></div>
+<p class="small">All flight tests need adult supervision, a legal site and the Federal Aviation Administration (FAA) rules for your type of flying (Day 14 covers them). This page plans nothing real: it's a simulator. Don't load or fly a mission from it.</p>
+</section>
+
+<!-- ================= key terms ================= -->
+<section class="step" id="keyterms" data-title="Key terms">
+<h2>20 · Key terms</h2>
+<p class="focus">Focus: the official words from today, with what each one means on your aircraft.</p>
+<div class="keyterms" data-terms="optimization,objective-function,constraint,pareto,sensitivity-analysis,trade-study,coverage,swath,overlap,gsd,wind-triangle,ground-speed,energy,power,integral,riemann-sum,expected-value,efficiency,figure-of-merit,vtol,assumption,model"></div>
+</section>
+
+<!-- ================= quiz ================= -->
+<section class="step" id="quiz" data-title="Check your understanding">
+<h2>21 · Check your understanding</h2>
+<p class="focus">Focus: ten short questions on today's ideas. Each answer explains itself, so a wrong pick still teaches.</p>
+<p><span class="quizscore"></span></p>
+<div class="checkq" data-answer="c"><p class="qq">1 · In today's mission, which of these is a <b>constraint</b>?</p>
+<div class="opts"><label><input type="radio" name="d13q1" value="a"> \(J = \mathcal I/E\)</label><label><input type="radio" name="d13q1" value="b"> The altitude \(H\)</label><label><input type="radio" name="d13q1" value="c"> \(E \le E_{\text{bat}}\): keep the 20% battery reserve</label><label><input type="radio" name="d13q1" value="d"> The wind speed</label></div>
+<div class="why">A constraint is a rule you can't break, and the reserve is one. \(J\) is the objective (the score), \(H\) is a decision variable (you choose it), and the wind is a scenario input (you don't choose it).</div></div>
+<div class="checkq" data-answer="d"><p class="qq">2 · Mission B uses <b>less</b> energy and gets <b>more</b> information than mission A. What do we say?</p>
+<div class="opts"><label><input type="radio" name="d13q2" value="a"> A and B are both on the Pareto front</label><label><input type="radio" name="d13q2" value="b"> A dominates B</label><label><input type="radio" name="d13q2" value="c"> Neither, because two goals can't be compared</label><label><input type="radio" name="d13q2" value="d"> B dominates A, so A is not on the Pareto front</label></div>
+<div class="why">B is at least as good on both goals and strictly better on one, so B dominates A. Nobody should pick A: B is better for free. The Pareto front is only the missions nothing dominates.</div></div>
+<div class="checkq" data-answer="a"><p class="qq">3 · \(J = \mathcal I/E\), where \(\mathcal I\) has no unit and \(E\) is in watt-hours. What is the unit of \(J\)?</p>
+<div class="opts"><label><input type="radio" name="d13q3" value="a"> 1/Wh (per watt-hour)</label><label><input type="radio" name="d13q3" value="b"> Wh</label><label><input type="radio" name="d13q3" value="c"> W</label><label><input type="radio" name="d13q3" value="d"> J (joules)</label></div>
+<div class="why">A pure number divided by Wh gives 1/Wh: information per watt-hour. Watch the letter J: here it is the objective, not the unit joule.</div></div>
+<div class="checkq" data-answer="b"><p class="qq">4 · Which kind of aircraft is this, and which inspection strategy can it <b>not</b> use?</p><figure class="photo"><img src="img/photos/d13_uav_catapult_launch_rq7.jpg" alt="A small drone climbing away from a launch rail on a trailer, with a soldier watching in the foreground on gravel." loading="lazy"><figcaption><span class="credit">"RQ-7 Launch" by Sgt. Jason Dangel, Public domain, via Wikimedia Commons (resized).</span></figcaption></figure>
+<div class="opts"><label><input type="radio" name="d13q4" value="a"> A quadcopter; it can't repass</label><label><input type="radio" name="d13q4" value="b"> A fixed-wing drone; it can't hover</label><label><input type="radio" name="d13q4" value="c"> A VTOL; it can't loiter</label><label><input type="radio" name="d13q4" value="d"> A helicopter; it can't fly a lawnmower</label></div>
+<div class="why">It's a fixed-wing drone (an RQ-7 Shadow) leaving its launch rail. A wing makes lift only while it moves through the air, so it can repass or loiter but never hover, just like your Lark.</div></div>
+<div class="checkq" data-answer="c"><p class="qq">5 · The swath is \(w = 100\) m and the sidelap is \(o_s = 0.2\). What is the line spacing \(d = (1-o_s)\,w\)?</p>
+<div class="opts"><label><input type="radio" name="d13q5" value="a"> 20 m</label><label><input type="radio" name="d13q5" value="b"> 100 m</label><label><input type="radio" name="d13q5" value="c"> 80 m</label><label><input type="radio" name="d13q5" value="d"> 120 m</label></div>
+<div class="why">\(d = 0.8 \times 100 = 80\) m. Neighboring strips share 20 m, so a small gust or bank doesn't leave a gap. (20 m is the overlap itself, not the spacing.)</div></div>
+<div class="checkq" data-answer="d"><p class="qq">6 · The Lark flies at airspeed \(V = 15\) m/s straight into a \(V_w = 3\) m/s headwind along the line. In \(\vec V_g = \vec V_a + \vec V_w\) (a vector equation), all three arrows are parallel. What is the ground speed?</p>
+<div class="opts"><label><input type="radio" name="d13q6" value="a"> 18 m/s</label><label><input type="radio" name="d13q6" value="b"> 15 m/s</label><label><input type="radio" name="d13q6" value="c"> 3 m/s</label><label><input type="radio" name="d13q6" value="d"> 12 m/s</label></div>
+<div class="why">With the wind straight against you, the arrows point opposite ways, so the magnitudes subtract: \(15 - 3 = 12\) m/s. Downwind they would add to 18 m/s. This shortcut works only when the wind lies exactly along the line.</div></div>
+<div class="checkq" data-answer="a"><p class="qq">7 · A round trip upwind and back downwind takes <b>longer</b> in wind than in still air. Why?</p>
+<div class="opts"><label><input type="radio" name="d13q7" value="a"> You spend more time on the slow upwind leg than you save on the fast downwind leg</label><label><input type="radio" name="d13q7" value="b"> The plane flies a longer path in wind</label><label><input type="radio" name="d13q7" value="c"> Drag is higher when it's windy</label><label><input type="radio" name="d13q7" value="d"> The battery drains faster in wind</label></div>
+<div class="why">Time is distance ÷ speed. At 12 m/s the upwind leg takes 83.3 s, at 18 m/s the downwind leg takes 55.6 s: 138.9 s in total versus 133.3 s in still air. The slow leg costs more than the fast leg saves.</div></div>
+<div class="checkq" data-answer="b"><p class="qq">8 · The Lark draws a constant 50 W for 600 s. Energy is \(E = \int P\,dt\). How much energy is that?</p>
+<div class="opts"><label><input type="radio" name="d13q8" value="a"> 650 J</label><label><input type="radio" name="d13q8" value="b"> 30,000 J (about 8.3 Wh)</label><label><input type="radio" name="d13q8" value="c"> 12 J</label><label><input type="radio" name="d13q8" value="d"> 3,000 J</label></div>
+<div class="why">For constant power the integral is one rectangle: \(50 \times 600 = 30{,}000\) J, and \(30{,}000/3600 \approx 8.3\) Wh. Piecewise-constant power is just a sum of rectangles like this one.</div></div>
+<div class="checkq" data-answer="c"><p class="qq">9 · For the Stallion VTOL, why does hovering over each object lose to a repass on \(J\), even if hover identification is perfect?</p>
+<div class="opts"><label><input type="radio" name="d13q9" value="a"> Hover photos are blurrier than repass photos</label><label><input type="radio" name="d13q9" value="b"> The 20% reserve forbids hovering</label><label><input type="radio" name="d13q9" value="c"> Hover plus two transitions costs about 6 Wh per object, while a repass costs under 1 Wh</label><label><input type="radio" name="d13q9" value="d"> A VTOL can't hover over water</label></div>
+<div class="why">Hovering at about 550 W for 40 s (20 s of hover plus two 10 s transitions) is about 6 Wh each time. The extra certainty is real, but it costs far more than it buys per watt-hour. Hovering does win on total information.</div></div>
+<div class="checkq" data-answer="b"><p class="qq">10 · For your Lark, the smooth energy model is lowest at \(H^* \approx 219\) m, but the GSD rule only allows \(H \le 87\) m. Where is the lowest-energy <b>feasible</b> altitude?</p>
+<div class="opts"><label><input type="radio" name="d13q10" value="a"> 219 m, the critical point</label><label><input type="radio" name="d13q10" value="b"> 87 m, at the edge: the constraint is active</label><label><input type="radio" name="d13q10" value="c"> 20 m, the lowest altitude</label><label><input type="radio" name="d13q10" value="d"> 120 m, the legal limit</label></div>
+<div class="why">219 m is outside the allowed interval \([20, 87]\). Energy keeps falling all the way up to 87 m, so the best feasible point is that endpoint. Always check critical points <b>and</b> endpoints (the Extreme Value Theorem).</div></div>
+<button type="button" class="ghost" data-quiz-reset>Try the quiz again</button>
+</section>
+
+<!-- ================= 24 ================= -->
+<section class="step" id="exercise" data-title="Exercise">
+<h2>22 · Exercise</h2>
+<p class="focus">Focus: answer in your own words. Copy everything at the end and paste it to Claude.</p>
+<div class="q"><label for="q1">1 · Explain in your own words: what are the objective function, the decision variables, the constraints and the feasible set in today's mission? Give one example of each, and one input that is <i>not</i> a decision variable.</label><textarea id="q1"></textarea></div>
+<div class="q"><label for="q2">2 · Units: show that \(J = \mathcal I/E\) has units of 1/Wh, and that \(\kappa/H\) in \(E(H) = \kappa/H + \lambda H\) has units of joules. <span class="hint">Use \([\kappa] = \text{J}\cdot\text{m}\).</span></label><textarea id="q2"></textarea></div>
+<div class="q"><label for="q3">3 · Calculation: the Lark at \(H = 90\) m, \(o_s = 0.3\), \(R_t = 39.7\) m. Find the swath, the spacing, the number of lines, one turn length and the total path length for the 1000 m × 400 m area. <span class="hint">Swath = \(H \times 6.2/4.5\).</span></label><textarea id="q3"></textarea></div>
+<div class="q"><label for="q4">4 · Calculus: for \(E(H) = \kappa/H + \lambda H\), derive the critical point and show it is a minimum. Then explain, using the Extreme Value Theorem, why the best feasible altitude for the Lark is at an endpoint.</label><textarea id="q4"></textarea></div>
+<div class="q"><label for="q5">5 · Vectors vs scalars: in the wind triangle \(\vec V_g = \vec V_a + \vec V_w\), which quantities are vectors? Why is \(V_g = V - V_w\) only true when the wind is exactly along the line? What would you need to do if the wind blew across the lines?</label><textarea id="q5"></textarea></div>
+<div class="q"><label for="q6">6 · Code: explain the dominance test in <code>pareto()</code> line by line. How would you change it for three objectives (energy, information, and time)?</label><textarea id="q6"></textarea></div>
+<div class="q"><label for="q7">7 · Your mission: which hypothetical input would you measure first, and how? Describe a test flight (with supervision and legal rules) that would replace it with a real number.</label><textarea id="q7"></textarea></div>
+<div class="q"><label for="q8">8 · Sensitivity: use screen 17. Name one input whose change flips the best strategy and one that doesn't. What does that tell you about where to spend your measuring effort?</label><textarea id="q8"></textarea></div>
+<div class="q"><label for="q9">9 · Reflection: what did you expect before today? What surprised you? What's still unclear? What would you ask next?</label><textarea id="q9"></textarea></div>
+<button type="button" data-copy="answers">Copy all my answers</button>
+</section>
+
+<!-- ================= 25 ================= -->
+<section class="step" id="wrap" data-title="Wrap-up">
+<h2>23 · Wrap-up</h2>
+<p class="focus">Focus: what you can now do, and what is still assumed.</p>
+<div class="grid2">
+<div class="card"><h4>You should now be able to…</h4>
+<ul>
+<li>Name the objective, decision variables, constraints and feasible set of a planning problem.</li>
+<li>Compute the lines, path length, time with wind and energy of a lawnmower survey.</li>
+<li>Explain why a round trip in wind takes longer than in still air.</li>
+<li>Find a Pareto front by hand and in code, and explain why it isn't one point.</li>
+<li>Use a derivative and the endpoints of an interval to find a constrained optimum (an active constraint).</li>
+<li>Run a sensitivity analysis and say whether a conclusion is robust.</li>
+</ul></div>
+<div class="card"><h4>What we assumed / what is still unknown</h4>
+<ul>
+<li>Every detection and identification number is <b>hypothetical</b>.</li>
+<li>The map and debris are synthetic; risk weights are choices.</li>
+<li>Masses, batteries, drag, efficiencies, wing areas (except the Lark's) are assumptions.</li>
+<li>Turns at the same power as straight flight; wind exactly along the lines; flat ground.</li>
+<li>Quadcopter forward power is a fixed fraction of hover; VTOL transitions are fixed at 10 s.</li>
+</ul></div>
+</div>
+<h4 style="margin-top:16px">Today on one page</h4>
+<div class="scroll"><svg class="fig" style="min-width:646px" viewBox="0 0 680 250" role="img" aria-label="Visual summary: decisions feed geometry, time and energy, and detection and information; these give J and the constraints; a sweep and the Pareto front compare plans; sensitivity checks the answer; Day 14 verifies the code">
+<g font-size="13">
+<rect x="6" y="96" width="120" height="58" rx="9" class="fc sl" stroke-width="1.5"/><text x="66" y="119" text-anchor="middle" class="b">decisions</text><text x="66" y="137" text-anchor="middle" class="s">aircraft, H, V, strategy</text>
+<rect x="160" y="30" width="170" height="58" rx="9" class="fc sl" stroke-width="1.5"/><text x="245" y="53" text-anchor="middle" class="b">lawnmower + wind</text><text x="245" y="71" text-anchor="middle" class="s">N, path, time → energy E</text>
+<rect x="160" y="162" width="170" height="58" rx="9" class="fc sl" stroke-width="1.5"/><text x="245" y="185" text-anchor="middle" class="b">detection × risk</text><text x="245" y="203" text-anchor="middle" class="s">𝓘 = Σ r·p_d·c (hypothetical)</text>
+<rect x="364" y="96" width="140" height="58" rx="9" class="fa2 sa" stroke-width="2.5"/><text x="434" y="119" text-anchor="middle" class="b acc">J = 𝓘 / E</text><text x="434" y="137" text-anchor="middle" class="s">+ constraints</text>
+<rect x="538" y="30" width="136" height="58" rx="9" class="fc sl" stroke-width="1.5"/><text x="606" y="53" text-anchor="middle" class="b">sweep + Pareto</text><text x="606" y="71" text-anchor="middle" class="s">compare 200 plans</text>
+<rect x="538" y="162" width="136" height="58" rx="9" class="fc sl" stroke-width="1.5"/><text x="606" y="185" text-anchor="middle" class="b">sensitivity</text><text x="606" y="203" text-anchor="middle" class="s">does the winner change?</text>
+<g class="sm" stroke-width="2" fill="none"><path d="M126,115 L160,62"/><path d="M126,135 L160,190"/><path d="M330,60 L364,112"/><path d="M330,190 L364,138"/><path d="M504,112 L538,62"/><path d="M606,88 L606,162"/></g>
+<text x="434" y="244" text-anchor="middle" class="acc b">Day 14: test that the code computes all this correctly</text>
+<path d="M538,200 C470,230 440,226 434,230" fill="none" class="sa" stroke-width="2" stroke-dasharray="5 4"/>
+</g></svg></div>
+<div class="card" style="margin-top:14px"><h3>Explore further</h3><ul>
+<li><a href="https://www.youtube.com/watch?v=MC0tq6fNRwU" target="_blank" rel="noopener">Khan Academy: Optimization, box volume (Part 1)</a>: the classic Calc AB/BC optimization problem, with the same "check the endpoints" step as screen 14.</li>
+<li><a href="https://mdolab.engin.umich.edu/" target="_blank" rel="noopener">MDO Lab, University of Michigan</a>: how real aircraft designs are optimized with derivatives when there are too many choices to sweep.</li>
+<li><a href="https://landsat.gsfc.nasa.gov/satellites/landsat-9/" target="_blank" rel="noopener">NASA: Landsat 9</a>: a rocket-launched survey satellite whose swath and revisit time are today's coverage geometry at orbital scale.</li>
+<li><a href="https://openrocket.info/" target="_blank" rel="noopener">OpenRocket</a>: a free model-rocket simulator; trying motors and fins in it is a design sweep like screen 4.</li>
+<li><a href="https://marinedebris.noaa.gov/" target="_blank" rel="noopener">National Oceanic and Atmospheric Administration (NOAA) Marine Debris Program</a>: the U.S. program that studies and removes trash in coasts and waterways, the problem your survey is built for.</li>
+</ul></div>
+<div class="soft" style="margin-top:14px"><b>Before you go:</b> on screen 22, press <b>Copy all my answers</b>, paste them into your chat with Claude, then open <a href="Day14_Verify_Validate_Reflect.html">Day 14</a>.</div>
+<div class="soft" style="margin-top:14px"><b>Next lesson, <a href="Day14_Verify_Validate_Reflect.html">Day 14</a>: verify, validate, reflect.</b> Next time you'll use today's mission simulator to answer the question every engineer must ask before trusting a model: <b>does the code compute what the equations say (verification), and do the equations match the real aircraft (validation)?</b> You'll write automatic tests (does Euler converge? does the energy add up?), sort what's verified from what's only hypothetical, and plan the flights that would turn today's placeholders into data.</div>
+</section>
+
+</main>
+<footer id="lessonfoot" class="wrap"><p>Sources: Flightory product pages (flightory.com/product/lark, /stallion, /moose, /stallion-vtol) via the research-lab aircraft.json; MDO Lab, University of Michigan (<a href="https://mdolab.engin.umich.edu/" target="_blank" rel="noopener">mdolab.engin.umich.edu</a> and its staff page for J. R. R. A. Martins); <a href="https://www.esa.int/Applications/Observing_the_Earth/Copernicus/Sentinel-2" target="_blank" rel="noopener">ESA Sentinel-2 mission page</a>; <a href="https://landsat.gsfc.nasa.gov/satellites/landsat-9/" target="_blank" rel="noopener">NASA Landsat 9 page</a>; 14 CFR <a href="https://www.law.cornell.edu/cfr/text/14/91.151" target="_blank" rel="noopener">91.151</a>, <a href="https://www.law.cornell.edu/cfr/text/14/91.167" target="_blank" rel="noopener">91.167</a>, <a href="https://www.law.cornell.edu/cfr/text/14/121.639" target="_blank" rel="noopener">121.639</a> and <a href="https://www.law.cornell.edu/cfr/text/14/107.51" target="_blank" rel="noopener">107.51</a> (text read at law.cornell.edu). The map, debris and all detection probabilities are synthetic or hypothetical. Lesson written by Claude (AI) for Justin; numbers tagged by source.</p></footer>
+<script src="lark-data.js"></script>
+<script src="course.js"></script>
+<script src="acronyms.js"></script>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/contrib/auto-render.min.js"></script>
+<script src="lab.js"></script>
+<script>
+{
+/* Day 13 lesson code, written by Claude (AI). Mirrors exercises/solutions/day13_mission_sim_solution.py. */
+const $ = id => document.getElementById(id);
+const F = Lab.fmt;
+const G = LARK.v("g"), RHO = LARK.v("rho0");
+const K = { ETA_P: LARK.v("eta_prop"), ETA_D: LARK.v("eta_drive"), FM: LARK.v("FM"), P_AV: LARK.v("P_av"), USABLE: 1 - LARK.v("reserve"), BANK: 30, T_TR: 10, QUAD_FWD: 0.85,
+  F: 4.5e-3, PIX: 1.55e-6, NPIX: 4000, T_EXP: 1e-3, L: 1000, BW: 400, L_APP: 80, N_LOIT: 3, D0: 50, VC: 3 };
+K.WSEN = K.PIX * K.NPIX;
+/* show the shared lark-data.js values wherever the text names them */
+document.querySelectorAll("[data-lark]").forEach(e => { e.textContent = String(LARK.v(e.dataset.lark)); });
+const HYP0 = { pmax: 0.8, nmin: 3, nfull: 12, thov: 20, c: { none: 0.5, repass: 0.7, loiter: 0.8, hover: 0.9 } };
+const HYP = JSON.parse(JSON.stringify(HYP0));
+const CREEK = [[0, 40], [200, 70], [400, 30], [600, 60], [800, 20], [1000, 50]];
+const HAZ = { "battery": 1.0, "e-waste": 0.9, "tire": 0.8, "unknown": 0.7, "container": 0.6, "metal": 0.6, "bag": 0.5, "bottle": 0.4, "litter": 0.2 };
+const ITEMS = [["tire", 120, 95, 0.60], ["bottle", 180, 300, 0.25], ["battery", 260, 80, 0.25], ["bag", 350, 210, 0.40], ["container", 430, 55, 0.50], ["litter", 520, 340, 0.15],
+  ["e-waste", 610, 110, 0.40], ["bottle", 690, 70, 0.25], ["metal", 760, 260, 0.50], ["unknown", 830, 45, 0.30], ["bag", 900, 150, 0.40], ["litter", 960, 370, 0.15]];
+const STRATS = ["none", "repass", "loiter", "hover"];
+const SNAME = { none: "no inspection", repass: "repass", loiter: "loiter", hover: "hover" };
+/* aircraft: [value, tag]. Tags: mfr, manual, assume, derived, constant */
+const AC = {
+  quad: { name: "Generic quadcopter", short: "Quad", kind: "quad", mass: [1.4, "assume"], V: [8, "assume"], Vr: [4, 14], rotors: [4, "assume"], drot: [0.24, "assume"], cells: [4, "assume"], u: [3.7, "constant"], ah: [5.0, "assume"], massRange: null },
+  lark: { name: "Flightory Lark", short: "Lark", kind: "fixed", mass: [LARK.v("m"), "assume"], V: [LARK.v("V"), "assume"], Vr: [12, 20], S: [LARK.v("S"), "manual"], b: [LARK.v("b"), "mfr"], cd0: [LARK.v("CD0"), "assume"], e: [LARK.v("e"), "assume"], cells: [LARK.v("cells"), "mfr"], u: [LARK.v("Vcell_lipo"), "constant"], ah: [5.0, "assume"], massRange: "1.1–3.0", speed: "50–60 km/h" },
+  stallion: { name: "Flightory Stallion", short: "Stallion", kind: "fixed", mass: [2.2, "assume"], V: [18, "assume"], Vr: [14, 22], S: [0.27, "assume"], b: [1.34, "mfr"], cd0: [0.035, "assume"], e: [0.8, "assume"], cells: [4, "mfr"], u: [3.6, "constant"], ah: [10.5, "assume"], massRange: "1.5–3.0", speed: "60–70 km/h" },
+  moose: { name: "Flightory Moose", short: "Moose", kind: "fixed", mass: [3.2, "assume"], V: [18, "assume"], Vr: [14, 22], S: [0.42, "assume"], b: [1.60, "mfr"], cd0: [0.035, "assume"], e: [0.8, "assume"], cells: [6, "assume"], u: [3.6, "constant"], ah: [10.5, "assume"], massRange: "2.0–4.5", speed: "60–70 km/h" },
+  svtol: { name: "Stallion VTOL", short: "Stallion VTOL", kind: "vtol", mass: [2.6, "assume"], V: [18, "assume"], Vr: [15, 22], S: [0.27, "assume"], b: [1.34, "mfr"], cd0: [0.045, "assume"], e: [0.8, "assume"], rotors: [3, "mfr"], drot: [0.203, "assume"], cells: [4, "mfr"], u: [3.6, "constant"], ah: [10.5, "mfr"], massRange: "2.0–3.0", speed: "60–70 km/h" },
+  mvtol: { name: "Moose-sized VTOL (concept)", short: "Moose VTOL", kind: "vtol", mass: [4.2, "assume"], V: [18, "assume"], Vr: [15, 22], S: [0.42, "assume"], b: [1.60, "mfr"], cd0: [0.047, "assume"], e: [0.8, "assume"], rotors: [4, "assume"], drot: [0.254, "assume"], cells: [6, "assume"], u: [3.6, "constant"], ah: [10.5, "assume"], massRange: null, speed: null }
+};
+const KEYS = Object.keys(AC);
+let PL = {}, lastPlan = null, XL = {}, SV = {};
+const v = (ac, k) => ac[k][0];
+
+/* ---- from Day 4 (provided): cruise power ---- */
+function cruiseP(ac, V) {
+  const q = 0.5 * RHO * V * V, S = v(ac, "S"), b = v(ac, "b");
+  const cl = v(ac, "mass") * G / (q * S), k = 1 / (Math.PI * v(ac, "e") * (b * b / S));
+  return q * S * (v(ac, "cd0") + k * cl * cl) * V / (K.ETA_P * K.ETA_D);
+}
+/* ---- from Day 8 (provided): usable battery ---- */
+const batWh = ac => v(ac, "cells") * v(ac, "u") * v(ac, "ah") * K.USABLE;
+/* ---- from Day 9 (provided): hover power ---- */
+function hoverP(ac) {
+  if (!ac.rotors) return null;
+  const A = v(ac, "rotors") * Math.PI * (v(ac, "drot") / 2) ** 2;
+  return Math.pow(v(ac, "mass") * G, 1.5) / Math.sqrt(2 * RHO * A) / (K.FM * K.ETA_D);
+}
+/* ---- from Day 10 (provided): camera ---- */
+const gsd = H => H * K.PIX / K.F;
+const swath = H => H * K.WSEN / K.F;
+/* ---- Day 11 style (provided): HYPOTHETICAL flag chance ---- */
+function pdet(size, H, Vg, h) {
+  const n = size / gsd(H);
+  const ramp = Math.min(1, Math.max(0, (n - h.nmin) / (h.nfull - h.nmin)));
+  const blur = Vg * K.T_EXP / gsd(H);
+  return h.pmax * ramp * (blur > 0 ? Math.min(1, 1 / blur) : 1);
+}
+/* ---- from Day 12 (provided): risk score ---- */
+function distSeg(px, py, ax, ay, bx, by) {
+  const abx = bx - ax, aby = by - ay; let t = ((px - ax) * abx + (py - ay) * aby) / (abx * abx + aby * aby);
+  t = Math.min(1, Math.max(0, t)); return Math.hypot(px - (ax + t * abx), py - (ay + t * aby));
+}
+const creekDist = (x, y) => Math.min(...CREEK.slice(0, -1).map((p, i) => distSeg(x, y, p[0], p[1], CREEK[i + 1][0], CREEK[i + 1][1])));
+const risk = (cat, x, y) => 0.6 * HAZ[cat] + 0.4 * Math.exp(-creekDist(x, y) / K.D0);
+const RISK = ITEMS.map(it => risk(it[0], it[1], it[2]));
+
+/* ---- Day 13: coverage ---- */
+const turnR = V => V * V / (G * Math.tan(K.BANK * Math.PI / 180));
+function lawnmower(width, length, d, R) {
+  const n = Math.ceil(width / d);
+  return { n, straight: n * length, turns: (n - 1) * (Math.PI * R + Math.abs(d - 2 * R)) };
+}
+function surveyTime(n, length, turns, V, Vw) {
+  const up = Math.floor((n + 1) / 2), dn = Math.floor(n / 2);
+  return up * length / (V - Vw) + dn * length / (V + Vw) + turns / V;
+}
+const canDo = (ac, s) => s === "hover" ? (ac.kind === "vtol" || ac.kind === "quad") : s === "loiter" ? (ac.kind === "vtol" || ac.kind === "fixed") : true;
+
+/* ---- Day 13: one mission ---- */
+function mission(o) {
+  const ac = AC[o.key], h = o.hyp || HYP, blocks = o.blocks || 1;
+  const V = o.V ?? v(ac, "V"), m = v(ac, "mass"), Vw = o.Vw ?? 3, sidelap = o.sidelap ?? 0.3, thr = o.thr ?? 0.5, gmax = o.gsdmax ?? 3.0, strat = o.strat;
+  let pFly, pHov = hoverP(ac), R;
+  if (ac.kind === "quad") { pFly = K.QUAD_FWD * pHov; R = 0; } else { pFly = cruiseP(ac, V); R = turnR(V); }
+  const d = swath(o.H) * (1 - sidelap), length = K.L * blocks;
+  const lm = lawnmower(K.BW, length, d, R);
+  const ts = surveyTime(lm.n, length, lm.turns, V, Vw);
+  let info = 0, nInsp = 0; const per = [];
+  ITEMS.forEach((it, i) => {
+    const p1 = pdet(it[3], o.H, V + Vw, h), r = RISK[i], insp = strat !== "none" && r >= thr;
+    info += r * p1 * (insp ? h.c[strat] : h.c.none);
+    if (insp) nInsp += p1;
+    per.push({ p1, r, insp });
+  });
+  info *= blocks; nInsp *= blocks;
+  let eOne = 0, tOne = 0, pOne = 0;
+  if (strat === "repass") { tOne = (2 * Math.PI * R + K.L_APP) / V; pOne = pFly + K.P_AV; }
+  else if (strat === "loiter") { tOne = K.N_LOIT * 2 * Math.PI * R / V; pOne = pFly + K.P_AV; }
+  else if (strat === "hover") { tOne = h.thov + (ac.kind === "vtol" ? 2 * K.T_TR : 0); pOne = pHov + K.P_AV; }
+  eOne = pOne * tOne;
+  const segs = [];
+  let eClimb;
+  if (ac.kind === "fixed") { eClimb = m * G * o.H / (K.ETA_P * K.ETA_D); segs.push({ k: "climb", dt: o.H / K.VC, P: eClimb / (o.H / K.VC) }); }
+  else if (ac.kind === "vtol") {
+    const eW = m * G * o.H / (K.ETA_P * K.ETA_D), eT = K.T_TR * (pHov + K.P_AV); eClimb = eW + 2 * eT;
+    segs.push({ k: "takeoff", dt: K.T_TR, P: pHov + K.P_AV }, { k: "climb", dt: o.H / K.VC, P: eW / (o.H / K.VC) });
+  } else { eClimb = 2 * (o.H / 3) * (pHov + K.P_AV); segs.push({ k: "climb", dt: o.H / 3, P: pHov + K.P_AV }); }
+  segs.push({ k: "survey", dt: ts, P: pFly + K.P_AV });
+  if (nInsp > 0 && tOne > 0) segs.push({ k: "inspections", dt: nInsp * tOne, P: pOne });
+  if (ac.kind === "vtol") segs.push({ k: "landing", dt: K.T_TR, P: pHov + K.P_AV });
+  if (ac.kind === "quad") segs.push({ k: "descent", dt: o.H / 3, P: pHov + K.P_AV });
+  const E = (eClimb + (pFly + K.P_AV) * ts + nInsp * eOne) / 3600, Eb = batWh(ac);
+  const why = [];
+  if (!canDo(ac, strat)) why.push(ac.kind === "fixed" ? "a fixed wing can't hover" : "a quadcopter can't loiter like a wing (use hover)");
+  if (V - Vw < 2) why.push("ground speed into the wind is under 2 m/s");
+  if (o.H < 20 || o.H > 120) why.push("altitude outside 20–120 m");
+  if (gsd(o.H) * 100 > gmax + 1e-9) why.push(`GSD ${F(gsd(o.H) * 100, 2)} cm is above the ${F(gmax, 1)} cm limit`);
+  if (E > Eb) why.push(`needs ${F(E, 1)} Wh but only ${F(Eb, 1)} Wh is usable`);
+  if (o.checkV && (V < ac.Vr[0] || V > ac.Vr[1])) why.push(`speed outside the ${ac.Vr[0]}–${ac.Vr[1]} m/s range assumed for this aircraft`);
+  return { key: o.key, H: o.H, V, strat, R, d, n: lm.n, path: lm.straight + lm.turns, ts, pFly, pHov, E, Eb, nInsp, I: info, J: info / E, feasible: why.length === 0, why, per, segs, tOne, eOne };
+}
+function sweep(sc) {
+  const out = [];
+  KEYS.forEach(key => STRATS.forEach(strat => { if (!canDo(AC[key], strat)) return; for (let H = 30; H <= 120; H += 10) out.push(mission(Object.assign({}, sc, { key, H, strat }))); }));
+  return out;
+}
+function pareto(points) {
+  const front = [];
+  for (const a of points) {
+    const dominated = points.some(b => (b.E <= a.E && b.I >= a.I) && (b.E < a.E || b.I > a.I));
+    if (!dominated) front.push(a);
+  }
+  return front.sort((p, q) => p.E - q.E);
+}
+$("jsPareto").textContent = pareto.toString();
+
+/* ---------- shared helpers ---------- */
+const TAGH = { mfr: `<span class="mfr tg">mfr</span>`, manual: `<span class="mfr tg">manual</span>`, assume: `<span class="assume tg">assume</span>`, derived: `<span class="ver tg">derived</span>`, constant: `<span class="ver tg">constant</span>` };
+const NS = "http://www.w3.org/2000/svg";
+function el(tag, attrs, parent, text) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; if (parent) parent.appendChild(e); return e; }
+const hypLine = () => `<b>HYPOTHETICAL INPUTS.</b> Detection: \\(p_{max}\\) = ${F(HYP.pmax, 2)}, ramp ${HYP.nmin}–${HYP.nfull} px. Identification: \\(c_{none}\\) ${F(HYP.c.none, 2)}, \\(c_{repass}\\) ${F(HYP.c.repass, 2)}, \\(c_{loiter}\\) ${F(HYP.c.loiter, 2)}, \\(c_{hover}\\) ${F(HYP.c.hover, 2)}; hover ${F(HYP.thov, 0)} s. None measured; the map is synthetic. Change them on screen 17.`;
+
+/* ---------- map ---------- */
+const MY = y => 405 - y;
+function drawMap(svgEl, m, opts = {}) {
+  svgEl._m = m; svgEl._opts = opts; watchMap(svgEl);
+  svgEl.innerHTML = "";
+  const rw = svgEl.getBoundingClientRect().width || 700;
+  const k = 1220 / rw;              /* user units per screen pixel */
+  const fs = 12.5 * k;              /* about 12.5 px on screen */
+  const names = rw >= 560;          /* wide: names next to items; narrow: numbers + legend below */
+  const bot = 405 + 2.2 * fs;       /* baseline of the bottom row */
+  svgEl.setAttribute("viewBox", `-110 -6 1220 ${Math.ceil(bot + 0.5 * fs + 6)}`);
+  svgEl.style.fontSize = fs + "px";
+  const acc = Lab.css("--acc"), ink = Lab.css("--ink"), mut = Lab.css("--mut"), line = Lab.css("--line"), card = Lab.css("--card"), soft = Lab.css("--soft");
+  const cid = "mc" + Math.random().toString(36).slice(2);
+  const cp = el("clipPath", { id: cid }, el("defs", {}, svgEl)); el("rect", { x: 0, y: MY(400), width: 1000, height: 400 }, cp);
+  el("rect", { x: 0, y: MY(400), width: 1000, height: 400, fill: soft, stroke: line }, svgEl);
+  const N = m.n, ys = [...Array(N)].map((_, i) => (i + 0.5) * K.BW / N), w = swath(m.H);
+  const g = el("g", { "clip-path": `url(#${cid})` }, svgEl);
+  ys.forEach(y => el("rect", { x: 0, y: MY(y + w / 2), width: 1000, height: w, fill: acc, opacity: 0.09 }, g));
+  el("path", { d: "M" + CREEK.map(p => `${p[0]},${MY(p[1])}`).join(" L"), fill: "none", stroke: acc, "stroke-width": 9, opacity: 0.28, "stroke-linecap": "round" }, svgEl);
+  el("text", { x: 0, y: 405 + 0.95 * fs, style: `fill:${acc};font-weight:600;font-size:${fs}px` }, svgEl, "creek (synthetic)");
+  /* path */
+  let dstr = `M0,${MY(ys[0])}`;
+  ys.forEach((y, i) => {
+    const xe = i % 2 === 0 ? 1000 : 0, dir = i % 2 === 0 ? 1 : -1;
+    dstr += ` L${xe},${MY(y)}`;
+    if (i < N - 1) { const y2 = ys[i + 1], kx = Math.max(4 / 3 * m.R, 6) * dir; dstr += ` C${xe + kx},${MY(y)} ${xe + kx},${MY(y2)} ${xe},${MY(y2)}`; }
+  });
+  el("path", { d: dstr, fill: "none", stroke: acc, "stroke-width": 3, "stroke-linejoin": "round" }, svgEl);
+  /* items */
+  const sc = 1;
+  ITEMS.forEach((it, i) => {
+    const p = m.per[i], cx = it[1], cy = MY(it[2]);
+    if (p.insp) {
+      if (m.strat === "loiter") el("circle", { cx, cy, r: Math.max(m.R, 10) * sc, fill: "none", stroke: ink, "stroke-dasharray": "6 5", "stroke-width": 1.6 }, svgEl);
+      else if (m.strat === "repass") el("ellipse", { cx, cy: cy - Math.max(m.R, 10), rx: Math.max(m.R, 10) + 40, ry: Math.max(m.R, 10), fill: "none", stroke: ink, "stroke-dasharray": "6 5", "stroke-width": 1.6 }, svgEl);
+      else if (m.strat === "hover") { el("circle", { cx, cy, r: 16, fill: "none", stroke: ink, "stroke-width": 2 }, svgEl); el("circle", { cx, cy, r: 22, fill: "none", stroke: ink, "stroke-width": 1 }, svgEl); }
+    }
+    const rad = (5 + 9 * p.r) * Math.max(1, k / 1.8);
+    const c = el("circle", { cx, cy, r: rad, fill: p.insp ? acc : card, stroke: ink, "stroke-width": 1.5 * Math.max(1, k / 2) }, svgEl);
+    el("title", {}, c, `${it[0]} · risk ${F(p.r, 2)} · flag chance ${F(p.p1, 2)} (hypothetical)`);
+    if (!opts.hero) el("text", { x: cx + rad + 3, y: cy - rad * 0.4, style: `font-size:${fs}px;fill:${ink};font-weight:600;paint-order:stroke;stroke:${card};stroke-width:${0.25 * fs}px` }, svgEl, names ? it[0] : String(i + 1));
+  });
+  /* wind + scale */
+  const ly = bot - 0.35 * fs, ah = 0.5 * fs, T = { style: `font-size:${fs}px;fill:${ink}` };
+  el("line", { x1: 1000, y1: ly, x2: 1000 - 5 * fs, y2: ly, stroke: ink, "stroke-width": 2.5 * Math.max(1, k / 2) }, svgEl);
+  el("path", { d: `M${1000 - 5 * fs},${ly} l${ah * 1.4},${-ah} l0,${2 * ah} z`, fill: ink }, svgEl);
+  el("text", Object.assign({ x: 1000 - 5.4 * fs, y: bot, "text-anchor": "end" }, T), svgEl, "wind");
+  el("line", { x1: 0, y1: ly, x2: 100, y2: ly, stroke: ink, "stroke-width": 2 * Math.max(1, k / 2) }, svgEl);
+  el("text", Object.assign({ x: 108, y: bot }, T), svgEl, "100 m");
+  if (names) el("text", { x: 500, y: bot, "text-anchor": "middle", style: `font-size:${fs}px;fill:${mut}` }, svgEl, `${N} lines · ${F(m.path / 1000, 2)} km · synthetic map`);
+  const lg = document.getElementById(svgEl.id + "Legend");
+  if (lg) lg.innerHTML = `<b>${N} lines · ${F(m.path / 1000, 2)} km path</b> (synthetic map). Items, number · name · risk r (● = gets a second look): ` +
+    ITEMS.map((it, i) => `${i + 1} ${it[0]} ${F(m.per[i].r, 2)}${m.per[i].insp ? " ●" : ""}`).join(" · ");
+}
+function watchMap(svgEl) {
+  if (svgEl._ro || !window.ResizeObserver) return;
+  let lastW = 0;
+  svgEl._ro = new ResizeObserver(() => { const w = Math.round(svgEl.getBoundingClientRect().width); if (w > 0 && Math.abs(w - lastW) > 8) { lastW = w; drawMap(svgEl, svgEl._m, svgEl._opts); } });
+  svgEl._ro.observe(svgEl);
+}
+function heroDraw() { drawMap($("heromap"), mission({ key: "lark", H: 60, strat: "repass" }), { hero: true }); }
+heroDraw(); Lab.onTheme(heroDraw);
+
+/* ---------- screen 8: power profile of the worked example ---------- */
+function profPts(m) { const pts = []; let t = 0; m.segs.forEach(s => { pts.push([t / 60, s.P], [(t + s.dt) / 60, s.P]); t += s.dt; }); pts.push([t / 60, 0]); return [[0, 0]].concat(pts); }
+const W0 = mission({ key: "lark", H: 60, strat: "repass" });
+function workDraw() { drawMap($("workmap"), W0); }
+workDraw(); Lab.onTheme(workDraw);
+/* screen 4: grid-search picture (Lark rows, H = 30..120 m) */
+(function grid() {
+  const g = $("d13grid"); const strats = ["none", "repass", "loiter"];
+  const all = strats.flatMap(st => [30, 40, 50, 60, 70, 80, 90, 100, 110, 120].map(H => mission({ key: "lark", H, strat: st })));
+  const best = all.filter(p => p.feasible).reduce((a, b) => b.J > a.J ? b : a);
+  all.forEach(p => {
+    const x = 175 + (p.H - 30) * 5, y = 36 + 40 * strats.indexOf(p.strat);
+    const t = el("text", { x, y: y + 6, "text-anchor": "middle", class: p === best ? "acc b" : "s", style: `font-size:${p === best ? 20 : 16}px` }, g, p === best ? "★" : p.feasible ? "●" : "✕");
+    el("title", {}, t, `Lark · ${SNAME[p.strat]} · ${p.H} m · J ${F(p.J, 3)}${p.feasible ? "" : " · not feasible"}`);
+  });
+})();
+Lab.plot($("profchart"), { xLabel: "time t (min)", yLabel: "battery power P (W)", series: [{ pts: profPts(W0), label: "P(t): area = E = " + F(W0.E, 2) + " Wh" }], legend: true });
+
+/* ---------- screen 12: spec table ---------- */
+(function specs() {
+  const cols = KEYS.map(k => AC[k]);
+  const cell = (val, tag) => `${val}${tag ? TAGH[tag] : ""}`;
+  const rows = [
+    ["Layout", c => (c.kind === "quad" ? "4 rotors" : c.kind === "fixed" ? "fixed wing" : "wing + " + v(c, "rotors") + " lift rotors") + (c.kind === "vtol" ? (c === AC.svtol ? TAGH.mfr : TAGH.assume) : c.kind === "quad" ? TAGH.assume : TAGH.mfr)],
+    ["Mass m (kg)", c => cell(F(v(c, "mass"), 1), c.mass[1]) + (c.massRange ? `<br><span class="small">mfr range ${c.massRange}</span>` : "")],
+    ["Airspeed V (m/s)", c => cell(F(v(c, "V"), 0), c.V[1]) + (c.speed ? `<br><span class="small">mfr ${c.speed}</span>` : "")],
+    ["Span b (m)", c => c.b ? cell(F(v(c, "b"), 2), c.b[1]) : "—"],
+    ["Wing area S (m²)", c => c.S ? cell(F(v(c, "S"), 2), c.S[1]) : "—"],
+    ["Aspect ratio b²/S", c => c.S ? cell(F(v(c, "b") ** 2 / v(c, "S"), 2), "derived") : "—"],
+    ["C_D0", c => c.cd0 ? cell(F(v(c, "cd0"), 3), c.cd0[1]) : "—"],
+    ["Rotor diameter (m)", c => c.drot ? cell(v(c, "rotors") + " × " + F(v(c, "drot"), 3), c.drot[1]) : "—"],
+    ["Battery", c => cell(`${v(c, "cells")}S, ${F(v(c, "ah"), 1)} Ah, ${F(v(c, "u"), 1)} V/cell`, c.ah[1])],
+    ["Usable energy (Wh)", c => cell(F(batWh(c), 1), "derived")],
+    ["Flying power (W)", c => cell(F(c.kind === "quad" ? K.QUAD_FWD * hoverP(c) : cruiseP(c, v(c, "V")), 0), "derived")],
+    ["Hover power (W)", c => c.rotors ? cell(F(hoverP(c), 0), "derived") : "can't hover"],
+    ["Endurance in cruise (min)", c => { const p = (c.kind === "quad" ? K.QUAD_FWD * hoverP(c) : cruiseP(c, v(c, "V"))) + K.P_AV; return cell(F(batWh(c) / p * 60, 0), "derived"); }],
+    ["Turn radius at 30° bank (m)", c => c.kind === "quad" ? "0 (stops)" : cell(F(turnR(v(c, "V")), 0), "derived")]
+  ];
+  $("spectable").innerHTML = `<tr><th>Quantity</th>${cols.map(c => `<th>${c.short}</th>`).join("")}</tr>` + rows.map(r => `<tr><td>${r[0]}</td>${cols.map(c => `<td>${r[1](c)}</td>`).join("")}</tr>`).join("");
+})();
+
+/* ---------- screen 14: calc charts ---------- */
+const LK = AC.lark, Pl = cruiseP(LK, 15) + K.P_AV;
+const kappa = Pl * K.L * K.BW * K.F / (0.7 * K.WSEN * 15), cc = v(LK, "mass") * G / (K.ETA_P * K.ETA_D);
+function calcCharts() {
+  const smooth = [], full = [];
+  for (let H = 20; H <= 250; H += 2) { smooth.push([H, (kappa / H + cc * H) / 3600]); full.push([H, mission({ key: "lark", H, strat: "none", gsdmax: 99 }).E]); }
+  const Hs = Math.sqrt(kappa / cc);
+  Lab.plot($("calc1chart"), { xLabel: "altitude H (m)", yLabel: "energy E (Wh)", yMin: 0, series: [{ pts: smooth, label: "smooth formula" }, { pts: full, dash: true, color: "ink", label: "full simulator" }],
+    vlines: [{ x: 87, label: "GSD 3 cm" }, { x: 120, label: "120 m" }], points: [{ x: Hs, y: (kappa / Hs + cc * Hs) / 3600, label: "H* = " + F(Hs, 0) + " m" }], legend: true });
+  const a = 0.25 * K.F / K.PIX, s2 = [], f2 = [];
+  for (let H = 20; H <= 150; H += 1) {
+    const n = a / H, p = Math.min(1, Math.max(0, (n - 3) / 9));
+    s2.push([H, p / ((kappa / H + cc * H) / 3600)]);
+  }
+  for (let H = 20; H <= 150; H += 5) f2.push([H, mission({ key: "lark", H, strat: "repass", gsdmax: 99, hyp: HYP0 }).J]);
+  const m1 = Math.max(...s2.map(p => p[1])), m2 = Math.max(...f2.map(p => p[1]));
+  Lab.plot($("calc2chart"), { xLabel: "altitude H (m)", yLabel: "J ÷ its maximum", yMin: 0, yMax: 1.3, series: [{ pts: s2.map(p => [p[0], p[1] / m1]), label: "one bottle, smooth" }, { pts: f2.map(p => [p[0], p[1] / m2]), dash: true, color: "ink", label: "full simulator (Lark, repass)" }],
+    points: [{ x: a / 12, y: 1, label: "corner " + F(a / 12, 1) + " m" }], legend: true });
+}
+calcCharts();
+
+/* ---------- screen 15: planner ---------- */
+KEYS.forEach(k => { $("pAc").insertAdjacentHTML("beforeend", `<option value="${k}">${AC[k].name}</option>`); $("sAc").insertAdjacentHTML("beforeend", `<option value="${k}">${AC[k].name}</option>`); });
+$("pAc").value = "lark"; $("sAc").value = "quad";
+const pctl = Lab.sliders($("pctl"), [
+  { id: "pH", label: "Altitude \\(H\\)", min: 20, max: 120, step: 5, value: 60, unit: "m", note: "decision; 120 m ≈ 400 ft" },
+  { id: "pV", label: "Airspeed \\(V\\)", min: 4, max: 22, step: 0.5, value: 15, unit: "m/s", tag: "assume", note: "decision; each aircraft has an assumed allowed range" },
+  { id: "pSig", label: "Sidelap \\(o_s\\)", min: 0, max: 0.6, step: 0.05, value: 0.3, unit: "", note: "decision" },
+  { id: "pThr", label: "Inspect if risk \\(r \\ge\\)", min: 0, max: 1, step: 0.05, value: 0.5, unit: "", note: "decision: which objects deserve a second look" },
+  { id: "pVw", label: "Wind along the lines \\(V_w\\)", min: 0, max: 8, step: 0.5, value: 3, unit: "m/s", tag: "assume", note: "scenario input, not a decision" },
+  { id: "pBlk", label: "Blocks of creek", min: 1, max: 12, step: 1, value: 1, unit: "× 1 km", tag: "assume", note: "scenario: length of the survey" },
+  { id: "pG", label: "Required GSD ≤", min: 1.5, max: 5, step: 0.1, value: 3, unit: "cm", tag: "assume", note: "constraint you set" }
+], vals => { PL = vals; planner(); }, [
+  { label: "Worked example", values: { pH: 60, pV: 15, pSig: 0.3, pThr: 0.5, pVw: 3, pBlk: 1, pG: 3 } },
+  { label: "High and fast", values: { pH: 85, pV: 18, pSig: 0.2 } },
+  { label: "Strong wind", values: { pVw: 7 } }
+]);
+$("pAc").addEventListener("change", () => { const ac = AC[$("pAc").value]; pctl.set({ pV: v(ac, "V") }); });
+$("pStrat").value = "repass";
+$("pStrat").addEventListener("change", () => { planner(); });
+function planner() {
+  if (!$("pAc").value || PL.pH == null) return;
+  const key = $("pAc").value, strat = $("pStrat").value;
+  const m = mission({ key, H: PL.pH, V: PL.pV, sidelap: PL.pSig, thr: PL.pThr, Vw: PL.pVw, blocks: PL.pBlk, gsdmax: PL.pG, strat, checkV: true });
+  lastPlan = m;
+  $("plannerBanner").innerHTML = hypLine(); Lab.math($("plannerBanner"));
+  drawMap($("planmap"), m);
+  const st = $("pStatus"); st.className = "status " + (m.feasible ? "ok" : "bad");
+  st.textContent = m.feasible ? "Feasible: every constraint is met." : "Not feasible: " + m.why.join("; ") + ".";
+  const fr = Math.min(1, m.E / m.Eb); const b = $("pBatt"); b.classList.toggle("over", m.E > m.Eb); b.querySelector("i").style.width = (fr * 100) + "%";
+  $("pRead").innerHTML = [
+    [F(gsd(m.H) * 100, 2) + " cm", "GSD per pixel"], [F(swath(m.H), 0) + " m", "swath w"], [m.n + "", "lines N" + (PL.pBlk > 1 ? " (each " + PL.pBlk + " km)" : "")],
+    [F(m.path / 1000, 2) + " km", "path length"], [F(m.ts / 60, 1) + " min", "survey time"], [F(m.E, 1) + " / " + F(m.Eb, 0) + " Wh", "energy / usable battery"],
+    [F(m.nInsp, 1), "expected inspections"], [F(m.I, 2), "information 𝓘 (hypothetical)"], [F(m.J, 3) + " /Wh", "objective J"]
+  ].map(r => `<div><b>${r[0]}</b><span>${r[1]}</span></div>`).join("");
+  paretoLab();
+}
+Lab.onTheme(planner);
+
+/* ---------- screen 16: Pareto lab ---------- */
+const SHAPES = { quad: "square", lark: "circle", stallion: "triangle", moose: "diamond", svtol: "tridown", mvtol: "cross" };
+function shape(g, kind, x, y, r, fill, stroke) {
+  const a = { fill, stroke, "stroke-width": 1.6 };
+  if (kind === "circle") return el("circle", Object.assign({ cx: x, cy: y, r }, a), g);
+  if (kind === "square") return el("rect", Object.assign({ x: x - r, y: y - r, width: 2 * r, height: 2 * r }, a), g);
+  if (kind === "triangle") return el("path", Object.assign({ d: `M${x},${y - r * 1.2} L${x + r * 1.1},${y + r * 0.8} L${x - r * 1.1},${y + r * 0.8} Z` }, a), g);
+  if (kind === "tridown") return el("path", Object.assign({ d: `M${x},${y + r * 1.2} L${x + r * 1.1},${y - r * 0.8} L${x - r * 1.1},${y - r * 0.8} Z` }, a), g);
+  if (kind === "diamond") return el("path", Object.assign({ d: `M${x},${y - r * 1.3} L${x + r * 1.1},${y} L${x},${y + r * 1.3} L${x - r * 1.1},${y} Z` }, a), g);
+  return el("path", Object.assign({ d: `M${x - r},${y - r} L${x + r},${y + r} M${x + r},${y - r} L${x - r},${y + r}`, "stroke-width": 2.6, stroke: stroke === "none" ? fill : stroke, fill: "none" }), g);
+}
+const xctl = Lab.sliders($("xctl"), [
+  { id: "xBlk", label: "Blocks of creek", min: 1, max: 12, step: 1, value: 1, unit: "× 1 km", tag: "assume", note: "scenario: how long the survey is" },
+  { id: "xVw", label: "Wind \\(V_w\\)", min: 0, max: 8, step: 0.5, value: 3, unit: "m/s", tag: "assume" },
+  { id: "xG", label: "Required GSD ≤", min: 1.5, max: 5, step: 0.1, value: 3, unit: "cm", tag: "assume" },
+  { id: "xThr", label: "Inspect if risk \\(r \\ge\\)", min: 0, max: 1, step: 0.05, value: 0.5, unit: "" }
+], vals => { XL = vals; paretoLab(); }, [{ label: "Default", values: { xBlk: 1, xVw: 3, xG: 3, xThr: 0.5 } }, { label: "Long creek (8 km)", values: { xBlk: 8 } }]);
+function paretoLab() {
+  if (XL.xBlk == null) return;
+  $("paretoBanner").innerHTML = hypLine(); Lab.math($("paretoBanner"));
+  const sc = { blocks: XL.xBlk, Vw: XL.xVw, gsdmax: XL.xG, thr: XL.xThr, sidelap: 0.3 };
+  const all = sweep(sc), feas = all.filter(p => p.feasible), front = pareto(feas), fset = new Set(front);
+  const s = $("scat"); s.innerHTML = "";
+  const acc = Lab.css("--acc"), ink = Lab.css("--ink"), mut = Lab.css("--mut"), line = Lab.css("--line"), card = Lab.css("--card");
+  const m = { l: 58, r: 16, t: 22, b: 46 }, Wd = 640, Hd = 400;
+  if (!feas.length) { el("text", { x: 320, y: 200, "text-anchor": "middle", style: `fill:${ink};font-size:15px` }, s, "No feasible mission: every option breaks a constraint."); $("frontTable").innerHTML = ""; $("xRead").innerHTML = ""; return; }
+  const xMax = Math.max(...feas.map(p => p.E)) * 1.15, xMin = Math.min(...feas.map(p => p.E)) / 1.15, yMax = Math.max(...feas.map(p => p.I)) * 1.12;
+  const lx0 = Math.log10(xMin), lx1 = Math.log10(xMax);
+  const X = e => m.l + (Wd - m.l - m.r) * (Math.log10(e) - lx0) / (lx1 - lx0), Y = i => Hd - m.b - (Hd - m.t - m.b) * i / yMax;
+  const tick = (mx) => { const st = Math.pow(10, Math.floor(Math.log10(mx / 5))); const r = mx / 5 / st; return (r < 1.5 ? 1 : r < 3 ? 2 : r < 7 ? 5 : 10) * st; };
+  const ty = tick(yMax);
+  [1, 2, 3, 5, 7, 10, 15, 20, 30, 50, 70, 100, 150, 200, 300, 500].filter(e => e >= xMin && e <= xMax).forEach(e => { el("line", { x1: X(e), x2: X(e), y1: m.t, y2: Hd - m.b + 4, stroke: line }, s); el("text", { x: X(e), y: Hd - m.b + 17, "text-anchor": "middle" }, s, String(e)); });
+  for (let i = 0; i <= yMax; i += ty) { el("line", { x1: m.l, x2: Wd - m.r, y1: Y(i), y2: Y(i), stroke: line }, s); el("text", { x: m.l - 6, y: Y(i) + 4, "text-anchor": "end" }, s, F(i, ty < 1 ? 1 : 0)); }
+  el("line", { x1: m.l, x2: m.l, y1: m.t, y2: Hd - m.b, stroke: mut }, s);
+  el("text", { x: Wd - m.r, y: Hd - 8, "text-anchor": "end" }, s, "mission energy E (Wh, log scale) · left is better");
+  el("text", { x: m.l, y: 14 }, s, "expected information 𝓘 (hypothetical) ↑");
+  el("polyline", { points: front.map(p => `${X(p.E)},${Y(p.I)}`).join(" "), fill: "none", stroke: acc, "stroke-width": 2.5 }, s);
+  feas.filter(p => !fset.has(p)).forEach(p => { const sh = shape(s, SHAPES[p.key], X(p.E), Y(p.I), 4.5, card, mut); el("title", {}, sh, `${AC[p.key].name} · ${SNAME[p.strat]} · ${p.H} m · E ${F(p.E, 1)} Wh · 𝓘 ${F(p.I, 2)}`); });
+  front.forEach(p => { const sh = shape(s, SHAPES[p.key], X(p.E), Y(p.I), 6, acc, ink); el("title", {}, sh, `ON FRONT: ${AC[p.key].name} · ${SNAME[p.strat]} · ${p.H} m · E ${F(p.E, 1)} Wh · 𝓘 ${F(p.I, 2)}`); });
+  const best = feas.reduce((a, b) => b.J > a.J ? b : a);
+  const callout = (px, py, tx, ty, txt, col) => { el("line", { x1: px, y1: py, x2: tx, y2: ty - 4, stroke: col, "stroke-width": 1 }, s); el("text", { x: tx, y: ty + 8, "text-anchor": "middle", style: `fill:${col};font-weight:600` }, s, txt); };
+  el("circle", { cx: X(best.E), cy: Y(best.I), r: 12, fill: "none", stroke: ink, "stroke-width": 1.5, "stroke-dasharray": "3 3" }, s);
+  callout(X(best.E), Y(best.I) + 12, Math.max(m.l + 40, X(best.E)), Hd - m.b - 26, "best J", ink);
+  if (lastPlan && lastPlan.feasible && lastPlan.E <= xMax && lastPlan.E >= xMin) {
+    el("circle", { cx: X(lastPlan.E), cy: Y(lastPlan.I), r: 9, fill: "none", stroke: acc, "stroke-width": 2.5 }, s);
+    callout(X(lastPlan.E) + 6, Y(lastPlan.I) + 8, Math.min(Wd - 90, X(lastPlan.E) + 110), Hd - m.b - 56, "your plan (screen 15)", acc);
+  }
+  $("frontTable").innerHTML = `<tr><th>Aircraft</th><th>Strategy</th><th>H (m)</th><th>E (Wh)</th><th>𝓘</th><th>J (/Wh)</th></tr>` +
+    front.map(p => `<tr><td>${AC[p.key].name}</td><td>${SNAME[p.strat]}</td><td>${p.H}</td><td>${F(p.E, 2)}</td><td>${F(p.I, 3)}</td><td>${F(p.J, 3)}</td></tr>`).join("");
+  $("xRead").innerHTML = `<span>Missions run</span><span>${all.length}</span><span>Feasible</span><span>${feas.length}</span><span>On the Pareto front</span><span>${front.length}</span><span>Best J</span><span>${AC[best.key].short}, ${SNAME[best.strat]}, ${best.H} m</span>`;
+}
+$("shapeLegend").innerHTML = KEYS.map(k => { const tmp = document.createElementNS(NS, "svg"); tmp.setAttribute("viewBox", "0 0 14 14"); shape(tmp, SHAPES[k], 7, 7, 4.5, "currentColor", "currentColor"); return `<span>${tmp.outerHTML}${AC[k].short}</span>`; }).join("") + `<span>filled = on the Pareto front · dashed ring = best J</span>`;
+Lab.onTheme(paretoLab);
+
+/* ---------- screen 17: sensitivity ---------- */
+const sctl = Lab.sliders($("sctl"), [
+  { id: "sCn", label: "\\(c_{none}\\) (hypothetical)", min: 0.2, max: 1, step: 0.05, value: 0.5, unit: "", tag: "unknown" },
+  { id: "sCr", label: "\\(c_{repass}\\) (hypothetical)", min: 0.2, max: 1, step: 0.05, value: 0.7, unit: "", tag: "unknown" },
+  { id: "sCl", label: "\\(c_{loiter}\\) (hypothetical)", min: 0.2, max: 1, step: 0.05, value: 0.8, unit: "", tag: "unknown" },
+  { id: "sCh", label: "\\(c_{hover}\\) (hypothetical)", min: 0.2, max: 1, step: 0.05, value: 0.9, unit: "", tag: "unknown" },
+  { id: "sPm", label: "\\(p_{max}\\) best flag chance (hypothetical)", min: 0.2, max: 1, step: 0.05, value: 0.8, unit: "", tag: "unknown" },
+  { id: "sTh", label: "Hover time per object", min: 0, max: 60, step: 5, value: 20, unit: "s", tag: "assume" }
+], vals => { SV = vals; HYP.c.none = vals.sCn; HYP.c.repass = vals.sCr; HYP.c.loiter = vals.sCl; HYP.c.hover = vals.sCh; HYP.pmax = vals.sPm; HYP.thov = vals.sTh; sens(); planner(); });
+$("sReset").addEventListener("click", () => sctl.set({ sCn: 0.5, sCr: 0.7, sCl: 0.8, sCh: 0.9, sPm: 0.8, sTh: 20 }));
+$("sAc").addEventListener("change", sens); $("sParam").addEventListener("change", sens);
+function withParam(h, p, x) { const c = JSON.parse(JSON.stringify(h)); if (p === "pmax") c.pmax = x; else if (p === "thov") c.thov = x; else c.c[p] = x; return c; }
+function sens() {
+  if (SV.sCn == null || !$("sAc").value) return;
+  const key = $("sAc").value, p = $("sParam").value, ac = AC[key];
+  const xs = []; const lo = p === "thov" ? 0 : 0.2, hi = p === "thov" ? 60 : 1, stp = (hi - lo) / 40;
+  for (let x = lo; x <= hi + 1e-9; x += stp) xs.push(x);
+  const strats = STRATS.filter(s => canDo(ac, s));
+  const style = { none: { color: "mut", dash: true }, repass: { color: "acc" }, loiter: { color: "ink" }, hover: { color: "acc", dash: true } };
+  const series = strats.map(s => Object.assign({ pts: xs.map(x => [x, mission({ key, H: 60, strat: s, hyp: withParam(HYP, p, x) }).J]), label: SNAME[s] }, style[s]));
+  const cur = p === "pmax" ? HYP.pmax : p === "thov" ? HYP.thov : HYP.c[p];
+  Lab.plot($("senschart"), { xLabel: ($("sParam").selectedOptions[0].textContent.split(" (")[0]) + " →", yLabel: "J (per Wh) at H = 60 m", yMin: 0, series, vlines: [{ x: cur, label: "now" }], legend: true });
+  const now = strats.map(s => mission({ key, H: 60, strat: s }));
+  const bJ = now.reduce((a, b) => b.J > a.J ? b : a), bI = now.reduce((a, b) => b.I > a.I ? b : a);
+  /* crossover hover vs repass along the swept input */
+  let cross = "";
+  if (canDo(ac, "hover")) {
+    const d = xs.map(x => { const h = withParam(HYP, p, x); return mission({ key, H: 60, strat: "hover", hyp: h }).J - mission({ key, H: 60, strat: "repass", hyp: h }).J; });
+    let k = -1; for (let i = 1; i < d.length; i++) if (Math.sign(d[i]) !== Math.sign(d[i - 1])) { k = i; break; }
+    cross = k < 0 ? (d[0] > 0 ? "hover beats repass over the whole range" : "hover never beats repass in this range") : `hover and repass swap near ${F(xs[k - 1] + (xs[k] - xs[k - 1]) * d[k - 1] / (d[k - 1] - d[k]), 2)}`;
+  } else cross = "this aircraft can't hover";
+  $("sRead").innerHTML = now.map(m => `<span>${SNAME[m.strat]}: E ${F(m.E, 1)} Wh, 𝓘 ${F(m.I, 2)}</span><span>J ${F(m.J, 3)}</span>`).join("") +
+    `<span><b>Best by J</b></span><span>${SNAME[bJ.strat]}</span><span><b>Best by total 𝓘</b></span><span>${SNAME[bI.strat]}</span><span><b>Hover vs repass (swept input)</b></span><span style="font-family:inherit">${cross}</span>`;
+  robust();
+}
+function bestOf(h) { const f = sweep({ hyp: h }).filter(p => p.feasible); return f.reduce((a, b) => b.J > a.J ? b : a); }
+function nameOf(p) { return `${AC[p.key].short}, ${SNAME[p.strat]}, ${p.H} m`; }
+function robust() {
+  const base = bestOf(HYP);
+  const tests = [["c_none", "none", 0.1], ["c_repass", "repass", 0.1], ["c_loiter", "loiter", 0.1], ["c_hover", "hover", 0.1], ["p_max", "pmax", 0.1], ["hover time", "thov", 10]];
+  const val = (p) => p === "pmax" ? HYP.pmax : p === "thov" ? HYP.thov : HYP.c[p];
+  $("robust").innerHTML = `<tr><th>Input (hypothetical)</th><th>Lower</th><th>Higher</th><th>Winner changes?</th></tr>` + tests.map(t => {
+    const lo = Math.max(0, val(t[1]) - t[2]), hi = t[1] === "thov" ? val(t[1]) + t[2] : Math.min(1, val(t[1]) + t[2]);
+    const bl = bestOf(withParam(HYP, t[1], lo)), bh = bestOf(withParam(HYP, t[1], hi));
+    const ch = nameOf(bl) !== nameOf(base) || nameOf(bh) !== nameOf(base);
+    return `<tr><td>${t[0]} ${F(val(t[1]), t[1] === "thov" ? 0 : 2)} → ${F(lo, t[1] === "thov" ? 0 : 2)} / ${F(hi, t[1] === "thov" ? 0 : 2)}</td><td>${nameOf(bl)}</td><td>${nameOf(bh)}</td><td>${ch ? "<b>yes</b>" : "no"}</td></tr>`;
+  }).join("") + `<tr><td colspan="4" class="small">Current winner: ${nameOf(base)}, J = ${F(base.J, 3)} per Wh. Default scenario: 1 block, wind 3 m/s, GSD ≤ 3 cm, inspect r ≥ 0.5.</td></tr>`;
+}
+Lab.onTheme(sens);
+planner();
+sens();
+window.D13 = { mission, sweep, pareto, AC, HYP };
+}
+</script>
+</body>
+</html>

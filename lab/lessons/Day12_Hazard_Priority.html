@@ -1,0 +1,1062 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="../../images/logo.png">
+<script src="../firebase-config.js"></script>
+<script src="../cloud.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Day 12 · Which debris matters most?</title>
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="lab.css">
+<style>
+svg .acc{stroke:var(--acc)} svg .accf{fill:var(--acc)} svg .ink{stroke:var(--ink)} svg .inkf{fill:var(--ink)}
+svg .mut{stroke:var(--mut)} svg .mutf{fill:var(--mut)} svg .line{stroke:var(--line)} svg .cardf{fill:var(--card)} svg .softf{fill:var(--soft)} svg .acc2f{fill:var(--acc2)}
+svg text.small{font-size:11px} svg text.b{font-weight:700} svg text.mutt{fill:var(--mut)} svg text.acct{fill:var(--acc)} svg text.on{fill:var(--onacc)}
+.synth{display:inline-block;font-size:12px;font-weight:700;letter-spacing:.04em;border:1px dashed var(--mut);color:var(--mut);border-radius:4px;padding:1px 7px}
+.maplab{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;align-items:start}
+@media(max-width:860px){.maplab{grid-template-columns:minmax(0,1fr)}}
+#map,#heromap{width:100%;height:auto;display:block;touch-action:none}
+table.rank{font-size:13.5px}
+table.rank td,table.rank th{padding:5px 6px}
+table.rank tr.moved td{background:var(--acc2)}
+table.rank tr.sel td{box-shadow:inset 0 2px 0 var(--acc),inset 0 -2px 0 var(--acc);font-weight:600}
+table.rank tr{cursor:pointer}
+.zbar{display:inline-block;height:8px;background:var(--acc);border-radius:3px;vertical-align:1px;margin-right:6px}
+.dec{font-size:11.5px;font-weight:700;border-radius:4px;padding:1px 6px;white-space:nowrap}
+.dec.ins{background:var(--acc);color:var(--onacc)} .dec.rev{border:1px solid var(--acc);color:var(--acc)} .dec.low{color:var(--mut);border:1px dashed var(--mut)}
+.mv{font-family:"SF Mono",Menlo,monospace;font-size:12.5px;font-weight:700;color:var(--acc)}
+#drag{touch-action:none;cursor:crosshair;max-width:640px}
+.legendrow{display:flex;flex-wrap:wrap;gap:14px;font-size:13px;color:var(--mut);margin:8px 0}
+.legendrow svg{vertical-align:-3px}
+.warnbox{border-left:4px solid var(--warn);background:var(--warnbg);border-radius:0 8px 8px 0;padding:12px 16px;margin:14px 0}
+.warnbox h3{margin-top:0;color:var(--warn)}
+pre.code{overflow-x:auto;background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:12px 14px;font-size:13.5px;line-height:1.5}
+.pylab{margin:16px 0}
+.mini{font-size:14px;color:var(--mut)}
+.matrix{display:grid;grid-template-columns:auto repeat(5,minmax(0,1fr));gap:3px;font-size:12px;max-width:520px}
+.matrix div{padding:6px 4px;text-align:center;border-radius:4px;background:var(--soft)}
+.matrix .h{background:none;font-weight:600;color:var(--mut)}
+.matrix .c3{background:var(--acc);color:var(--onacc);font-weight:700}
+.matrix .c2{background:var(--acc2);color:var(--acc);font-weight:700}
+.matrix .c1{background:var(--soft);color:var(--mut)}
+@media(max-width:520px){svg.fig text{font-size:15px} svg.fig text.small{font-size:14.5px} #twoq text,#twoq text.small{font-size:13.5px}}
+</style>
+</head>
+<body data-day="12">
+<header class="lesson-head"><div class="hero">
+  <div>
+    <div id="coursepath"></div>
+    <span class="tag">TamAir Research Lab · Day 12 of 14</span>
+    <h1>Which debris matters most?</h1>
+    <p>Your artificial intelligence (AI) detector finds fifteen things near a creek. You have battery for a few close looks, and a person will have to decide what is safe to pick up. Today you build a score that ranks them, where every number is visible and every weight can be argued with.</p>
+    <div class="plan"><span>10 min · the question</span><span>30 min · probability, expected value, confidence vs hazard</span><span>30 min · distance to a creek, decay with distance</span><span>15 min · the score + worked example</span><span>15 min · calculus</span><span>15 min · map lab</span><span>15 min · code, parallels, exercise</span></div>
+  </div>
+  <figure class="heroviz">
+    <svg id="heromap" viewBox="0 0 640 430" role="img" aria-label="Synthetic map of a creek with fifteen debris detections, ranked by priority score"></svg>
+    <figcaption class="mini" style="padding:4px 4px 0"><span class="synth">SYNTHETIC</span> A made-up site. Numbers in the dots are priority ranks with the default weights.</figcaption>
+  </figure>
+</div></header>
+<main class="wrap">
+
+<!-- 1 -->
+<section class="step" id="question" data-title="The question">
+<h2>1 · Fifteen detections, a few close looks</h2>
+<p class="focus">Focus: the artificial intelligence (AI) tells you what might be there. It does not tell you what to do first.</p>
+<div class="card"><h3>Today at a glance</h3>
+<p><b>What it's about:</b> turning a list of AI detections into a ranked to-do list: which objects deserve a closer look first, and which must always reach a person. <b>Time:</b> about 2 hours (23 screens). Answers save as you go, so you can stop after any screen. <b>By the end you'll be able to:</b> compute an expected value, find an object's distance to a creek with vectors, turn it into a 0–1 nearness, and build and question a transparent priority score.</p></div>
+<div class="card">
+<h3>Last time → today</h3>
+<p><b>Last time (<a href="Day11_How_AI_Learns.html">Day 11</a>):</b> a detector draws boxes around possible trash and gives each one a <b>confidence</b> from 0 to 1. You scored it with precision \(TP/(TP+FP)\) and recall \(TP/(TP+FN)\) (true positives, false positives, false negatives), and saw that a confidence is a score from the model, not a measured certainty.</p>
+<div class="checkq" data-answer="c"><p class="qq">Warm-up 1 · The detector flags 10 boxes. 8 are real trash, 2 are false alarms. What is its precision?</p>
+<div class="opts"><label><input type="radio" name="d12w1" value="a"> <span>0.2</span></label><label><input type="radio" name="d12w1" value="b"> <span>0.25</span></label><label><input type="radio" name="d12w1" value="c"> <span>0.8</span></label><label><input type="radio" name="d12w1" value="d"> <span>it can't be found without the recall</span></label></div>
+<div class="why">Precision asks "of what I flagged, how much was real?": \(8/(8+2) = 0.8\). Recall is a separate question (of the real trash, how much did I find?), and you'd need the missed items for that.</div></div>
+<div class="checkq" data-answer="a"><p class="qq">Warm-up 2 · The detector says "battery, confidence 0.35". What does that 0.35 tell you?</p>
+<div class="opts"><label><input type="radio" name="d12w2" value="a"> <span>how sure the model is that a battery is there, not how dangerous it is</span></label><label><input type="radio" name="d12w2" value="b"> <span>that the object is 35% as dangerous as the worst item</span></label><label><input type="radio" name="d12w2" value="c"> <span>that it is safe to ignore, because it is under 0.5</span></label><label><input type="radio" name="d12w2" value="d"> <span>the exact chance it's a battery, already tested on real photos</span></label></div>
+<div class="why">Confidence is about the <i>image and the model</i>: "is it really there?". It says nothing about harm, and Day 11 showed it hasn't been checked against real aerial data yet. Today you add the second number, hazard.</div></div>
+<p style="margin:10px 0 0"><b>Today:</b> you take that list of detections and decide which matter most, using Day 2's vectors for the distance to water and a weighted score you can tune on a map. Simulator step 11.</p>
+</div>
+<div class="grid2">
+<p class="lead" style="margin:0">Picture a survey flight along a creek. The detector marks fifteen objects, each with a category and a confidence. You can't re-image all of them, and a cleanup crew shouldn't touch some of them at all. Which come first?</p>
+<figure class="photo"><img src="img/photos/d11_plastic_bottle_riverbank.jpg" alt="A white plastic bottle lying in shallow water among dry plant stems at a riverbank." loading="lazy">
+<figcaption>A plastic bottle caught at a riverbank: the kind of object your detector flags near water. <span class="credit">"Plastic bottle stuck on edge of river" by Ivan Radic, CC BY 2.0, via Wikimedia Commons (resized).</span></figcaption></figure>
+</div>
+<div class="predict">
+<h4>Prediction 1 · gut call</h4>
+<p>Which would you look at first: a pile of litter the AI is 95% sure about, 78 m from the creek, or something the AI thinks is a battery with only 35% confidence, 19 m from the creek? Write one or two sentences on why.</p>
+<textarea id="d12p1" aria-label="Prediction 1"></textarea>
+<button type="button" class="ghost" data-reveal="d12r1">Check</button>
+<div class="reveal" id="d12r1">Keep your answer. There's no single right one yet, because it depends on what you value. By screen 12 you will have a number for each item and a rule that says which one gets a closer look. If you picked the battery, today you'll see exactly why that instinct is reasonable even at 35% confidence.</div>
+</div>
+</section>
+
+<!-- 2 -->
+<section class="step" id="intuition" data-title="Two questions">
+<h2>2 · Every detection asks two separate questions</h2>
+<p class="focus">Focus: "Is it really there?" and "How bad is it if it is?" are different questions.</p>
+<div class="grid2">
+<div>
+<p>Think of a smoke alarm. One question is whether there really is a fire (the alarm could be burnt toast). The other is how bad a fire would be. You don't ignore a weak alarm in a room full of fuel cans.</p>
+<p>Debris works the same way. The AI's <b>confidence</b> answers question one. The object's <b>hazard</b> answers question two. A sure-thing candy wrapper and an unsure lithium battery land in different corners of this picture.</p>
+<ul>
+<li><b>Top right</b>: likely there and hazardous. Inspect.</li>
+<li><b>Top left</b>: unsure, but bad if real. <b>Don't dismiss.</b> A human reviews it.</li>
+<li><b>Bottom right</b>: sure, low hazard. Routine cleanup.</li>
+<li><b>Bottom left</b>: unsure and mild. Low priority, but still logged.</li>
+</ul>
+</div>
+<svg class="fig" id="twoq" viewBox="0 0 420 360" role="img" aria-label="Plane with AI confidence on the horizontal axis and hazard on the vertical axis, showing four regions">
+  <rect x="60" y="20" width="160" height="150" class="acc2f"/>
+  <rect x="220" y="20" width="160" height="150" class="accf" opacity=".22"/>
+  <line x1="60" y1="320" x2="390" y2="320" class="ink" stroke-width="1.5"/>
+  <line x1="60" y1="320" x2="60" y2="12" class="ink" stroke-width="1.5"/>
+  <polygon points="390,320 382,316 382,324" class="inkf"/><polygon points="60,12 56,20 64,20" class="inkf"/>
+  <line x1="220" y1="20" x2="220" y2="320" class="mut" stroke-dasharray="3 4"/>
+  <line x1="60" y1="170" x2="380" y2="170" class="mut" stroke-dasharray="3 4"/>
+  <path id="hyp" d="" fill="none" class="acc" stroke-width="2" stroke-dasharray="6 5"/>
+  <text x="220" y="352" text-anchor="middle">AI confidence p (0 to 1)</text>
+  <text x="20" y="170" transform="rotate(-90 20 170)" text-anchor="middle">hazard H (0 to 1)</text>
+  <text x="128" y="62" text-anchor="middle" class="b">human review</text><text x="128" y="82" text-anchor="middle" class="small mutt">unsure, bad if real</text>
+  <text x="300" y="62" text-anchor="middle" class="b">inspect</text><text x="300" y="82" text-anchor="middle" class="small mutt">likely and hazardous</text>
+  <text x="140" y="300" text-anchor="middle" class="b">low priority</text>
+  <text x="300" y="300" text-anchor="middle" class="b">routine cleanup</text>
+  <circle cx="172" cy="20" r="7" class="accf"/><text x="184" y="25" class="small">battery: p = 0.35, H = 1</text>
+  <circle cx="220" cy="110" r="7" class="accf"/><text x="230" y="136" class="small">tire: p = 0.5, H = 0.7</text>
+  <circle cx="364" cy="260" r="7" class="inkf"/><text x="362" y="246" text-anchor="end" class="small">wrapper: p = 0.95, H = 0.2</text>
+  <text x="60" y="336" text-anchor="middle" class="small mutt">0</text><text x="380" y="336" text-anchor="middle" class="small mutt">1</text>
+  <text x="52" y="24" text-anchor="end" class="small mutt">1</text>
+  <text x="384" y="234" text-anchor="end" class="small acct">p × H = 0.35</text>
+</svg>
+</div>
+<p class="mini">The dashed curve joins points where \(p \times H\) is the same (0.35). The unsure battery (\(0.35 \times 1.0\)) and the 50/50 tire (\(0.5 \times 0.7\)) both sit on it: same expected hazard, different situations. The sure wrapper is far below (\(0.95 \times 0.2 = 0.19\)). That is why one number alone isn't enough, and why the decision rule later looks at hazard on its own too.</p>
+</section>
+
+<!-- 3 -->
+<section class="step" id="ev" data-title="Probability & expected value">
+<h2>3 · Probability, then expected value = probability × consequence</h2>
+<p class="focus">Focus: a probability is a number from 0 to 1; to compare uncertain things, multiply each consequence by its chance.</p>
+<div class="grid2">
+<div class="card">
+<h3>Probability: a number from 0 to 1</h3>
+<svg class="fig" viewBox="0 0 360 96" role="img" aria-label="Six die faces, one highlighted: the chance of a six is one out of six">
+  <g id="dice"></g>
+  <text x="180" y="86" text-anchor="middle" class="b">P(six) = 1/6 ≈ 0.17</text>
+</svg>
+<ul>
+<li><b>Range:</b> \(0 \le P \le 1\). 0 = never, 1 = always. No units: it's a ratio of counts.</li>
+<li><b>Long run:</b> roll 600 times and you'll see about 100 sixes.</li>
+<li><b>Complement:</b> \(P(\text{not }A) = 1 - P(A)\). A 0.35 chance it's a battery is a 0.65 chance it isn't.</li>
+</ul>
+<p class="mini" style="margin:0"><b>Number check.</b> 20 flags at confidence 0.35: <b>if</b> that were a true probability, about \(20 \times 0.35 = 7\) would be real batteries. That "if" is big: whether 0.35 really means 35% has to be tested against labeled photos. Until then, confidence is a rough probability <span class="assume">assumption</span>.</p>
+</div>
+<div class="card">
+<h3>Expected value: a raffle, then debris</h3>
+<p>A ticket has a 1-in-100 chance of winning \$50. Over many raffles it's worth on average \(E = p \times C = 0.01 \times \$50 = \$0.50\). <b>Expected value</b> \(E\) = probability \(p\) × consequence \(C\).</p>
+<p>For debris, let the consequence be a hazard value \(H\) from 0 (harmless) to 1 (worst category we track):</p>
+<p class="mini">Symbol note: on Day 10, \(H\) was height above ground. Today \(H\) is hazard. Day 13, which needs both, writes hazard as \(h_{\text{cat}}\).</p>
+<div class="eq">\[ E = p\,H \qquad\text{(scalar equation; dimensionless)} \]</div>
+<table>
+<tr><th>Detection</th><th>\(p\)</th><th>\(H\)</th><th>\(E = pH\)</th></tr>
+<tr><td>Litter, very sure</td><td>0.95</td><td>0.2</td><td>0.19</td></tr>
+<tr><td>Battery, unsure</td><td>0.35</td><td>1.0</td><td>0.35</td></tr>
+<tr><td>Tire, fairly sure</td><td>0.85</td><td>0.7</td><td>0.60</td></tr>
+</table>
+<div class="units">\([p] = 1\) (a ratio), \([H] = 1\) (a scale we chose), so \([E] = 1\). No units, which lets us add it to other 0–1 factors later.</div>
+</div>
+</div>
+<div class="predict">
+<h4>Prediction 2 · expected value</h4>
+<p>A bottle with \(p = 0.92,\ H = 0.4\) or a battery with \(p = 0.35,\ H = 1.0\). Which has the larger expected hazard \(E\)?</p>
+<div class="opts"><label><input type="radio" name="d12p2" value="a"> <span>the bottle</span></label><label><input type="radio" name="d12p2" value="b"> <span>the battery</span></label><label><input type="radio" name="d12p2" value="c"> <span>about equal</span></label></div>
+<button type="button" class="ghost" data-reveal="d12r2">Check</button>
+<div class="reveal" id="d12r2">About equal: bottle \(0.92 \times 0.4 = 0.368\), battery \(0.35 \times 1.0 = 0.35\). Expected value squeezes "unlikely but bad" and "likely but mild" into the same number. That's useful for ranking, but it hides what matters for safety: one of them might start a fire. The next screen is about not losing that information.</div>
+</div>
+</section>
+
+<!-- 5 -->
+<section class="step" id="confhaz" data-title="Confidence vs hazard">
+<h2>4 · Combine confidence and hazard carefully</h2>
+<p class="focus">Focus: low confidence lowers the expected hazard, but it must never make a possibly dangerous item disappear.</p>
+<div class="grid2">
+<div class="card">
+<h3>Two different quantities</h3>
+<ul>
+<li><b>Confidence \(p\)</b>: about the <i>image</i> and the <i>model</i>. It drops with blur, distance, shadows, and with objects unlike the training photos (Day 11's ground-to-aerial domain shift).</li>
+<li><b>Hazard \(H\)</b>: about the <i>object</i> and the <i>place</i>. A battery is just as hazardous whether or not the camera saw it clearly.</li>
+</ul>
+<p>Multiplying them, \(E = pH\), is honest about the average. But averages can hide tails. A 35% battery means "there is a real chance of a fire-risk object here."</p>
+</div>
+<div class="card">
+<h3>Why uncertain + possibly hazardous means inspect</h3>
+<p>Compare the two mistakes:</p>
+<ul>
+<li><b>Inspect and it's nothing</b> (a false positive): you spend a minute of battery on a repass, or a person looks at a photo.</li>
+<li><b>Dismiss and it's real</b> (a false negative): a damaged battery stays by the water.</li>
+</ul>
+<p>The second costs far more. When mistakes have unequal costs, you set the rule so that the expensive mistake is rare. So the rule today has a separate line: <b>if the category is hazardous and the confidence isn't negligible, send it to a human, whatever the score.</b></p>
+</div>
+</div>
+<div class="units">Confidence and hazard are both dimensionless numbers from 0 to 1, but they are not the same kind of number: \(p\) is (roughly) a probability, \(H\) is a judgment on a scale we chose. Keep them as separate columns in every table, even after you combine them.</div>
+</section>
+
+<!-- 6 -->
+<section class="step" id="categories" data-title="Hazard categories">
+<h2>5 · Nine categories, each with a reason</h2>
+<p class="focus">Focus: every hazard number below is a judgment. The reason next to it is what makes it defensible.</p>
+<div class="scroll"><table>
+<thead><tr><th>Category</th><th>\(H\) <span class="assume">assumption</span></th><th>Why it can harm water and wildlife (qualitative)</th><th>Source</th></tr></thead>
+<tbody>
+<tr><td><b>Battery</b> (esp. lithium-ion)</td><td>1.0</td><td>Fire risk when crushed or damaged; the Environmental Protection Agency (EPA) warns that even used batteries "can have enough energy to injure or start fires." Belongs at hazardous-waste collection, never in the trash.</td><td>EPA, Used Lithium-Ion Batteries</td></tr>
+<tr><td><b>E-waste</b></td><td>0.8</td><td>Electronics can contain lead, mercury, cadmium and arsenic; EPA notes "toxic materials leaching into the environment" from poor handling. Often contains batteries too.</td><td>EPA, Cleaning Up Electronic Waste</td></tr>
+<tr><td><b>Tire</b></td><td>0.7</td><td>Tire wear releases 6PPD, which forms 6PPD-quinone, "toxic enough to quickly kill some fish" and linked to coho salmon deaths in stormwater. Tires hold stagnant water where mosquitoes breed; tire fires are hard to put out.</td><td>EPA 6PPD-quinone page; EPA archived scrap-tire page</td></tr>
+<tr><td><b>Container</b> (jug, can, drum)</td><td>0.6</td><td>Unknown contents. Paints, oils, cleaners and pesticides are household hazardous waste; pouring them on the ground or into storm drains pollutes water.</td><td>EPA, Household Hazardous Waste</td></tr>
+<tr><td><b>Unknown</b></td><td>0.5</td><td>Set in the middle on purpose: "can't tell" must not quietly mean "harmless."</td><td>design choice</td></tr>
+<tr><td><b>Bag / plastic film</b></td><td>0.5</td><td>The National Oceanic and Atmospheric Administration (NOAA) notes that animals get entangled in debris and swallow it, which "can block their stomach." Film breaks into smaller pieces.</td><td>NOAA Marine Debris Program, Impacts</td></tr>
+<tr><td><b>Metal</b></td><td>0.4</td><td>Sharp edges (a hazard to the person collecting it) and corrosion. Mostly a physical hazard.</td><td>qualitative, not sourced</td></tr>
+<tr><td><b>Bottle</b></td><td>0.4</td><td>Plastic debris "degrades into smaller and smaller pieces" (NOAA). Pieces under 5 mm are called microplastics. Small pieces can be swallowed by wildlife.</td><td>NOAA Marine Debris; NOAA Ocean Service</td></tr>
+<tr><td><b>General litter</b></td><td>0.2</td><td>Wrappers, paper, small plastic. Same pathways as bottles but less mass per item. Quantity matters more than any single piece.</td><td>NOAA (as above)</td></tr>
+</tbody></table></div>
+<p class="mini" style="margin-top:10px">The <b>order</b> follows the sources (fire and toxic chemistry above physical harm above slow fragmentation). The <b>exact numbers</b> 1.0, 0.8, … are our assumption. Nobody has published "a tire is 0.7." Change them and defend your change; that's the point of a transparent score. The EPA and NOAA pages are listed in the footer.</p>
+<div class="photos">
+<figure class="photo"><img src="img/photos/d08_lipo_pack_3s.jpg" alt="A red shrink-wrapped flat battery pack with a white label reading 11.1 V and 3200 mAh, lying above a metal ruler." loading="lazy">
+<figcaption><b>Battery (H = 1.0):</b> a lithium-polymer (LiPo) battery pack, the same family as the packs that power first-person-view (FPV) planes. Crushed or wet, it is a fire risk. <span class="credit">"Lithium polymer battery (11.1 volts)" by Achimd, Public domain, via Wikimedia Commons (resized).</span></figcaption></figure>
+<figure class="photo"><img src="img/photos/d12_electronic_waste.jpg" alt="A jumble of broken circuit boards, plastic casings and electronic parts on dark ground." loading="lazy">
+<figcaption><b>E-waste (H = 0.8):</b> broken circuit boards and casings at a dump site in Ghana. <span class="credit">"Electronic waste at Agbogbloshie, Ghana" by Muntaka Chasant, CC BY-SA 4.0, via Wikimedia Commons (resized).</span></figcaption></figure>
+<figure class="photo"><img src="img/photos/d12_discarded_tires_shoreline.jpg" alt="A muddy tidal shoreline covered with dozens of half-buried old tires." loading="lazy">
+<figcaption><b>Tires (H = 0.7):</b> dumped on the shoreline of Baltimore Harbor, from an EPA photo project in the 1970s. Big, dark and round, so easier to spot from the air. <span class="credit">"DISCARDED TIRES LITTER THE SHORELINE OF THE MIDDLE BRANCH OF BALTIMORE HARBOR NEAR WATERVIEW AVENUE - NARA - 547683" by Jim Pickerell, Public domain, via Wikimedia Commons (resized).</span></figcaption></figure>
+</div>
+</section>
+
+<!-- 7 -->
+<section class="step" id="distance" data-title="Distance to a creek">
+<h2>6 · How far is the object from the creek?</h2>
+<p class="focus">Focus: the closest point on a straight piece of creek is found by projecting onto it, then clamping to its ends.</p>
+<p>A real creek curves. We model its centerline as a <b>polyline</b>: points joined by straight segments. Find the distance to each segment, then keep the smallest. So everything reduces to one problem: <b>point to segment</b>.</p>
+<div class="grid2">
+<svg class="fig" viewBox="0 0 440 300" role="img" aria-label="Segment from A to B, point P above it, vector u along the segment, vector r from A to P, closest point C, perpendicular distance d">
+  <defs>
+    <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--acc)"/></marker>
+    <marker id="ahk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" style="fill:var(--ink)"/></marker>
+  </defs>
+  <line x1="50" y1="230" x2="390" y2="230" class="acc" stroke-width="10" stroke-linecap="round" opacity=".18"/>
+  <line x1="50" y1="230" x2="384" y2="230" class="acc" stroke-width="2.5" marker-end="url(#ah)"/>
+  <line x1="50" y1="230" x2="198" y2="88" class="ink" stroke-width="2" marker-end="url(#ahk)"/>
+  <line x1="200" y1="86" x2="200" y2="230" class="ink" stroke-dasharray="5 4" stroke-width="1.6"/>
+  <polyline points="200,218 212,218 212,230" fill="none" class="mut"/>
+  <circle cx="50" cy="230" r="5" class="inkf"/><circle cx="390" cy="230" r="5" class="inkf"/>
+  <circle cx="200" cy="86" r="6" class="accf"/><circle cx="200" cy="230" r="5" class="accf"/>
+  <text x="40" y="254" text-anchor="middle" class="b">A</text><text x="398" y="254" text-anchor="middle" class="b">B</text>
+  <text x="208" y="78" class="b">P (detection)</text>
+  <text x="200" y="254" text-anchor="middle" class="b">C (closest)</text>
+  <text x="290" y="222" class="acct b">u⃗ = B⃗ − A⃗</text>
+  <text x="80" y="150" class="b">r⃗ = P⃗ − A⃗</text>
+  <text x="208" y="165">d</text>
+  <text x="125" y="276" text-anchor="middle" class="small mutt">t |u⃗|</text>
+  <line x1="50" y1="268" x2="200" y2="268" class="mut"/>
+  <text x="220" y="30" text-anchor="middle" class="small mutt">creek segment drawn as the shaded band</text>
+</svg>
+<ol class="steps">
+<li><b>Vectors from A.</b> \(\vec u = \vec B - \vec A\) runs along the segment. \(\vec r = \vec P - \vec A\) points to the detection. Both in meters, both vectors.</li>
+<li><b>Any point on the line</b> is \(\vec A + t\,\vec u\) for a scalar \(t\) (no units). \(t = 0\) is A, \(t = 1\) is B. Here \(t\) is a position along the segment, not time.</li>
+<li><b>Project.</b> The shadow of \(\vec r\) on \(\vec u\) gives the closest point on the infinite line:
+\[ t^* = \frac{\vec r\cdot\vec u}{\vec u\cdot\vec u} = \frac{r_x u_x + r_y u_y}{u_x^2 + u_y^2} \]
+(scalar equation; the dot product from Day 11). Screen 13 derives this with a derivative.</li>
+<li><b>Clamp</b> to the segment: \(t = \min(1, \max(0, t^*))\).</li>
+<li><b>Distance:</b> \(\vec C = \vec A + t\vec u\), and \(d = |\vec P - \vec C|\) (a magnitude, never negative).</li>
+</ol>
+</div>
+<div class="units">\([\vec r\cdot\vec u] = \text{m}\cdot\text{m} = \text{m}^2\) and \([\vec u\cdot\vec u] = \text{m}^2\), so \(t^*\) is dimensionless, as a fraction of the segment should be. \([d] = \text{m}\).</div>
+<div class="card"><b>Number check.</b> \(\vec A = (0, 0)\), \(\vec B = (10, 0)\), \(\vec P = (3, 4)\) m. \(\vec u = (10, 0)\), \(\vec r = (3, 4)\). \(t^* = (3\cdot10 + 4\cdot0)/(100) = 0.3\). \(\vec C = (3, 0)\), \(d = |(0, 4)| = 4\) m. Now \(\vec P = (-3, 4)\): \(t^* = -0.3\), clamp to 0, \(\vec C = \vec A\), \(d = \sqrt{9 + 16} = 5\) m.</div>
+</section>
+
+<!-- 8 -->
+<section class="step" id="dragdemo" data-title="Drag the point">
+<h2>7 · Drag the detection and watch the projection</h2>
+<p class="focus">Focus: watch \(t^*\) leave the range 0 to 1, and see the closest point stop at the end of the segment.</p>
+<div class="lab">
+<div>
+<svg id="drag" class="fig" viewBox="0 0 440 300" role="img" aria-label="Interactive: drag point P; the closest point C on segment AB and the distance d update"></svg>
+<p class="mini">Drag P (the filled dot) with a mouse or a finger. Coordinates are in meters; the grid is 10 m.</p>
+</div>
+<div>
+<div class="readout">
+<div><b id="dg_t">—</b><span>\(t^*\) (unclamped)</span></div>
+<div><b id="dg_tc">—</b><span>\(t\) used (clamped)</span></div>
+<div><b id="dg_d">—</b><span>distance \(d\)</span></div>
+<div><b id="dg_case">—</b><span>which case</span></div>
+</div>
+<p id="dg_txt" class="mini"></p>
+<div class="predict">
+<h4>Prediction 3 · past the end</h4>
+<p>Drag P so it sits to the right of B, beyond the end of the segment. Before you do: where will the closest point C be?</p>
+<div class="opts"><label><input type="radio" name="d12p3" value="a"> <span>straight below P, on the extended line</span></label><label><input type="radio" name="d12p3" value="b"> <span>exactly at B</span></label><label><input type="radio" name="d12p3" value="c"> <span>at the middle of AB</span></label></div>
+<button type="button" class="ghost" data-reveal="d12r3">Check</button>
+<div class="reveal" id="d12r3">At B. \(t^*\) goes above 1, which would put the foot of the perpendicular past the end of the creek segment, where there is no water in this piece. Clamping sets \(t = 1\), so \(\vec C = \vec B\) and \(d = |\vec P - \vec B|\). In the polyline, the next segment usually starts at B and may be even closer.</div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- 9 -->
+<section class="step" id="decay" data-title="Decay with distance">
+<h2>8 · Closer to water matters more: exponential decay</h2>
+<p class="focus">Focus: \(N = e^{-d/d_0}\) turns a distance in meters into a nearness from 1 (at the water) toward 0 (far away).</p>
+<div class="lab">
+<div>
+<p>Rain carries loose material downhill toward channels (EPA describes nonpoint-source pollution as rainfall "moving over and through the ground," picking up pollutants and carrying them to rivers and lakes). Something on the bank is more likely to end up in the creek than something 80 m away. We want a factor that:</p>
+<ul><li>is 1 at the water's edge,</li><li>falls smoothly as \(d\) grows,</li><li>never goes negative and never quite hits 0.</li></ul>
+<figure class="photo"><img src="img/photos/d12_storm_drain_outfall.jpg" alt="A concrete storm drain outlet with a metal grate, set in a mossy bank and opening into a river." loading="lazy">
+<figcaption>A <b>storm drain outfall</b>: runoff from streets pours straight into a river. Runoff is the path that carries loose trash to water. <span class="credit">"Storm drain discharging into the River Brent - geograph.org.uk - 1068344" by J Taylor, CC BY-SA 2.0, via Wikimedia Commons (resized).</span></figcaption></figure>
+<div class="eq">\[ N(d) = e^{-d/d_0} \qquad\text{(scalar; } d \ge 0\text{)} \]</div>
+<p>\(d_0\) is the <b>decay length</b> [m]. At \(d = d_0\), \(N = e^{-1} \approx 0.37\). Nearness halves every \(d_{1/2} = d_0\ln 2 \approx 0.69\,d_0\).</p>
+<div class="units">The exponent must be a pure number: \([d/d_0] = \text{m}/\text{m} = 1\). That's why \(d_0\) has to carry meters. \([N] = 1\).</div>
+<p class="mini">Why 30 m by default? <span class="assume">assumption</span> We have no transport data for this site. 30 m means an item on the bank counts fully, and one 70 m back counts about a tenth. Day 13 uses a gentler 50 m in its simplified two-factor score and says why there. Slide it and see how much the ranking cares (screen 14).</p>
+</div>
+<div>
+<div class="ctl ctrl" id="ctl_decay"></div>
+<svg class="chart" id="ch_decay" aria-label="Plot of nearness N against distance d"></svg>
+<div class="readout"><div><b id="dc_half">—</b><span>half distance \(d_0\ln2\)</span></div><div><b id="dc_at30">—</b><span>\(N\) at \(d = 30\) m</span></div><div><b id="dc_slope">—</b><span>slope at the water, \(-1/d_0\)</span></div></div>
+<div class="predict">
+<h4>Prediction 4 · one decay length away</h4>
+<p>With any \(d_0\), what is \(N\) when the item is exactly \(d_0\) from the creek?</p>
+<div class="opts"><label><input type="radio" name="d12p4" value="a"> <span>0.50</span></label><label><input type="radio" name="d12p4" value="b"> <span>about 0.37</span></label><label><input type="radio" name="d12p4" value="c"> <span>0</span></label></div>
+<button type="button" class="ghost" data-reveal="d12r4">Check</button>
+<div class="reveal" id="d12r4">About 0.37: \(e^{-d_0/d_0} = e^{-1} = 0.368\). It doesn't depend on \(d_0\) at all, which is what "decay length" means. One half happens a bit sooner, at \(0.69\,d_0\). Same idea as Day 3's \(v = v_0e^{-kt}\), with distance in place of time.</div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- 10 -->
+<section class="step" id="model" data-title="The score">
+<h2>9 · The model: four factors, four visible weights</h2>
+<p class="focus">Focus: put every factor on the same 0–1 scale, then add them with weights you can see and change.</p>
+<div class="grid2">
+<div class="card">
+<h3>Step 1 · Normalize each factor to 0–1</h3>
+<p>You can't add meters to counts. So each factor is first turned into a pure number from 0 to 1. The general recipe is <b>min-max normalization</b>, clipped:</p>
+<div class="eq">\[ f = \min\!\left(1, \max\!\left(0, \frac{x - x_{\text{min}}}{x_{\text{max}} - x_{\text{min}}}\right)\right) \]</div>
+<ul>
+<li>\(E = pH\): already 0–1.</li>
+<li>\(N = e^{-d/d_0}\): already 0–1.</li>
+<li>\(R\), <b>runoff</b>: from the ground slope toward the creek, 0 (flat or sloping away) to 1 (steep toward water). Qualitative; on the synthetic map it's just given. A real version would come from a terrain model. (Symbol note: on Day 11, \(R\) meant recall. Today \(R\) is runoff, and \(N\) is nearness, not a count.)</li>
+<li>\(Q = \min(1, n/n_{\text{max}})\), <b>quantity</b>: count \(n\) with \(x_{\text{min}} = 0\), \(x_{\text{max}} = n_{\text{max}} = 10\) <span class="assume">assumption</span>. Size could enter the same way (a big drum vs a cap).</li>
+</ul>
+</div>
+<div class="card">
+<h3>Step 2 · Weighted sum</h3>
+<div class="eq">\[ Z = \frac{w_E E + w_N N + w_R R + w_Q Q}{w_E + w_N + w_R + w_Q} \]</div>
+<p class="mini">Scalar equation. \(Z\) is the <b>priority score</b> (not \(S\), which in this course is wing area).</p>
+<p>Dividing by the sum of the weights makes \(Z\) a <b>weighted average</b>: if every factor is 1, \(Z = 1\); if every factor is 0, \(Z = 0\). So \(Z\) always stays in 0–1, whatever weights you pick.</p>
+<p>Defaults <span class="assume">assumption</span>: \(w_E = 0.45,\ w_N = 0.30,\ w_R = 0.10,\ w_Q = 0.15\) (they sum to 1).</p>
+<div class="units">Every \(f\) is dimensionless and every \(w\) is dimensionless, so \([Z] = 1\).</div>
+</div>
+</div>
+<div class="card" style="margin-top:16px">
+<h3>Step 3 · The decision rule</h3>
+<ol>
+<li><b>Inspect</b> if \(Z \ge T_{\text{ins}} = 0.50\). "Inspect" means get a better look (a repass, a lower or slower pass, or a trained person), not "pick it up."</li>
+<li>Otherwise <b>human review</b> if \(Z \ge T_{\text{rev}} = 0.30\), <b>or</b> if \(H \ge H_{\text{flag}} = 0.7\) and \(p \ge p_{\text{min}} = 0.15\). This second test is screen 4's rule: a possibly hazardous item is never auto-dismissed.</li>
+<li>Otherwise <b>low priority</b>: logged and kept, just not first.</li>
+</ol>
+<p class="mini" style="margin:0">All four thresholds are <span class="assume">assumption</span>. Below \(p_{\text{min}}\) we treat a detection as likely noise; it still appears in the log.</p>
+</div>
+</section>
+
+<!-- 11 -->
+<section class="step" id="options" data-title="Ways to rank">
+<h2>10 · Ways to rank, and who decides</h2>
+<p class="focus">Focus: a weighted score is one choice among several. Know the options and why we picked this one.</p>
+<div class="scroll"><table>
+<thead><tr><th>Method</th><th>What it is</th><th>Pros</th><th>Cons</th></tr></thead>
+<tbody>
+<tr><td><b>Transparent weighted score</b> (today)</td><td>Normalized factors added with visible weights, plus a rule</td><td>Every number can be read and argued with. Needs no training data. Easy to test (you'll write check()).</td><td>Weights are judgment. Assumes factors trade off linearly. Can rank badly if a factor is missing.</td></tr>
+<tr><td><b>Risk matrix</b></td><td>A grid of likelihood categories × severity categories; each cell is colored high / medium / low by policy (used by the Federal Aviation Administration (FAA) and the National Aeronautics and Space Administration (NASA), screen 18)</td><td>Simple, standard, quick to explain to a group. Keeps "how bad" visible on its own axis.</td><td>Coarse: many items land in the same cell, so it can't order them. Category edges are judgment too. Ignores distance unless you fold it into likelihood.</td></tr>
+<tr><td><b>Machine-learned ranking</b></td><td>A model trained on past cases where experts said what mattered most</td><td>Can find patterns people miss. Improves with data.</td><td>Needs many labeled, real cases (TamAir doesn't have them yet). Hard to explain why one item ranked higher. Can learn the biases in its data.</td></tr>
+</tbody></table></div>
+<div class="scroll" style="margin-top:14px"><table>
+<thead><tr><th>Who decides</th><th>Pros</th><th>Cons</th></tr></thead>
+<tbody>
+<tr><td><b>Automatic decision</b> (the code acts on its own)</td><td>Fast, consistent, scales to thousands of detections, works while the drone is still flying (e.g. "repass now").</td><td>Mistakes repeat silently. Can't see chemistry or damage. Nobody is accountable for a wrong "dismiss."</td></tr>
+<tr><td><b>Human review</b> (a person decides from the ranked list)</td><td>Judgment, context, local knowledge, responsibility. Can call the right authority.</td><td>Slow, gets tired, can be inconsistent. Needs the list to be short and well ordered.</td></tr>
+</tbody></table></div>
+<div class="card" style="margin-top:14px"><b>What applies to you.</b> With no labeled field data yet, a learned ranking isn't an option, and a risk matrix can't order fifteen items. So TamAir uses the transparent score to <b>order</b> the list, lets the code make only low-stakes choices automatically (which photos to show first, which spot to repass), and leaves every real-world action to a <b>human</b>. If real labeled cases build up over many surveys, a learned ranking could be tested later against this score.</div>
+</section>
+
+<!-- 12 -->
+<section class="step" id="qty" data-title="Quantities">
+<h2>11 · Every quantity in one table</h2>
+<p class="focus">Focus: what each symbol means, whether it's a vector, its unit, and where its value comes from.</p>
+<div class="scroll"><table class="qty">
+<thead><tr><th>Symbol</th><th>Quantity</th><th>Scalar or vector</th><th>SI unit</th><th>Value used</th><th>Where it comes from</th></tr></thead>
+<tbody>
+<tr><td>\(\vec P\)</td><td>Detection position (Earth frame, \(x\) east, \(y\) north on the map)</td><td>vector</td><td>m</td><td>per item</td><td><span class="synth">SYNTHETIC</span></td></tr>
+<tr><td>\(\vec A, \vec B\)</td><td>Ends of one creek segment</td><td>vector</td><td>m</td><td>6 vertices</td><td><span class="synth">SYNTHETIC</span></td></tr>
+<tr><td>\(\vec u, \vec r\)</td><td>\(\vec B - \vec A\), \(\vec P - \vec A\)</td><td>vector</td><td>m</td><td>computed</td><td>derived</td></tr>
+<tr><td>\(t^*, t\)</td><td>Position along the segment (unclamped, clamped)</td><td>scalar</td><td>1 (none)</td><td>computed</td><td>derived (screen 14)</td></tr>
+<tr><td>\(\vec C\)</td><td>Closest point on the segment</td><td>vector</td><td>m</td><td>computed</td><td>derived</td></tr>
+<tr><td>\(d\)</td><td>Distance to the creek (a magnitude)</td><td>scalar</td><td>m</td><td>computed</td><td>derived</td></tr>
+<tr><td>\(d_0\)</td><td>Decay length</td><td>scalar</td><td>m</td><td>30</td><td><span class="assume">assumption</span></td></tr>
+<tr><td>\(N\)</td><td>Nearness to water \(e^{-d/d_0}\)</td><td>scalar</td><td>1</td><td>0–1</td><td>derived</td></tr>
+<tr><td>\(p\)</td><td>AI confidence (treated as a rough probability)</td><td>scalar</td><td>1</td><td>per item</td><td><span class="synth">SYNTHETIC</span> real ones need calibration</td></tr>
+<tr><td>\(H\)</td><td>Hazard value of the category</td><td>scalar</td><td>1</td><td>0.2–1.0</td><td><span class="assume">assumption</span> ordered by EPA/NOAA reasons</td></tr>
+<tr><td>\(E\)</td><td>Expected hazard \(pH\)</td><td>scalar</td><td>1</td><td>0–1</td><td>derived</td></tr>
+<tr><td>\(R\)</td><td>Runoff (slope toward water)</td><td>scalar</td><td>1</td><td>per item</td><td><span class="synth">SYNTHETIC</span></td></tr>
+<tr><td>\(n,\ n_{\text{max}}\)</td><td>Item count, saturation count</td><td>scalar (count)</td><td>1</td><td>per item, 10</td><td><span class="synth">SYNTHETIC</span>, <span class="assume">assumption</span></td></tr>
+<tr><td>\(Q\)</td><td>Quantity factor \(\min(1, n/n_{\text{max}})\)</td><td>scalar</td><td>1</td><td>0–1</td><td>derived</td></tr>
+<tr><td>\(w_E, w_N, w_R, w_Q\)</td><td>Weights</td><td>scalar</td><td>1</td><td>0.45, 0.30, 0.10, 0.15</td><td><span class="assume">assumption</span></td></tr>
+<tr><td>\(Z\)</td><td>Priority score</td><td>scalar</td><td>1</td><td>0–1</td><td>derived</td></tr>
+<tr><td>\(T_{\text{ins}}, T_{\text{rev}}\)</td><td>Score thresholds</td><td>scalar</td><td>1</td><td>0.50, 0.30</td><td><span class="assume">assumption</span></td></tr>
+<tr><td>\(H_{\text{flag}}, p_{\text{min}}\)</td><td>Hazard flag, minimum confidence</td><td>scalar</td><td>1</td><td>0.7, 0.15</td><td><span class="assume">assumption</span></td></tr>
+</tbody></table></div>
+</section>
+
+<!-- 12 -->
+<section class="step" id="worked" data-title="Worked example">
+<h2>12 · Worked example: the unsure battery, item 2</h2>
+<p class="focus">Focus: one detection, every substitution, from position to decision.</p>
+<p>Item 2: category battery, \(p = 0.35\), \(\vec P = (140, 140)\) m, \(n = 1\), \(R = 0.6\) <span class="synth">SYNTHETIC</span>. The nearest creek segment runs from \(\vec A = (110, 130)\) to \(\vec B = (170, 110)\) m.</p>
+<ol class="steps">
+<li><b>Vectors.</b> \(\vec u = (170 - 110,\ 110 - 130) = (60, -20)\) m. \(\vec r = (140 - 110,\ 140 - 130) = (30, 10)\) m.</li>
+<li><b>Projection.</b> \(\vec r\cdot\vec u = 30\cdot60 + 10\cdot(-20) = 1600\ \text{m}^2\). \(\vec u\cdot\vec u = 3600 + 400 = 4000\ \text{m}^2\). \(t^* = 1600/4000 = 0.40\), already inside 0–1, so \(t = 0.40\).</li>
+<li><b>Closest point.</b> \(\vec C = (110, 130) + 0.40\,(60, -20) = (134, 122)\) m.</li>
+<li><b>Distance.</b> \(\vec P - \vec C = (6, 18)\) m, \(d = \sqrt{36 + 324} = \sqrt{360} = 18.97\) m. (The other five segments are all farther; the code checks them.)</li>
+<li><b>Nearness.</b> \(N = e^{-18.97/30} = e^{-0.632} = 0.531\).</li>
+<li><b>Expected hazard.</b> \(E = pH = 0.35 \times 1.0 = 0.35\). Quantity \(Q = 1/10 = 0.10\).</li>
+<li><b>Score.</b> \(Z = 0.45(0.35) + 0.30(0.531) + 0.10(0.6) + 0.15(0.10) = 0.158 + 0.159 + 0.060 + 0.015 = 0.392\) (weights sum to 1).</li>
+<li><b>Decision.</b> \(Z = 0.39 < 0.50\): not inspect on score alone. But \(H = 1.0 \ge 0.7\) and \(p = 0.35 \ge 0.15\): <b>human review</b>.</li>
+</ol>
+<div class="card"><b>Sanity check.</b> Straight below P, at \(x = 140\) m, the creek is at \(y = 130 - 20\cdot\tfrac{30}{60} = 120\) m, a vertical gap of 20 m. The perpendicular distance must be shorter than any other path to the line, and 18.97 m is, slightly, because the creek is tilted. \(Z = 0.39\) sits mid-pack, which feels right for "unsure, fairly near water." Here the score alone (0.39 ≥ 0.30) would already send it to review, so the hazard-flag line is a second safety net. It matters for items like item 5, e-waste 68 m from the creek: its score is only 0.26, and the flag line alone sends it to a person instead of "low priority."</div>
+</section>
+
+<!-- 13 -->
+<section class="step" id="calc1" data-title="Calc: closest point">
+<h2>13 · Calc BC in action: derive the closest point with a derivative</h2>
+<p class="focus">Focus: minimize the squared distance as a function of \(t\). Set the derivative to zero. Check the endpoints.</p>
+<aside class="link">
+<p><b>Question about the mission:</b> for a detection at \(\vec P\), which point on the creek segment is closest? This is an <b>optimization</b> problem on a closed interval, exactly like the ones in your BC class.</p>
+<div class="grid2">
+<div>
+<p><b>1 · The function.</b> The distance from \(\vec P\) to the point \(\vec A + t\vec u\) is \(|\vec r - t\vec u|\). Minimizing the distance is the same as minimizing its square (both are smallest at the same \(t\), and the square has no root to differentiate). In components:</p>
+<div class="eq">\[ f(t) = (r_x - t u_x)^2 + (r_y - t u_y)^2 \quad [\text{m}^2] \]</div>
+<p><b>2 · Differentiate</b> with the chain rule (inner function \(r_x - tu_x\), inner derivative \(-u_x\)):</p>
+<div class="eq">\[ \begin{aligned} f'(t) &= -2u_x(r_x - tu_x) - 2u_y(r_y - tu_y) \\ &= -2(r_xu_x + r_yu_y) + 2t(u_x^2 + u_y^2) \end{aligned} \]</div>
+<p><b>3 · Set \(f'(t) = 0\):</b></p>
+<div class="eq">\[ t^* = \frac{r_xu_x + r_yu_y}{u_x^2 + u_y^2} = \frac{\vec r\cdot\vec u}{\vec u\cdot\vec u} \]</div>
+<p>That's the projection formula from screen 6, now proved.</p>
+</div>
+<div>
+<p><b>4 · Is it a minimum?</b> \(f''(t) = 2(u_x^2 + u_y^2) = 2|\vec u|^2 > 0\). Concave up everywhere: \(f\) is an upward parabola, so \(t^*\) is its one minimum.</p>
+<p><b>5 · Closed interval \([0, 1]\).</b> The candidates are the critical point (if it's inside) and the endpoints. Because the parabola rises on both sides of \(t^*\): if \(t^* < 0\), \(f\) is increasing on \([0,1]\) and the minimum is at \(t = 0\); if \(t^* > 1\), it's at \(t = 1\). That is the clamp.</p>
+<svg class="chart" id="ch_ft" aria-label="Plot of squared distance f(t) against t for the worked example"></svg>
+<p class="mini">\(f(t)\) for the worked example (\(\vec r = (30, 10)\), \(\vec u = (60, -20)\)): minimum at \(t = 0.40\), \(f = 360\ \text{m}^2\), so \(d = \sqrt{360} = 18.97\) m.</p>
+</div>
+</div>
+<div class="units">\([f] = \text{m}^2\); \([f'] = \text{m}^2\) per unit of \(t\) (and \(t\) has no unit), so setting \(f' = 0\) compares m² with m². \(t^* = \text{m}^2/\text{m}^2 = 1\).</div>
+</aside>
+</section>
+
+<!-- 15 -->
+<section class="step" id="lab" data-title="Map lab">
+<h2>14 · Lab: tune the weights, watch the ranking</h2>
+<p class="focus">Focus: change one slider at a time and watch which rows light up (their rank moved from the default).</p>
+<p><span class="synth">SYNTHETIC MAP</span> A made-up 300 m × 200 m site. The shaded band around the creek is one decay length \(d_0\) wide on each side. Tap a dot or a row to see its numbers.</p>
+<div class="maplab">
+<div>
+<svg id="map" viewBox="0 0 640 430" role="img" aria-label="Interactive synthetic map with creek and fifteen ranked detections"></svg>
+<div class="legendrow">
+<span><svg width="18" height="18"><circle cx="9" cy="9" r="7" style="fill:var(--acc)"/></svg> inspect</span>
+<span><svg width="18" height="18"><circle cx="9" cy="9" r="7" style="fill:var(--card);stroke:var(--acc);stroke-width:2.5"/></svg> human review</span>
+<span><svg width="18" height="18"><circle cx="9" cy="9" r="6" style="fill:var(--card);stroke:var(--mut);stroke-dasharray:2 2"/></svg> low priority</span>
+<span>number = rank</span>
+</div>
+<div id="selinfo" class="card mini" aria-live="polite">Tap a dot or a row.</div>
+</div>
+<div>
+<div class="ctl ctrl" id="ctl_map"></div>
+<div class="readout"><div><b id="m_norm">—</b><span>weights after dividing by their sum</span></div><div><b id="m_moved">—</b><span>items whose rank moved</span></div></div>
+</div>
+</div>
+<div class="scroll" style="margin-top:12px"><table class="rank" id="ranktbl"></table></div>
+<div class="predict">
+<h4>Prediction 5 · water first</h4>
+<p>Press <b>Water first</b> (\(w_N = 0.60\)). Item 11 is a battery the AI is 75% sure of, 57 m from the creek. Will it move up or down?</p>
+<div class="opts"><label><input type="radio" name="d12p6" value="a"> <span>up</span></label><label><input type="radio" name="d12p6" value="b"> <span>down</span></label><label><input type="radio" name="d12p6" value="c"> <span>no change</span></label></div>
+<button type="button" class="ghost" data-reveal="d12r6">Check</button>
+<div class="reveal" id="d12r6">Down (from 7th to 9th with these settings). Its nearness \(N = 0.15\) is far below its score of 0.41, so giving nearness more weight pulls its average down (the next screen shows this with one derivative). It still gets human review, because the hazard flag doesn't depend on the weights. Notice that the rule protects it even when the ranking doesn't.</div>
+</div>
+</section>
+
+<!-- 16 -->
+<section class="step" id="sens" data-title="Which ranks are fragile?">
+<h2>15 · Sensitivity: which ranks are fragile?</h2>
+<p class="focus">Focus: sweep one weight from 0 to 1 and see how far each item's rank can travel. One derivative explains why.</p>
+<p>Here \(w_N\) sweeps from 0 to 1 while \(w_E, w_R, w_Q\) keep their defaults (0.45, 0.10, 0.15), and \(Z\) is re-normalized at each step. Lines that cross are rank swaps.</p>
+<svg class="chart" id="ch_sens" style="height:280px;max-width:760px" aria-label="Score Z of four items as the nearness weight sweeps from 0 to 1"></svg>
+<p class="mini">Solid accent: item 11 (far battery). Solid dark: item 12 (tire on the bank). Dashed accent: item 2 (unsure battery). Dashed gray: item 13 (litter pile). The vertical dashed line is the default \(w_N = 0.30\).</p>
+<aside class="link">
+<p style="margin-top:0"><b>Calc BC: which way does a score move?</b> A partial derivative (Day 11) changes one input and holds the rest fixed. Write \(Z = \frac{\sum_k w_kf_k}{\sum_k w_k}\). The quotient rule in one weight \(w_j\) gives</p>
+<div class="eq">\[ \frac{\partial Z}{\partial w_j} = \frac{f_j\sum_k w_k - \sum_k w_kf_k}{\left(\sum_k w_k\right)^2} = \frac{f_j - Z}{\sum_k w_k} \quad\text{(scalar equation)} \]</div>
+<p><b>Read it:</b> giving a factor more weight lifts every item whose factor \(f_j\) is above its score and lowers every item whose factor is below it. <b>Number check</b> (\(\sum w = 1\)): item 2 has \(N = 0.531,\ Z = 0.392\), so \(\partial Z/\partial w_N = +0.139\). Item 11 has \(N = 0.15,\ Z = 0.41\), so \(\partial Z/\partial w_N = -0.26\). Opposite signs: that is how ranks swap.</p>
+<div class="units">\(f_j\), \(Z\) and the \(w\)'s are all dimensionless, so \(\partial Z/\partial w_j\) is too.</div>
+</aside>
+<div class="predict">
+<h4>Prediction 6 · the most fragile rank</h4>
+<p>Which item do you expect to travel the farthest in rank as \(w_N\) goes from 0 to 1?</p>
+<div class="opts"><label><input type="radio" name="d12p7" value="a"> <span>item 12, tire on the bank</span></label><label><input type="radio" name="d12p7" value="b"> <span>item 11, the far battery</span></label><label><input type="radio" name="d12p7" value="c"> <span>item 8, litter far away</span></label></div>
+<button type="button" class="ghost" data-reveal="d12r7">Check</button>
+<div class="reveal" id="d12r7">Item 11, from rank 1 (when water doesn't count) to rank 10. It is high on one factor (expected hazard 0.75) and low on another (nearness 0.15), so the weight between them decides everything. (Item 10, the far bottle pile, swings just as far, from 3 to 12, for the same reason.) Items that are high or low on every factor, like the bank tire, move much less. A ranking is only as solid as the weights for items with mixed factors. Those are the ones to flag for a person.<div class="scroll" style="margin-top:10px"><table class="rank" id="rangetbl"></table></div></div>
+</div>
+<div class="card">
+<h3>Going further (optional, not quizzed)</h3>
+<ul class="mini" style="margin:0">
+<li><b>Position error.</b> \(dN/dd = -\frac{1}{d_0}e^{-d/d_0}\) [1/m] is steepest at the water: \(-1/30 = -0.033\) per meter. A 3 m position error <span class="assume">assumption</span> right at the bank changes \(N\) by about \(0.033 \times 3 = 0.10\) (first-order Taylor estimate, Day 4). Far away it hardly matters.</li>
+<li><b>Sensitivity to \(d_0\).</b> \(\partial N/\partial d_0 = \frac{d}{d_0^2}e^{-d/d_0}\) is largest at \(d = d_0\) (set its \(d\)-derivative to zero). Items about one decay length from the creek care most about the choice of \(d_0\).</li>
+</ul>
+</div>
+</section>
+
+<!-- 17 -->
+<section class="step" id="limits" data-title="What images can't tell">
+<h2>16 · What images can't tell you, and who stays safe</h2>
+<p class="focus">Focus: the score ranks what to look at. It can't tell you what an object contains or whether it's safe to touch.</p>
+<div class="grid2">
+<div class="card">
+<h3>Beyond what a camera sees</h3>
+<ul>
+<li><b>Chemistry.</b> A jug's color says nothing about whether it holds water or pesticide. Leaching depends on what's inside and how long it sat.</li>
+<li><b>Battery condition.</b> Swollen, cracked or wet lithium cells are the dangerous ones. A photo from 30 m can't show that; often a photo from 1 m can't either.</li>
+<li><b>What's underneath.</b> Partly buried items, things under water or under brush.</li>
+<li><b>The "hazard" of a category</b> is about the typical item, not this one. A tire is usually inert sitting still; the 6PPD-quinone problem comes mostly from tire-wear particles in runoff.</li>
+<li><b>Where water really goes.</b> The runoff factor is a guess until someone walks the slope after rain.</li>
+</ul>
+</div>
+<div class="warnbox">
+<h3>Safety for anyone collecting debris</h3>
+<ul>
+<li><b>Don't handle</b> batteries, e-waste, unknown containers, needles or anything leaking, smoking or swollen. Keep others back.</li>
+<li><b>Report it</b> to whoever manages the land (park, open-space or water district) and to your county's household hazardous waste program. EPA says lithium-ion batteries belong at separate recycling or hazardous-waste collection points, not in trash or recycling bins.</li>
+<li>If anything is smoking, burning or leaking into the water, call 911.</li>
+<li>Gloves and a grabber for ordinary litter only. Stay off unstable banks.</li>
+<li>The drone side follows the usual rules: no flight without supervision and legal compliance (Day 14 covers the FAA rules).</li>
+</ul>
+</div>
+</div>
+<p><b>Human review</b> is part of the design, not a patch. The score decides the order in which a person looks at photos. The person decides what happens next, and the decision rule is set so that "possibly hazardous" always reaches them.</p>
+</section>
+
+<!-- 18 -->
+<section class="step" id="sim" data-title="Simulator step 11">
+<h2>17 · Simulator build, step 11: the hazard-priority module</h2>
+<p class="focus">Focus: four small functions turn a detection list into a ranked, explained to-do list.</p>
+<div class="grid2">
+<div class="card">
+<h3>The algorithm in words</h3>
+<ol>
+<li>For each detection, find the distance to every creek segment (project, clamp, measure) and keep the smallest.</li>
+<li>Turn distance into nearness \(N = e^{-d/d_0}\).</li>
+<li>Compute \(E = pH\), take \(R\), and \(Q = \min(1, n/n_{\text{max}})\).</li>
+<li>Weighted average → \(Z\). Apply the decision rule.</li>
+<li>Sort by \(Z\), highest first. Print every factor, not just the score.</li>
+</ol>
+</div>
+<div class="card">
+<h3>Pseudocode</h3>
+<pre class="code">for each detection P:
+    d = min over segments (A,B) of seg_dist(P, A, B)
+    N = exp(-d / d0)
+    E = p * H[category]
+    Q = min(1, n / n_max)
+    Z = (wE*E + wN*N + wR*R + wQ*Q) / (wE+wN+wR+wQ)
+    decision = rule(Z, H, p)
+sort by Z, descending</pre>
+</div>
+</div>
+<p>Where it fits: steps 0–10 built the aircraft, its energy, the camera and the detector. Step 11 takes the detector's output list and says what to do with it. On Day 13 the mission simulator uses \(Z\) to decide where an inspection pass is worth the energy. The exercise file is <code>exercises/day12_hazard_priority.py</code>; you write the core lines marked <code># YOUR CODE</code>.</p>
+<p>Here is the same idea as it actually runs in this page's map lab (JavaScript, read from the page itself). Read it, then write the Python version in the panel below without copying: the names and steps match.</p>
+<pre class="code"><code id="jsfn"></code></pre>
+<p class="mini">Line by line: <code>u</code> and <code>r</code> are the two arrows \(\vec u = \vec B - \vec A\) and \(\vec r = \vec P - \vec A\) from screen 6, stored as <code>[x, y]</code> arrays. <code>uu</code> is \(\vec u\cdot\vec u\); if it's 0 the two creek vertices coincide, and we avoid dividing by zero. <code>tStar</code> is the projection derived on screen 13. The clamp is the closed-interval check from the same screen. <code>C</code> is the closest point, and <code>Math.hypot</code> is the Pythagorean magnitude (Python's <code>math.hypot</code> does the same). The score is the weighted average from screen 9: multiply each factor by its weight, add, divide by the sum of the weights.</p>
+<p class="mini"><b>Reused from earlier days:</b> the file starts with Day 2's vectors as tuples (add, subtract, magnitude) and Day 11's dot product, provided. Its input is the kind of list Day 11's detector produces: a category and a confidence for each object, plus a position.</p>
+<p class="mini"><b>What to do:</b> press <b>Run my code</b> once. You'll see "TODO" lines: that's expected. Fill in the four <code># YOUR CODE</code> gaps, press <b>Run my code</b> again, then look for <b>PASS</b> at the end of the output.</p>
+<div class="pylab" data-file="day12_hazard_priority.py"></div>
+<p class="mini">If the Python panel doesn't load, the full file is in <code>exercises/day12_hazard_priority.py</code> and runs with <code>python3 day12_hazard_priority.py</code>. Its <code>check()</code> tests: 4 m and 5 m for the screen-6 examples, a clamp past B, a polyline corner, \(N = 0.5\) at \(d_0\ln2\), and \(\partial Z/\partial w_N\) by finite difference against the screen-15 formula.</p>
+</section>
+
+<!-- 19 -->
+<section class="step" id="bigger" data-title="Bigger machines">
+<h2>18 · Same physics, bigger machines: risk matrices</h2>
+<p class="focus">Focus: aviation and spaceflight rank hazards with the same two questions: how bad, and how likely.</p>
+<div class="card">
+<h3>Same physics, bigger machines</h3>
+<div class="grid2">
+<div>
+<h4 style="margin-top:0">Full-size aviation: the FAA risk matrix</h4>
+<p>The FAA manages safety with a Safety Management System (SMS). One piece of it is safety risk management, set out in FAA Order 8040.4C (Sept. 29, 2023), which defines safety risk as "the composite of predicted severity and likelihood of the effect of a hazard." Hazards are plotted on a <b>risk matrix</b>: five severity columns (Minimal, Minor, Major, Hazardous, Catastrophic) against seven likelihood rows (Frequent down to Extremely Improbable) on a logarithmic probability scale. Red cells are high risk, yellow medium, green low.</p>
+<p>Two details match today closely. The order ranks data as analytical, empirical, or judgmental, and its example of analytical data is the dice: \(1/6 \times 1/6 = 1/36\). And if an analysis rests mostly on judgment, it may not claim a likelihood below "Improbable." In other words: when the evidence is mostly judgment, you aren't allowed to call a hazard almost impossible. That's the same spirit as screen 4's rule: uncertainty is never a reason to dismiss.</p>
+</div>
+<div>
+<h4 style="margin-top:0">Spaceflight: NASA's 5 × 5 scorecard</h4>
+<p>NASA uses likelihood × consequence matrices too. A 2004 paper from NASA Marshall describes a "5 x 5 Risk Matrix Scorecard" for the NASA Engineering and Safety Center (NESC) to make a first ranking of technical issues. NASA Goddard's risk handbook (GSFC-HDBK-8005A, 2024) defines risk as the combination of the likelihood of an undesired event and its worst-case consequence, scored on five likelihood ranks.</p>
+<div class="matrix" aria-label="Schematic 5 by 5 matrix, for illustration only">
+<div class="h"></div><div class="h">C1</div><div class="h">C2</div><div class="h">C3</div><div class="h">C4</div><div class="h">C5</div>
+<div class="h">L5</div><div class="c2">5</div><div class="c2">10</div><div class="c3">15</div><div class="c3">20</div><div class="c3">25</div>
+<div class="h">L4</div><div class="c1">4</div><div class="c2">8</div><div class="c2">12</div><div class="c3">16</div><div class="c3">20</div>
+<div class="h">L3</div><div class="c1">3</div><div class="c2">6</div><div class="c2">9</div><div class="c2">12</div><div class="c3">15</div>
+<div class="h">L2</div><div class="c1">2</div><div class="c1">4</div><div class="c2">6</div><div class="c2">8</div><div class="c2">10</div>
+<div class="h">L1</div><div class="c1">1</div><div class="c1">2</div><div class="c1">3</div><div class="c1">4</div><div class="c2">5</div>
+</div>
+<p class="mini">Schematic only: likelihood rank × consequence rank, shaded in three bands. Real NASA and FAA matrices set cell colors by policy (the FAA's bands were derived from accident data), not by multiplying ranks.</p>
+</div>
+</div>
+<p style="margin:12px 0 0"><b>For your uncrewed aerial vehicle (UAV) this means:</b> your score is a small cousin of these tools. Like them, it separates "how likely" from "how bad," keeps the rule for high-severity items separate from the average, and writes its assumptions down. One difference to be honest about: theirs rest on decades of accident data; your \(H\) values rest on qualitative reasons. That's fine as long as it's labeled.</p>
+</div>
+<div class="card" style="margin-top:16px">
+<h3>Real aviation &amp; rockets</h3>
+<p><b>Range safety.</b> Before a commercial U.S. launch, the FAA requires an expected-casualty estimate, probability × consequence summed over everyone nearby, and for the public it must not exceed 1 in 10,000 per launch (Title 14 of the Code of Federal Regulations (CFR), section 450.101) <span class="ver">doc</span>. That is your \(E = pH\), with a hard limit. <b>Model rockets</b> use the simple version: the National Association of Rocketry (NAR) safety code keeps people at least 15 ft back for D motors or smaller and 30 ft for larger ones <span class="ver">doc</span>. Your Lark's map applies the same thinking to trash.</p>
+</div>
+<div class="card" style="margin-top:16px">
+<h3>Why transparency matters for a public environmental tool</h3>
+<p>If TamAir ever shares a map that says "inspect here first," people will ask why that spot and not theirs. A black-box number can't answer. A weighted sum with visible weights can: "it's 19 m from the creek, it might be a battery, and here's the slider that would change that." Anyone can disagree with a weight and see what their version produces. That's how a score earns trust.</p>
+</div>
+</section>
+
+<!-- 20 -->
+<section class="step" id="mission" data-title="Your mission">
+<h2>19 · Your mission: from detections to a plan</h2>
+<p class="focus">Focus: the score connects the detector (Day 11) to the decision of where to spend energy (Day 13).</p>
+<div class="grid2">
+<div class="card">
+<h3>How it would be used</h3>
+<ol>
+<li>A survey pass produces detections with positions from the aircraft's global positioning system (GPS) receiver and camera geometry (Days 2 and 10).</li>
+<li>The creek line comes from a map layer (the polyline).</li>
+<li>Step 11 ranks them and sorts them into inspect / review / low.</li>
+<li>Inspect items get a closer look: a slower or lower repass, or a hover with a vertical takeoff and landing (VTOL) design (Day 9). Day 13 weighs that energy against the information gained.</li>
+<li>A person reviews the photos and decides what's reported and what a cleanup crew may collect.</li>
+</ol>
+</div>
+<div class="card">
+<h3>Honest labels</h3>
+<ul>
+<li>The map, confidences, counts and runoff values on this page are <span class="synth">SYNTHETIC</span>.</li>
+<li>Your detector's confidences aren't calibrated yet. Day 11's paired aerial study is what would test them.</li>
+<li>Hazard values and weights are <span class="assume">assumption</span>. They're ordered by EPA and NOAA reasoning, not measured.</li>
+<li>No flight data was used. Any real survey needs a supervised, legal flight.</li>
+</ul>
+<figure class="photo"><img src="img/photos/d12_storm_drain_stencil.jpg" alt="Red stenciled words DUMP NO WASTE and DRAINS TO STREAM with a fish outline painted on concrete." loading="lazy">
+<figcaption>"Drains to stream": storm drains are not treated, so street trash can reach open water. That's why nearness and runoff are in the score. <span class="credit">"No Dumping Drains to Stream by David Shankbone" by David Shankbone, CC BY-SA 3.0, via Wikimedia Commons (resized).</span></figcaption></figure>
+</div>
+</div>
+</section>
+
+<!-- key terms -->
+<section class="step" id="keyterms" data-title="Key terms">
+<h2>20 · Key terms</h2>
+<p class="focus">Focus: the official names for today's ideas. Read each card and say the definition in your own words.</p>
+<div class="keyterms" data-terms="expected-value,risk-matrix,object-detection,position-vector,dot-product,magnitude,optimization,partial-derivative,sensitivity-analysis,trade-study,assumption"></div>
+</section>
+
+<!-- quiz -->
+<section class="step" id="quiz" data-title="Check your understanding">
+<h2>21 · Check your understanding</h2>
+<p class="focus">Focus: ten quick questions on the whole lesson. Each answer explains itself, so a miss is just more teaching.</p>
+<p><span class="quizscore"></span></p>
+<div class="checkq" data-answer="b"><p class="qq">1 · Expected hazard is \(E = pH\). A detection has confidence \(p = 0.5\) and hazard \(H = 0.8\). What is \(E\)?</p>
+<div class="opts"><label><input type="radio" name="d12q1" value="a"> <span>1.3</span></label><label><input type="radio" name="d12q1" value="b"> <span>0.4</span></label><label><input type="radio" name="d12q1" value="c"> <span>0.3</span></label><label><input type="radio" name="d12q1" value="d"> <span>0.8</span></label></div>
+<div class="why">Multiply, don't add: \(0.5 \times 0.8 = 0.4\). Adding (1.3) would even break the 0–1 scale. Expected value weights the consequence by its chance.</div></div>
+<div class="checkq" data-answer="c"><p class="qq">2 · <img src="img/photos/d12_electronic_waste.jpg" alt="A jumble of broken circuit boards and electronic parts on dark ground." style="width:100%;max-width:360px;border-radius:8px;display:block;margin:6px 0" loading="lazy">Which hazard category from today's table does this photo show? <span class="credit">Photo: "Electronic waste at Agbogbloshie, Ghana" by Muntaka Chasant, CC BY-SA 4.0, via Wikimedia Commons (resized).</span></p>
+<div class="opts"><label><input type="radio" name="d12q2" value="a"> <span>metal</span></label><label><input type="radio" name="d12q2" value="b"> <span>general litter</span></label><label><input type="radio" name="d12q2" value="c"> <span>e-waste</span></label><label><input type="radio" name="d12q2" value="d"> <span>container</span></label></div>
+<div class="why">Circuit boards and casings are e-waste (\(H = 0.8\) in our table). It looks like scrap metal, but EPA notes electronics can contain lead, mercury, cadmium and arsenic, and often batteries too, so it ranks well above plain metal.</div></div>
+<div class="checkq" data-answer="d"><p class="qq">3 · Nearness is \(N = e^{-d/d_0}\). An item sits exactly one decay length from the creek (\(d = d_0\)). What is \(N\)?</p>
+<div class="opts"><label><input type="radio" name="d12q3" value="a"> <span>0</span></label><label><input type="radio" name="d12q3" value="b"> <span>0.5</span></label><label><input type="radio" name="d12q3" value="c"> <span>1</span></label><label><input type="radio" name="d12q3" value="d"> <span>about 0.37</span></label></div>
+<div class="why">\(e^{-1} \approx 0.37\), whatever \(d_0\) is. The half point (0.5) comes a bit sooner, at \(d = 0.69\,d_0\). And \(N\) never reaches 0: far items count a little, not zero.</div></div>
+<div class="checkq" data-answer="a"><p class="qq">4 · A grid that rates each hazard by how bad it would be (severity) and how likely it is (likelihood) is called…</p>
+<div class="opts"><label><input type="radio" name="d12q4" value="a"> <span>a risk matrix</span></label><label><input type="radio" name="d12q4" value="b"> <span>a confusion matrix</span></label><label><input type="radio" name="d12q4" value="c"> <span>a mixing matrix</span></label><label><input type="radio" name="d12q4" value="d"> <span>a quantities table</span></label></div>
+<div class="why">That's a risk matrix, used by the FAA and NASA. The confusion matrix (Day 11) counts right and wrong detections, and the mixing matrix (Day 2) turns stick inputs into surface commands. Same word "matrix", different jobs.</div></div>
+<div class="checkq" data-answer="c"><p class="qq">5 · Why does the score divide by the sum of the weights, \(Z = (w_EE + w_NN + w_RR + w_QQ)/(w_E + w_N + w_R + w_Q)\)?</p>
+<div class="opts"><label><input type="radio" name="d12q5" value="a"> <span>to give it units of meters</span></label><label><input type="radio" name="d12q5" value="b"> <span>to make the weights add up to exactly 0.5</span></label><label><input type="radio" name="d12q5" value="c"> <span>so \(Z\) stays between 0 and 1 whatever weights you choose</span></label><label><input type="radio" name="d12q5" value="d"> <span>so that hazard always counts the most</span></label></div>
+<div class="why">Dividing by the weight sum makes \(Z\) a weighted average. If every factor is 1, \(Z = 1\); if every factor is 0, \(Z = 0\). So you can slide any weight and the score still reads on the same 0–1 scale.</div></div>
+<div class="checkq" data-answer="d"><p class="qq">6 · The AI is only 35% sure an object is a battery. Why does the rule still send it to a human?</p>
+<div class="opts"><label><input type="radio" name="d12q6" value="a"> <span>because 35% is above the inspect threshold</span></label><label><input type="radio" name="d12q6" value="b"> <span>because confidence and hazard are the same thing</span></label><label><input type="radio" name="d12q6" value="c"> <span>because batteries are always detected correctly</span></label><label><input type="radio" name="d12q6" value="d"> <span>because dismissing a real battery costs far more than taking one extra look</span></label></div>
+<div class="why">The two mistakes have unequal costs. A false alarm wastes a minute of review; a missed battery stays by the water as a fire risk. So high-hazard items with non-negligible confidence go to a person, whatever their score.</div></div>
+<div class="checkq" data-answer="a"><p class="qq">7 · The distance \(d\) from a detection to the creek is…</p>
+<div class="opts"><label><input type="radio" name="d12q7" value="a"> <span>a magnitude: a scalar in meters, never negative</span></label><label><input type="radio" name="d12q7" value="b"> <span>a vector pointing to the creek</span></label><label><input type="radio" name="d12q7" value="c"> <span>a signed component, negative on the far bank</span></label><label><input type="radio" name="d12q7" value="d"> <span>dimensionless, like \(Z\)</span></label></div>
+<div class="why">\(d = |\vec P - \vec C|\) is the length of an arrow, so it's a plain scalar magnitude in meters and can't be negative. The arrow \(\vec P - \vec C\) itself is the vector.</div></div>
+<div class="checkq" data-answer="b"><p class="qq">8 · The squared distance to the creek segment is \(f(t)\), an upward parabola in \(t\). How did the lesson find the closest point?</p>
+<div class="opts"><label><input type="radio" name="d12q8" value="a"> <span>set \(f(t) = 0\) and solve</span></label><label><input type="radio" name="d12q8" value="b"> <span>set \(f'(t) = 0\) to get \(t^*\), then clamp \(t^*\) to the interval \([0, 1]\)</span></label><label><input type="radio" name="d12q8" value="c"> <span>always use the middle, \(t = 0.5\)</span></label><label><input type="radio" name="d12q8" value="d"> <span>integrate \(f(t)\) from 0 to 1</span></label></div>
+<div class="why">This is a BC optimization on a closed interval: find the critical point with \(f'(t) = 0\), then check the endpoints. Setting \(f = 0\) would only work if the detection sat exactly on the creek.</div></div>
+<div class="checkq" data-answer="c"><p class="qq">9 · Why does TamAir use a transparent weighted score right now, instead of a machine-learned ranking?</p>
+<div class="opts"><label><input type="radio" name="d12q9" value="a"> <span>a learned ranking is always less accurate</span></label><label><input type="radio" name="d12q9" value="b"> <span>the FAA requires weighted scores</span></label><label><input type="radio" name="d12q9" value="c"> <span>there's no labeled field data to train on yet, and every weight in the score can be read and argued with</span></label><label><input type="radio" name="d12q9" value="d"> <span>a weighted score never needs human review</span></label></div>
+<div class="why">A learned ranking needs many real, labeled cases, which TamAir doesn't have yet, and it's hard to explain. The weighted score needs no training data and shows every number. Human review stays either way.</div></div>
+<div class="checkq" data-answer="d"><p class="qq">10 · In \(N = e^{-d/d_0}\), why must the decay length \(d_0\) be in meters?</p>
+<div class="opts"><label><input type="radio" name="d12q10" value="a"> <span>so \(N\) comes out in meters</span></label><label><input type="radio" name="d12q10" value="b"> <span>because GPS reports meters</span></label><label><input type="radio" name="d12q10" value="c"> <span>it doesn't matter, any unit works without changing anything</span></label><label><input type="radio" name="d12q10" value="d"> <span>the exponent must be a pure number, so meters must cancel: \(\text{m}/\text{m} = 1\)</span></label></div>
+<div class="why">You can only take \(e\) to a pure number. \(d/d_0\) is m/m, so the units cancel, and switching both to feet gives the same \(N\). With a bare \(e^{-d}\), the answer would change with the unit you picked.</div></div>
+<button type="button" class="ghost" data-quiz-reset>Try the quiz again</button>
+</section>
+
+<!-- 21 -->
+<section class="step" id="exercise" data-title="Exercise">
+<h2>22 · Exercise</h2>
+<p class="focus">Focus: explain it, compute it, and argue with it in your own words.</p>
+<div class="q"><label for="q1">1 · In your own words: why are AI confidence and hazard two different quantities? Give one example where combining them as \(pH\) alone would be a bad rule.</label><textarea id="q1"></textarea></div>
+<div class="q"><label for="q2">2 · Units: why must \(d_0\) be in meters? What would go wrong if you wrote \(e^{-d}\) with \(d\) in meters? <span class="hint">(Hint: what happens if you switch to feet?)</span></label><textarea id="q2"></textarea></div>
+<div class="q"><label for="q3">3 · Calculation: a detection at \(\vec P = (95, 95)\) m, creek segment \(\vec A = (60, 105)\) to \(\vec B = (110, 130)\) m. Find \(t^*\), the clamped \(t\), \(\vec C\) and \(d\). Show the dot products.</label><textarea id="q3"></textarea></div>
+<div class="q"><label for="q4">4 · Calculus: show that \(f(t) = |\vec r - t\vec u|^2\) has its minimum at \(t^* = \vec r\cdot\vec u / \vec u\cdot\vec u\), and explain in one sentence why clamping \(t^*\) to \([0, 1]\) gives the minimum on the closed interval.</label><textarea id="q4"></textarea></div>
+<div class="q"><label for="q5">5 · Vector or scalar: label each as vector or scalar, with its unit: \(\vec u\), \(\vec r\cdot\vec u\), \(t\), \(\vec C\), \(d\), \(N\), \(Z\).</label><textarea id="q5"></textarea></div>
+<div class="q"><label for="q6">6 · Code: in your Python file, what does <code>max(0.0, min(1.0, t))</code> do? Make up a detection where removing that line gives a distance that's too small, and say why. <span class="hint">(Run it in the Python panel to check.)</span></label><textarea id="q6"></textarea></div>
+<div class="q"><label for="q7">7 · Sensitivity: using \(\partial Z/\partial w_j = (f_j - Z)/\sum w\), explain why item 11 (the far battery) falls when you raise \(w_N\) while item 2 (the unsure battery) rises.</label><textarea id="q7"></textarea></div>
+<div class="q"><label for="q8">8 · Your mission: pick one hazard value or weight you disagree with. What would you change it to, why, and what happened to the ranking in the map lab when you tried it?</label><textarea id="q8"></textarea></div>
+<div class="q"><label for="q9">9 · Reflection: what did you expect before today? What surprised you? What's still unclear? What would you ask next?</label><textarea id="q9"></textarea></div>
+<button type="button" data-copy="answers">Copy all my answers</button>
+</section>
+
+<!-- 22 -->
+<section class="step" id="wrap" data-title="Wrap-up">
+<h2>23 · Wrap-up</h2>
+<p class="focus">Focus: what you can do now, what was assumed, and what comes next.</p>
+<figure style="margin:0 0 16px">
+<svg class="fig" id="summary" viewBox="0 0 360 352" style="max-width:460px;margin:0 auto" role="img" aria-label="Flow of the day: a detection gives four factors, which are averaged with visible weights into a score, then a rule, then a person decides; Day 13 uses the score"></svg>
+<figcaption class="mini" style="text-align:center">Today in one picture: four 0–1 factors, one weighted average, one rule, and a person at the end.</figcaption>
+</figure>
+<div class="grid2">
+<div class="card">
+<h3>You should now be able to…</h3>
+<ul>
+<li>Use probability rules and compute an expected value \(E = pC\).</li>
+<li>Explain why confidence and hazard are different, and why "uncertain + possibly hazardous" goes to a human.</li>
+<li>Find the distance from a point to a segment and to a polyline with vectors, and derive the projection with \(f'(t) = 0\).</li>
+<li>Turn a distance into a nearness with \(N = e^{-d/d_0}\) and explain why \(d_0\) carries meters.</li>
+<li>Build a normalized weighted score with visible weights and a decision rule, and use \(\partial Z/\partial w_j = (f_j - Z)/\sum w\) to say which ranks are fragile.</li>
+<li>Say what images can't tell you, and how collectors stay safe.</li>
+</ul>
+</div>
+<div class="card">
+<h3>What we assumed / what is still unknown</h3>
+<ul>
+<li>The whole site is synthetic. No real detections or flights were used.</li>
+<li>Confidence treated as probability (uncalibrated).</li>
+<li>Hazard values, weights, \(d_0\), \(n_{\text{max}}\) and thresholds are assumptions.</li>
+<li>Runoff is a number we typed in, not from terrain data.</li>
+<li>Creek modeled as straight segments on flat ground; real distance along the ground and flood stages differ.</li>
+<li>A weighted sum assumes factors trade off linearly. Other designs (products, minimum rules) are possible.</li>
+</ul>
+<h3>Explore further</h3><ul>
+<li><a href="https://www.khanacademy.org/math/statistics-probability/random-variables-stats-library" target="_blank" rel="noopener">Khan Academy: Random variables and expected value</a>: short videos on probability and \(E = \sum p\,C\), the idea behind \(E = pH\).</li>
+<li><a href="https://www.3blue1brown.com/lessons/dot-products" target="_blank" rel="noopener">3Blue1Brown: Dot products and duality</a>: why the dot product measures "how much of one arrow lies along another", the projection on screen 6.</li>
+<li><a href="https://www.faa.gov/documentLibrary/media/Order/FAA_Order_8040.4C.pdf" target="_blank" rel="noopener">FAA Order 8040.4C (PDF)</a>: the FAA's real safety risk matrix; look at Appendix C.</li>
+<li><a href="https://www.ecfr.gov/current/title-14/chapter-III/subchapter-C/part-450/subpart-C/section-450.101" target="_blank" rel="noopener">14 CFR 450.101 (eCFR)</a>: the rocket launch safety criteria, written as expected casualties.</li>
+<li><a href="https://nar.org/ModelRocketSafetyCode" target="_blank" rel="noopener">NAR Model Rocket Safety Code</a>: the rules U.S. model rocketeers follow, with distances set by motor size.</li>
+<li><a href="https://www.epa.gov/trash-free-waters" target="_blank" rel="noopener">EPA Trash Free Waters</a>: how U.S. agencies work to keep trash out of creeks and the ocean.</li>
+</ul>
+<p><b>Before you go:</b> on screen 22, press <b>Copy all my answers</b>, paste them into your chat with Claude, then open <a href="Day13_Integrated_Mission.html">Day 13</a>.</p>
+<h3>Next lesson</h3>
+<p style="margin:0"><b>Next time you'll use today's priority score to answer:</b> which objects are worth spending battery on for a closer look? <a href="Day13_Integrated_Mission.html">Day 13 · The integrated mission</a> puts survey, inspection, energy, detection and a simplified version of this score into one simulator.</p>
+</div>
+</div>
+</section>
+
+</main>
+<footer id="lessonfoot" class="wrap">
+<p><b>Sources checked Dec 23, 2026:</b>
+EPA, <a href="https://www.epa.gov/recycle/used-lithium-ion-batteries">Used Lithium-Ion Batteries</a> ·
+EPA, <a href="https://www.epa.gov/international-cooperation/cleaning-electronic-waste-e-waste">Cleaning Up Electronic Waste</a> ·
+EPA, <a href="https://www.epa.gov/chemical-research/6ppd-quinone">6PPD-quinone</a> ·
+EPA archive, <a href="https://archive.epa.gov/epawaste/conserve/materials/tires/web/html/health.html">Scrap tires: health and environment</a> ·
+EPA, <a href="https://www.epa.gov/hw/household-hazardous-waste-hhw">Household Hazardous Waste</a> ·
+EPA, <a href="https://www.epa.gov/nps/basic-information-about-nonpoint-source-nps-pollution">Nonpoint Source Pollution</a> ·
+NOAA Marine Debris Program, <a href="https://marinedebris.noaa.gov/discover-issue/impacts">Impacts</a> and <a href="https://marinedebris.noaa.gov/what-marine-debris/plastic">Plastic</a> ·
+NOAA Ocean Service, <a href="https://oceanservice.noaa.gov/facts/microplastics.html">What are microplastics?</a> ·
+FAA, <a href="https://www.faa.gov/documentLibrary/media/Order/FAA_Order_8040.4C.pdf">Order 8040.4C, Safety Risk Management Policy</a> ·
+R. W. Malone Jr. and K. Moses, <a href="https://ntrs.nasa.gov/citations/20050123548">Development of Risk Assessment Matrix for NASA Engineering and Safety Center</a> (NTRS, 2004) ·
+NASA Goddard, <a href="https://standards.nasa.gov/sites/default/files/standards/GSFC/Revision/0/GSFC-HDBK-8005A_Approved.pdf">GSFC-HDBK-8005A, Guideline for Performing Risk Assessments</a>.</p>
+<p>The map, confidences and site data are synthetic. Lesson written by Claude (AI) for Justin; numbers tagged by source.</p>
+</footer>
+<script src="lark-data.js"></script>
+<script src="course.js"></script>
+<script src="acronyms.js"></script>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/contrib/auto-render.min.js"></script>
+<script src="lab.js"></script>
+<script>
+{
+  /* Day 12 lesson code (written by Claude, AI). Same logic as exercises/solutions/day12_hazard_priority_solution.py. */
+  const NS = "http://www.w3.org/2000/svg";
+  const el = (tag, attrs, parent) => Lab.svg(tag, attrs, parent);
+
+  /* SVG text: draw the vector arrow over a letter (the combining arrow U+20D7 doesn't render in Inter) */
+  function fixVec(root) {
+    root.querySelectorAll("text").forEach(t => {
+      if (!t.textContent.includes("\u20D7") || t.querySelector("tspan")) return;
+      const parts = t.textContent.split(/(.\u20D7)/); t.textContent = "";
+      parts.forEach(p => {
+        if (!p) return;
+        if (p.length === 2 && p[1] === "\u20D7") {
+          const a = el("tspan", {}, t); a.textContent = p[0];
+          const b = el("tspan", { dx: "-0.62em", dy: "-0.62em", "font-size": "0.75em" }, t); b.textContent = "\u2192";
+          const c = el("tspan", { dy: "0.465em", "font-size": "1em" }, t); c.textContent = "\u200A";
+        } else { const a = el("tspan", {}, t); a.textContent = p; }
+      });
+    });
+  }
+  /* ---------- synthetic site (identical to the Python file) ---------- */
+  const CREEK = [[0, 120], [60, 105], [110, 130], [170, 110], [230, 70], [300, 80]];
+  const HAZ = { "battery": 1.0, "e-waste": 0.8, "tire": 0.7, "container": 0.6, "unknown": 0.5, "bag": 0.5, "metal": 0.4, "bottle": 0.4, "litter": 0.2 };
+  const DET = [
+    [1, "tire", 0.85, 95, 95, 1, 0.5], [2, "battery", 0.35, 140, 140, 1, 0.6], [3, "bottle", 0.92, 60, 112, 3, 0.5],
+    [4, "bag", 0.70, 200, 100, 2, 0.7], [5, "e-waste", 0.55, 40, 40, 1, 0.2], [6, "container", 0.60, 250, 60, 1, 0.8],
+    [7, "metal", 0.80, 270, 160, 1, 0.3], [8, "litter", 0.95, 150, 30, 8, 0.2], [9, "unknown", 0.40, 175, 118, 1, 0.6],
+    [10, "bottle", 0.88, 20, 180, 6, 0.3], [11, "battery", 0.75, 280, 20, 1, 0.1], [12, "tire", 0.50, 215, 82, 2, 0.9],
+    [13, "litter", 0.60, 120, 120, 12, 0.6], [14, "bag", 0.45, 80, 150, 1, 0.4], [15, "container", 0.30, 30, 90, 1, 0.5]
+  ].map(a => ({ id: a[0], cat: a[1], p: a[2], x: a[3], y: a[4], n: a[5], R: a[6] }));
+  const DEF = { wE: 0.45, wN: 0.30, wR: 0.10, wQ: 0.15, d0: 30, Tins: 0.50, Trev: 0.30 };
+  const NMAX = 10, HFLAG = 0.7, PMIN = 0.15;
+
+  /* ---------- the model ---------- */
+  function segDist(P, A, B) {
+    const u = [B[0] - A[0], B[1] - A[1]], r = [P[0] - A[0], P[1] - A[1]];
+    const uu = u[0] * u[0] + u[1] * u[1];
+    const tStar = uu === 0 ? 0 : (r[0] * u[0] + r[1] * u[1]) / uu;   // projection
+    const t = Math.max(0, Math.min(1, tStar));                       // clamp to the segment
+    const C = [A[0] + t * u[0], A[1] + t * u[1]];                    // closest point
+    return { d: Math.hypot(P[0] - C[0], P[1] - C[1]), t, tStar, C };
+  }
+  function polyDist(P) { let best = null; for (let i = 0; i < CREEK.length - 1; i++) { const s = segDist(P, CREEK[i], CREEK[i + 1]); if (!best || s.d < best.d) best = s; } return best; }
+  DET.forEach(o => { const s = polyDist([o.x, o.y]); o.d = s.d; o.C = s.C; o.H = HAZ[o.cat]; o.E = o.p * o.H; o.Q = Math.min(1, o.n / NMAX); });
+  function evaluate(v) {
+    const sw = v.wE + v.wN + v.wR + v.wQ || 1;
+    const rows = DET.map(o => {
+      const N = Math.exp(-o.d / v.d0);
+      const Z = (v.wE * o.E + v.wN * N + v.wR * o.R + v.wQ * o.Q) / sw;
+      const dec = Z >= v.Tins ? "ins" : ((o.H >= HFLAG && o.p >= PMIN) || Z >= v.Trev) ? "rev" : "low";
+      return { o, N, Z, dec };
+    }).sort((a, b) => b.Z - a.Z);
+    rows.forEach((r, i) => r.rank = i + 1);
+    return rows;
+  }
+  const DECN = { ins: "inspect", rev: "human review", low: "low priority" };
+  const base = evaluate(DEF); const baseRank = {}; base.forEach(r => baseRank[r.o.id] = r.rank);
+
+  /* ---------- map drawing (meters -> pixels) ---------- */
+  const MX = 20, MY = 20, K = 2;              // 2 px per meter, 300 m x 200 m site
+  const px = x => MX + K * x, py = y => MY + K * (200 - y);
+  function drawMap(svgEl, rows, d0, interactive, selId) {
+    /* text sizes in viewBox units, chosen so labels render at 11 px or more on a phone */
+    const w = svgEl.getBoundingClientRect().width, u = w > 0 ? 640 / w : 1, narrow = u > 1.4;
+    const fsRank = Math.max(14, 13 * u), fsSmall = Math.max(11, 11.5 * u), fsLab = Math.max(14, 13 * u);
+    const fs = v => `font-size:${v.toFixed(1)}px`;
+    svgEl.innerHTML = "";
+    el("rect", { x: MX, y: MY, width: 600, height: 400, rx: 8, class: "softf" }, svgEl);
+    for (let g = 0; g <= 300; g += 50) el("line", { x1: px(g), x2: px(g), y1: py(0), y2: py(200), class: "line" }, svgEl);
+    for (let g = 0; g <= 200; g += 50) el("line", { x1: px(0), x2: px(300), y1: py(g), y2: py(g), class: "line" }, svgEl);
+    const pts = CREEK.map(p => px(p[0]) + "," + py(p[1])).join(" ");
+    const cid = "clip" + svgEl.id; const cp = el("clipPath", { id: cid }, el("defs", {}, svgEl)); el("rect", { x: MX, y: MY, width: 600, height: 400, rx: 8 }, cp);
+    el("polyline", { points: pts, fill: "none", class: "acc", "clip-path": `url(#${cid})`, "stroke-width": 2 * K * d0, "stroke-linejoin": "round", "stroke-linecap": "round", opacity: 0.12 }, svgEl);
+    el("polyline", { points: pts, fill: "none", class: "acc", "stroke-width": 5, "stroke-linejoin": "round", "stroke-linecap": "round" }, svgEl);
+    const t1 = el("text", { x: px(300) - 6, y: py(80) - 12, "text-anchor": "end", class: "acct b", style: fs(fsLab) }, svgEl); t1.textContent = "creek";
+    const t2 = el("text", { x: px(0) + 8, y: py(0) - 8, class: "small mutt", style: fs(fsSmall) }, svgEl); t2.textContent = "SYNTHETIC SITE · grid 50 m";
+    if (interactive) { const t3 = el("text", { x: px(300) - 6, y: py(200) + 4 + fsSmall, "text-anchor": "end", class: "small mutt", style: fs(fsSmall) }, svgEl); t3.textContent = "band = d\u2080 each side"; }
+    [...rows].reverse().sort((a, b) => (a.o.id === selId) - (b.o.id === selId)).forEach(r => {
+      const o = r.o, cx = px(o.x), cy = py(o.y), rad = Math.max(9 + 7 * r.Z, 0.68 * fsRank);
+      const g = el("g", { tabindex: interactive ? 0 : -1, role: interactive ? "button" : "img", "aria-label": `Rank ${r.rank}: item ${o.id}, ${o.cat}, ${DECN[r.dec]}`, style: interactive ? "cursor:pointer" : "" }, svgEl);
+      if (selId === o.id) el("line", { x1: cx, y1: cy, x2: px(o.C[0]), y2: py(o.C[1]), class: "ink", "stroke-dasharray": "4 3", "stroke-width": 1.5 }, g);
+      const c = el("circle", { cx, cy, r: rad }, g);
+      if (r.dec === "ins") c.setAttribute("style", "fill:var(--acc)");
+      else if (r.dec === "rev") c.setAttribute("style", "fill:var(--card);stroke:var(--acc);stroke-width:2.5");
+      else c.setAttribute("style", "fill:var(--card);stroke:var(--mut);stroke-width:1.5;stroke-dasharray:3 2");
+      if (selId === o.id) el("circle", { cx, cy, r: rad + 5, fill: "none", class: "ink", "stroke-width": 2 }, g);
+      const tx = el("text", { x: cx, y: cy + 0.36 * fsRank, "text-anchor": "middle", class: "b " + (r.dec === "ins" ? "on" : r.dec === "rev" ? "acct" : "mutt"), style: fs(fsRank) }, g); tx.textContent = r.rank;
+      if (interactive && (!narrow || selId === o.id)) { const lb = el("text", { x: cx + rad + 3, y: cy - rad + 2, class: "small " + (selId === o.id ? "b" : "mutt"), style: fs(fsSmall) }, g); lb.textContent = o.cat; }
+      if (interactive) { const go = () => select(o.id); g.addEventListener("click", go); g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } }); }
+    });
+  }
+  drawMap(document.getElementById("heromap"), base, DEF.d0, false);
+
+  /* ---------- screen 2: constant pH curve ---------- */
+  (function () {
+    const X = p => 60 + 320 * p, Y = h => 320 - 300 * h; let d = "";
+    for (let p = 0.35; p <= 1.0001; p += 0.01) { d += (d ? "L" : "M") + X(p).toFixed(1) + "," + Y(0.35 / p).toFixed(1); }
+    document.getElementById("hyp").setAttribute("d", d);
+  })();
+
+  /* ---------- screen 8: drag demo ---------- */
+  (function () {
+    const svgEl = document.getElementById("drag");
+    const S = 4, ox = 60, oy = 240;                  // 4 px per meter; origin at A
+    const A = [0, 0], B = [70, 0]; let P = [25, 35];
+    const X = x => ox + S * x, Y = y => oy - S * y;
+    function draw() {
+      svgEl.innerHTML = "";
+      const defs = el("defs", {}, svgEl);
+      const mk = (id, cls) => { const m = el("marker", { id, viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse" }, defs); el("path", { d: "M0,0 L10,5 L0,10 z", style: `fill:var(${cls})` }, m); };
+      mk("dga", "--acc"); mk("dgk", "--ink");
+      for (let gx = -10; gx <= 90; gx += 10) el("line", { x1: X(gx), x2: X(gx), y1: Y(-12), y2: Y(55), class: "line" }, svgEl);
+      for (let gy = -10; gy <= 55; gy += 10) el("line", { x1: X(-12), x2: X(92), y1: Y(gy), y2: Y(gy), class: "line" }, svgEl);
+      const s = segDist(P, A, B);
+      el("line", { x1: X(-12), x2: X(92), y1: Y(0), y2: Y(0), class: "mut", "stroke-dasharray": "2 5" }, svgEl);
+      el("line", { x1: X(A[0]), y1: Y(A[1]), x2: X(B[0]), y2: Y(B[1]), class: "acc", "stroke-width": 12, "stroke-linecap": "round", opacity: 0.18 }, svgEl);
+      el("line", { x1: X(A[0]), y1: Y(A[1]), x2: X(B[0]) - 3, y2: Y(B[1]), class: "acc", "stroke-width": 2.5, "marker-end": "url(#dga)" }, svgEl);
+      const Pl = [X(P[0]), Y(P[1])], rl = Math.hypot(Pl[0] - X(0), Pl[1] - Y(0));
+      if (rl > 8) { const k = (rl - 7) / rl; el("line", { x1: X(0), y1: Y(0), x2: X(0) + k * (Pl[0] - X(0)), y2: Y(0) + k * (Pl[1] - Y(0)), class: "ink", "stroke-width": 1.8, "marker-end": "url(#dgk)" }, svgEl); }
+      const foot = [s.tStar * B[0], 0];
+      if (s.tStar < 0 || s.tStar > 1) el("line", { x1: X(P[0]), y1: Y(P[1]), x2: X(foot[0]), y2: Y(foot[1]), class: "mut", "stroke-dasharray": "3 4" }, svgEl);
+      el("line", { x1: X(P[0]), y1: Y(P[1]), x2: X(s.C[0]), y2: Y(s.C[1]), class: "acc", "stroke-width": 2, "stroke-dasharray": "6 4" }, svgEl);
+      el("circle", { cx: X(A[0]), cy: Y(A[1]), r: 5, class: "inkf" }, svgEl); el("circle", { cx: X(B[0]), cy: Y(B[1]), r: 5, class: "inkf" }, svgEl);
+      el("circle", { cx: X(s.C[0]), cy: Y(s.C[1]), r: 6, class: "accf" }, svgEl);
+      const T = (x, y, s2, cls) => { const t = el("text", { x, y, class: cls || "b" }, svgEl); t.textContent = s2; };
+      T(X(A[0]) - 6, Y(0) + 22, "A (0, 0)"); T(X(B[0]) - 14, Y(0) + 22, "B (70, 0)");
+      T(X(s.C[0]) + 8, Y(s.C[1]) - 8, "C", "b acct");
+      T(X(35) + 10, Y(0) - 8, "u⃗", "b acct"); T((X(0) + Pl[0]) / 2 - 22, (Y(0) + Pl[1]) / 2, "r⃗");
+      if (s.tStar < 0 || s.tStar > 1) T(X(foot[0]) + 4, Y(0) + 38, "foot at t* (off the segment)", "small mutt");
+      el("circle", { cx: Pl[0], cy: Pl[1], r: 16, fill: "transparent" }, svgEl);
+      const pc = el("circle", { cx: Pl[0], cy: Pl[1], r: 8, class: "accf", style: "stroke:var(--card);stroke-width:2" }, svgEl); pc.setAttribute("tabindex", "0");
+      T(Pl[0] + 12, Pl[1] - 10, `P (${P[0].toFixed(0)}, ${P[1].toFixed(0)})`);
+      document.getElementById("dg_t").textContent = Lab.fmt(s.tStar, 2);
+      document.getElementById("dg_tc").textContent = Lab.fmt(s.t, 2);
+      document.getElementById("dg_d").textContent = Lab.fmt(s.d, 1) + " m";
+      const cs = s.tStar < 0 ? "clamped to A" : s.tStar > 1 ? "clamped to B" : "inside";
+      document.getElementById("dg_case").textContent = cs;
+      document.getElementById("dg_txt").innerHTML = `\\(\\vec r = (${P[0].toFixed(0)}, ${P[1].toFixed(0)})\\), \\(\\vec u = (70, 0)\\). \\(t^* = \\dfrac{${P[0].toFixed(0)}\\cdot 70 + ${P[1].toFixed(0)}\\cdot 0}{70^2} = ${s.tStar.toFixed(2)}\\). Closest point \\(\\vec C = (${s.C[0].toFixed(1)}, 0)\\), \\(d = ${s.d.toFixed(1)}\\) m.`;
+      Lab.math(document.getElementById("dg_txt"));
+      fixVec(svgEl);
+    }
+    function toModel(evt) {
+      const pt = svgEl.createSVGPoint(); pt.x = evt.clientX; pt.y = evt.clientY;
+      const q = pt.matrixTransform(svgEl.getScreenCTM().inverse());
+      return [Math.round(Math.max(-12, Math.min(92, (q.x - ox) / S))), Math.round(Math.max(-10, Math.min(55, (oy - q.y) / S)))];
+    }
+    let dragging = false;
+    svgEl.addEventListener("pointerdown", e => { dragging = true; svgEl.setPointerCapture(e.pointerId); P = toModel(e); draw(); });
+    svgEl.addEventListener("pointermove", e => { if (dragging) { P = toModel(e); draw(); } });
+    svgEl.addEventListener("pointerup", () => { dragging = false; });
+    svgEl.addEventListener("keydown", e => { const m = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[e.key]; if (m) { e.preventDefault(); P = [P[0] + m[0], P[1] + m[1]]; draw(); } });
+    svgEl.setAttribute("tabindex", "0");
+    draw();
+  })();
+
+  /* ---------- screen 9: decay plot ---------- */
+  (function () {
+    const ch = document.getElementById("ch_decay");
+    Lab.sliders(document.getElementById("ctl_decay"), [
+      { id: "d0demo", label: "Decay length \\(d_0\\)", min: 5, max: 80, step: 1, value: 30, unit: "m", tag: "assume", note: "how quickly nearness fades with distance" }
+    ], v => {
+      const d0 = v.d0demo, pts = [], tan = [];
+      for (let d = 0; d <= 100; d += 1) pts.push([d, Math.exp(-d / d0)]);
+      for (let d = 0; d <= d0; d += 1) tan.push([d, 1 - d / d0]);
+      Lab.plot(ch, { xLabel: "distance to creek d (m)", yLabel: "nearness N", xMin: 0, xMax: 100, yMin: 0, yMax: 1.05, legend: true,
+        series: [{ pts, label: "N = e^(−d/d0)" }, { pts: tan, dash: true, color: "ink", label: "tangent at d = 0" }],
+        vlines: [{ x: d0 * Math.LN2, label: "half" }], points: [{ x: d0, y: Math.exp(-1), label: "d = d0: 0.37" }] });
+      document.getElementById("dc_half").textContent = Lab.fmt(d0 * Math.LN2, 1) + " m";
+      document.getElementById("dc_at30").textContent = Lab.fmt(Math.exp(-30 / d0), 2);
+      document.getElementById("dc_slope").textContent = Lab.fmt(-1 / d0, 3) + " /m";
+    });
+  })();
+
+  /* ---------- screen 14: f(t) parabola ---------- */
+  (function () {
+    const r = [30, 10], u = [60, -20], pts = [];
+    for (let t = -0.4; t <= 1.4001; t += 0.02) pts.push([t, (r[0] - t * u[0]) ** 2 + (r[1] - t * u[1]) ** 2]);
+    Lab.plot(document.getElementById("ch_ft"), { xLabel: "t (along the segment)", yLabel: "f(t) = squared distance (m²)", xMin: -0.4, xMax: 1.4, yMin: 0,
+      series: [{ pts }], vlines: [{ x: 0, label: "A" }, { x: 1, label: "B" }], points: [{ x: 0.4, y: 360, label: "min: t* = 0.40" }] });
+  })();
+
+  /* ---------- screen 16: map lab ---------- */
+  let selected = 2, lastRows = base, lastV = DEF;
+  const mapEl = document.getElementById("map"), tbl = document.getElementById("ranktbl");
+  function select(id) { selected = id; render(lastV); }
+  function render(v) {
+    lastV = v; const rows = evaluate(v); lastRows = rows;
+    drawMap(mapEl, rows, v.d0, true, selected);
+    const sw = v.wE + v.wN + v.wR + v.wQ || 1;
+    document.getElementById("m_norm").textContent = [v.wE, v.wN, v.wR, v.wQ].map(w => Lab.fmt(w / sw, 2)).join(" · ");
+    let moved = 0;
+    tbl.innerHTML = `<thead><tr><th>Rank</th><th>Move</th><th>Item</th><th>p</th><th>d (m)</th><th>E = pH</th><th>N</th><th>R</th><th>Q</th><th>Z</th><th>Decision</th></tr></thead><tbody>` +
+      rows.map(r => {
+        const dm = baseRank[r.o.id] - r.rank; if (dm) moved++;
+        const mv = dm > 0 ? "↑" + dm : dm < 0 ? "↓" + (-dm) : "–";
+        return `<tr data-id="${r.o.id}" class="${dm ? "moved" : ""}${r.o.id === selected ? " sel" : ""}"><td><b>${r.rank}</b></td><td class="mv">${mv}</td><td>#${r.o.id} ${r.o.cat}</td><td>${Lab.fmt(r.o.p, 2)}</td><td>${Lab.fmt(r.o.d, 1)}</td><td>${Lab.fmt(r.o.E, 2)}</td><td>${Lab.fmt(r.N, 2)}</td><td>${Lab.fmt(r.o.R, 1)}</td><td>${Lab.fmt(r.o.Q, 1)}</td><td><span class="zbar" style="width:${Math.round(40 * r.Z)}px"></span>${Lab.fmt(r.Z, 2)}</td><td><span class="dec ${r.dec}">${DECN[r.dec]}</span></td></tr>`;
+      }).join("") + "</tbody>";
+    document.getElementById("m_moved").textContent = moved + " of 15";
+    tbl.querySelectorAll("tr[data-id]").forEach(tr => tr.addEventListener("click", () => select(Number(tr.dataset.id))));
+    const s = rows.find(r => r.o.id === selected);
+    if (s) {
+      const o = s.o, why = s.dec === "ins" ? `\\(Z = ${s.Z.toFixed(2)} \\ge T_{ins}\\)` : s.dec === "rev" ? ((o.H >= HFLAG && o.p >= PMIN) ? `hazard flag: \\(H = ${o.H.toFixed(1)} \\ge 0.7\\) and \\(p = ${o.p.toFixed(2)} \\ge 0.15\\)` + (s.Z >= v.Trev ? `, and \\(Z \\ge T_{rev}\\)` : "") : `\\(T_{rev} \\le Z = ${s.Z.toFixed(2)} < T_{ins}\\)`) : `\\(Z = ${s.Z.toFixed(2)} < T_{rev}\\) and no hazard flag`;
+      const el2 = document.getElementById("selinfo");
+      el2.innerHTML = `<b>Item ${o.id} · ${o.cat}</b>, rank ${s.rank}. Position (${o.x}, ${o.y}) m, \\(d = ${o.d.toFixed(1)}\\) m (dashed line to the closest creek point).<br>\\(Z = \\dfrac{${v.wE.toFixed(2)}(${o.E.toFixed(2)}) + ${v.wN.toFixed(2)}(${s.N.toFixed(2)}) + ${v.wR.toFixed(2)}(${o.R.toFixed(1)}) + ${v.wQ.toFixed(2)}(${o.Q.toFixed(1)})}{${sw.toFixed(2)}} = ${s.Z.toFixed(3)}\\)<br>Decision: <b>${DECN[s.dec]}</b> (${why}).`;
+      Lab.math(el2);
+    }
+  }
+  Lab.sliders(document.getElementById("ctl_map"), [
+    { id: "wE", label: "Weight on expected hazard \\(w_E\\)", min: 0, max: 1, step: 0.05, value: DEF.wE, tag: "assume" },
+    { id: "wN", label: "Weight on nearness to water \\(w_N\\)", min: 0, max: 1, step: 0.05, value: DEF.wN, tag: "assume" },
+    { id: "wR", label: "Weight on runoff \\(w_R\\)", min: 0, max: 1, step: 0.05, value: DEF.wR, tag: "assume" },
+    { id: "wQ", label: "Weight on quantity \\(w_Q\\)", min: 0, max: 1, step: 0.05, value: DEF.wQ, tag: "assume" },
+    { id: "d0", label: "Decay length \\(d_0\\)", min: 5, max: 80, step: 1, value: DEF.d0, unit: "m", tag: "assume" },
+    { id: "Tins", label: "Inspect threshold \\(T_{ins}\\)", min: 0.3, max: 0.8, step: 0.01, value: DEF.Tins, tag: "assume" },
+    { id: "Trev", label: "Review threshold \\(T_{rev}\\)", min: 0.1, max: 0.5, step: 0.01, value: DEF.Trev, tag: "assume" }
+  ], v => render(Object.assign({}, v, { Trev: Math.min(v.Trev, v.Tins) })), [
+    { label: "Default", values: DEF },
+    { label: "Water first", values: { wE: 0.45, wN: 0.60, wR: 0.10, wQ: 0.15 } },
+    { label: "Hazard first", values: { wE: 0.70, wN: 0.30, wR: 0.10, wQ: 0.15 } },
+    { label: "Equal weights", values: { wE: 0.25, wN: 0.25, wR: 0.25, wQ: 0.25 } }
+  ]);
+
+  /* ---------- screen 17: sensitivity sweep over w_N ---------- */
+  (function () {
+    const ranges = {}, lines = { 11: [], 12: [], 2: [], 13: [] };
+    for (let k = 0; k <= 100; k++) {
+      const wN = k / 100, rows = evaluate(Object.assign({}, DEF, { wN }));
+      rows.forEach(r => { const a = ranges[r.o.id] || (ranges[r.o.id] = [99, 0]); a[0] = Math.min(a[0], r.rank); a[1] = Math.max(a[1], r.rank); if (lines[r.o.id]) lines[r.o.id].push([wN, r.Z]); });
+    }
+    Lab.plot(document.getElementById("ch_sens"), { xLabel: "weight on nearness w_N", yLabel: "priority score Z", xMin: 0, xMax: 1, yMin: 0, legend: true,
+      series: [{ pts: lines[11], label: "#11" }, { pts: lines[12], color: "ink", label: "#12" }, { pts: lines[2], dash: true, label: "#2" }, { pts: lines[13], dash: true, color: "mut", label: "#13" }],
+      vlines: [{ x: DEF.wN }] });
+    const list = DET.map(o => ({ o, lo: ranges[o.id][0], hi: ranges[o.id][1] })).sort((a, b) => (b.hi - b.lo) - (a.hi - a.lo) || a.lo - b.lo);
+    document.getElementById("rangetbl").innerHTML = `<thead><tr><th>Item</th><th>Rank range</th><th>Spread</th><th></th></tr></thead><tbody>` +
+      list.map(r => `<tr><td>#${r.o.id} ${r.o.cat}</td><td>${r.lo} to ${r.hi}</td><td>${r.hi - r.lo}</td><td><svg width="120" height="10" aria-hidden="true"><rect x="0" y="4" width="120" height="2" style="fill:var(--line)"/><rect x="${(r.lo - 1) * 8}" y="1" width="${Math.max(4, (r.hi - r.lo) * 8 + 4)}" height="8" rx="3" style="fill:var(--acc)"/></svg></td></tr>`).join("") + "</tbody>";
+  })();
+
+  /* ---------- redraw both maps when the size changes (phone vs desktop label sizes) ---------- */
+  let rz = 0;
+  window.addEventListener("resize", () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => { drawMap(document.getElementById("heromap"), base, DEF.d0, false); render(lastV); }); });
+
+  /* ---------- screen 3: six die faces ---------- */
+  (function () {
+    const g = document.getElementById("dice"), PIPS = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] };
+    for (let f = 1; f <= 6; f++) {
+      const x0 = 28 + (f - 1) * 52, on = f === 6;
+      el("rect", { x: x0, y: 8, width: 44, height: 44, rx: 7, style: on ? "fill:var(--acc)" : "fill:var(--card);stroke:var(--line);stroke-width:1.5" }, g);
+      PIPS[f].forEach(p => el("circle", { cx: x0 + 22 + 12 * p[0], cy: 30 + 12 * p[1], r: 4, style: on ? "fill:var(--onacc)" : "fill:var(--ink)" }, g));
+    }
+  })();
+
+  /* ---------- wrap-up: visual summary of the day ---------- */
+  (function () {
+    const sv = document.getElementById("summary"), W = 360;
+    const defs = el("defs", {}, sv), m = el("marker", { id: "smA", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto" }, defs);
+    el("path", { d: "M0,0 L10,5 L0,10 z", style: "fill:var(--mut)" }, m);
+    const box = (x, y, w, h, l1, l2, acc) => {
+      el("rect", { x, y, width: w, height: h, rx: 8, style: acc ? "fill:var(--acc);" : "fill:var(--card);stroke:var(--line);stroke-width:1.5" }, sv);
+      const t = el("text", { x: x + w / 2, y: y + (l2 ? h / 2 - 3 : h / 2 + 5), "text-anchor": "middle", class: "b" + (acc ? " on" : ""), style: "font-size:14px" }, sv); t.textContent = l1;
+      if (l2) { const t2 = el("text", { x: x + w / 2, y: y + h / 2 + 14, "text-anchor": "middle", class: acc ? "on" : "mutt", style: "font-size:12.5px" }, sv); t2.textContent = l2; }
+    };
+    const arr = (x1, y1, x2, y2) => el("line", { x1, y1, x2, y2, class: "mut", "stroke-width": 1.5, "marker-end": "url(#smA)" }, sv);
+    box(40, 6, 280, 42, "Detection (Day 11)", "category, confidence p, position");
+    arr(130, 48, 95, 64); arr(230, 48, 265, 64);
+    box(8, 66, 166, 42, "E = p·H", "expected hazard"); box(186, 66, 166, 42, "N = e^(−d/d₀)", "d from vectors, Day 2");
+    box(8, 114, 166, 42, "R", "runoff toward water"); box(186, 114, 166, 42, "Q = min(1, n/10)", "how many");
+    arr(180, 158, 180, 176);
+    box(30, 178, 300, 46, "Z = weighted average", "every weight visible, Z in 0–1", true);
+    arr(180, 224, 180, 240);
+    box(30, 242, 300, 42, "Rule: inspect / review / low", "hazard flag: never auto-dismiss");
+    arr(180, 284, 180, 300);
+    box(30, 302, 300, 44, "A person decides", "Day 13: is a closer look worth the energy?");
+  })();
+
+  /* ---------- screen 17: show the lab's own JS ---------- */
+  document.getElementById("jsfn").textContent = segDist.toString();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="../../images/logo.png">
+<script src="../firebase-config.js"></script>
+<script src="../cloud.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reference · Notation, units, vectors & constants</title>
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
+<link rel="stylesheet" href="vendor/katex/katex.min.css">
+<link rel="stylesheet" href="lab.css">
+<style>
+/* Reference page styles (this page only). */
+.s-ink{stroke:var(--ink);fill:none}.s-mut{stroke:var(--mut);fill:none}.s-acc{stroke:var(--acc);fill:none}.s-line{stroke:var(--line);fill:none}
+.f-acc{fill:var(--acc)}.f-ink{fill:var(--ink)}.f-mut{fill:var(--mut)}.f-soft{fill:var(--acc2)}.f-card{fill:var(--card)}
+svg.fig text.mut,svg text.mut{fill:var(--mut)} svg text.accT{fill:var(--acc);font-weight:600} svg .vl{font-family:KaTeX_Main,"Times New Roman",serif!important;font-size:18px!important;font-weight:400} svg text.b{font-weight:700}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+.vch{font-family:KaTeX_Main,"Times New Roman",serif;font-size:1.1em}
+table.nt td{vertical-align:middle}
+table.nt td.f{font-size:16px;white-space:nowrap}
+table.nt td.say{color:var(--mut);font-size:14px}
+table.nt td.use{font-size:14px;white-space:nowrap}
+table.nt td.use b{color:var(--acc)}
+.ntall h3{margin-top:22px}
+#ntTabs button[aria-pressed=true]{background:var(--acc);color:var(--onacc)}
+.unitgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:10px}
+.unitgrid .u{background:var(--soft);border-radius:10px;padding:12px 14px}
+.unitgrid .u b{display:block;font-size:26px;color:var(--acc);font-family:Literata,Georgia,serif;line-height:1.1}
+.unitgrid .u span{font-size:14px;color:var(--mut)}
+.tagrow{display:grid;grid-template-columns:minmax(0,9.5em) minmax(0,1fr);gap:8px 14px;align-items:baseline}
+.tagrow>div:nth-child(odd){text-align:left}
+.chain{font-size:15px}
+.convbox{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:10px;align-items:end}
+.convbox label{font-size:13.5px;font-weight:600;color:var(--mut);display:block;margin-bottom:4px}
+.bigres{font-family:"SF Mono",Menlo,monospace;font-size:clamp(22px,4vw,30px);color:var(--acc);margin:14px 0 4px;overflow-wrap:anywhere}
+.quiz .item{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:10px 0;background:var(--card)}
+.quiz .item .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.quiz .item .btns button{font-size:14px;padding:8px 12px}
+.quiz .fb{display:none;margin-top:8px;padding:8px 10px;background:var(--soft);border-radius:8px;font-size:15px}
+.quiz .fb.on{display:block}
+.quiz .fb b.ok{color:var(--acc)}
+table.parts td{font-size:14.5px}
+table.ctab td.why{font-size:14px;color:var(--mut);min-width:240px}
+table.ctab td.sym{font-size:17px;white-space:nowrap}
+table.ctab td.val{white-space:nowrap;font-family:"SF Mono",Menlo,monospace;font-size:14px}
+table.symt td:first-child{white-space:nowrap;font-size:17px}
+table.symt td.say{color:var(--mut);font-size:14px;white-space:nowrap}
+.acrogrid{display:grid;grid-template-columns:minmax(0,6.5em) minmax(0,1fr);gap:8px 14px;margin:12px 0 0}
+.acrogrid dt{font-weight:700;color:var(--acc)}
+.acrogrid dd{margin:0;border-bottom:1px solid var(--line);padding-bottom:8px}
+.count{font-size:14px;color:var(--mut);margin-top:8px}
+.story{border-left:4px solid var(--acc);padding-left:14px}
+.src{font-size:13.5px;color:var(--mut)}
+@media(max-width:700px){
+  table.ctab thead,table.stack thead{display:none}
+  table.ctab,table.ctab tbody,table.ctab tr,table.ctab td,table.stack,table.stack tbody,table.stack tr,table.stack td{display:block;width:100%}
+  table.ctab tr,table.stack tr{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:0 0 10px;background:var(--card)}
+  table.ctab td,table.stack td{border:0;padding:3px 0;white-space:normal!important}
+  table.ctab td.why{min-width:0}
+  table.ctab td[data-l]::before,table.stack td[data-l]::before{content:attr(data-l) " · ";font-size:12.5px;color:var(--mut);font-weight:600}
+  table.stack td:first-child::before{content:none}
+  table.stack td:empty{display:none}
+  table.stack td:first-child{font-weight:600;font-size:16px}
+  .tagrow{grid-template-columns:minmax(0,1fr)}
+}
+</style>
+</head>
+<body data-day="0">
+<header class="lesson-head"><div class="hero">
+  <div>
+    <div id="coursepath"></div>
+    <span class="tag">TamAir Research Lab · Reference</span>
+    <h1>Notation, units, vectors &amp; constants</h1>
+    <p>Every lesson leans on the same small toolkit: units that check themselves, arrows for things that have a direction, angles in radians, and numbers that say where they came from. Do this page first, before Day 0 · Vectors, then come back whenever a symbol or a number looks unfamiliar.</p>
+    <div class="plan"><span>10 min · how the course works</span><span>40 min · units and conversions</span><span>15 min · scalars and vectors</span><span>10 min · radians</span><span>15 min · axes and signs</span><span>10 min · look-up tables</span><span>20 min · quiz and self-check</span></div>
+  </div>
+  <figure class="heroviz"><svg id="heroLark" class="fig" role="img" aria-label="Side view of the Lark climbing, with the x and y Earth axes, the pitch angle theta, the flight-path angle gamma and the air-relative velocity vector"></svg></figure>
+</div></header>
+<main class="wrap">
+
+<!-- ============ 1 ============ -->
+<section class="step" id="start" data-title="How this course works">
+  <h2>1 · How this course works</h2>
+  <p class="focus">Focus: what a lesson looks like, what each button does, and where this page fits.</p>
+  <div class="card">
+    <h3>Start here: what tonight is</h3>
+    <p>This is the first page of the course. It takes <b>about 2 hours</b>. It shows you how every lesson works, then gives you the toolkit all of them use: units, how symbols are written, angles and signs, and where each number comes from.</p>
+    <p style="margin:0"><b>By the end you will be able to</b> convert units and check an equation by its units, tell a scalar from a vector, switch between degrees and radians, and read the signs on the Lark (nose up is positive). Every later lesson opens with "Last time → today"; this one comes first, so it has no recap.</p>
+  </div>
+  <svg class="fig" viewBox="0 0 360 236" style="max-width:540px;margin:14px auto 0" role="img" aria-label="The course path: Reference, then Day 0 Vectors, then Days 1 to 14. Below it, the six parts every lesson follows, from the question to the quiz and exercise.">
+    <defs><marker id="r0fl" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="f-mut"/></marker></defs>
+    <g style="font-size:12.5px">
+    <text x="4" y="14" class="b">The course path</text>
+    <rect x="4" y="24" width="100" height="44" rx="7" class="f-acc"/><text x="54" y="43" text-anchor="middle" style="fill:var(--onacc);font-weight:700">Reference</text><text x="54" y="59" text-anchor="middle" style="fill:var(--onacc)">you are here</text>
+    <line x1="106" y1="46" x2="126" y2="46" class="s-mut" stroke-width="1.5" marker-end="url(#r0fl)"/>
+    <rect x="130" y="24" width="100" height="44" rx="7" class="f-soft s-acc" stroke-width="1.5"/><text x="180" y="43" text-anchor="middle" class="b">Day 0</text><text x="180" y="59" text-anchor="middle">Vectors</text>
+    <line x1="232" y1="46" x2="252" y2="46" class="s-mut" stroke-width="1.5" marker-end="url(#r0fl)"/>
+    <rect x="256" y="24" width="100" height="44" rx="7" class="f-card s-line" stroke-width="1.5"/><text x="306" y="43" text-anchor="middle" class="b">Days 1–14</text><text x="306" y="59" text-anchor="middle">to the mission</text>
+    <text x="4" y="98" class="b">Inside every lesson</text>
+    <rect x="4" y="108" width="110" height="52" rx="7" class="f-card s-line"/><text x="59" y="130" text-anchor="middle">1 · The</text><text x="59" y="148" text-anchor="middle">question</text>
+    <rect x="125" y="108" width="110" height="52" rx="7" class="f-card s-line"/><text x="180" y="130" text-anchor="middle">2 · Picture</text><text x="180" y="148" text-anchor="middle">first</text>
+    <rect x="246" y="108" width="110" height="52" rx="7" class="f-card s-line"/><text x="301" y="130" text-anchor="middle">3 · Math +</text><text x="301" y="148" text-anchor="middle">units check</text>
+    <rect x="4" y="172" width="110" height="52" rx="7" class="f-card s-line"/><text x="59" y="194" text-anchor="middle">4 · Calc BC</text><text x="59" y="212" text-anchor="middle">+ lab</text>
+    <rect x="125" y="172" width="110" height="52" rx="7" class="f-card s-line"/><text x="180" y="194" text-anchor="middle">5 · Simulator</text><text x="180" y="212" text-anchor="middle">step</text>
+    <rect x="246" y="172" width="110" height="52" rx="7" class="f-soft s-acc"/><text x="301" y="194" text-anchor="middle">6 · Quiz +</text><text x="301" y="212" text-anchor="middle">exercise</text>
+    </g>
+  </svg>
+  <div class="grid2">
+    <div class="card">
+      <h3>How every lesson works</h3>
+      <ol style="padding-left:1.2em;margin:0">
+        <li><b>One screen at a time.</b> Each screen holds one idea. Press <b>Done, next screen →</b> at the bottom when you are done; <b>← Back</b> goes back, and the menu jumps to any screen.</li>
+        <li><b>Read the Focus line first.</b> It is the line that starts with "Focus:" and names the one idea of the screen.</li>
+        <li><b>Predict before you see.</b> A prediction box asks for your guess first. Pick or type it, press Check, and only then is the answer shown. A wrong guess is fine; it is how you learn.</li>
+        <li><b>Quizzes.</b> Small checks sit inside the screens, and near the end every lesson has a "Check your understanding" quiz of 8–10 questions. Each is graded at once and explained. You can retake it.</li>
+        <li><b>Python labs</b> (from Day 0 on). Press <b>▶ Run my code</b> to see what the starter code does. Fill in the lines marked <code>TODO</code> (or <code># YOUR CODE</code>), press Run again, and look for <b>PASS</b> in the output. Python runs inside the page; the first start takes 10–30 s.</li>
+        <li><b>At the end, press Copy all my answers</b>, paste the text to Claude for feedback, then open the next lesson.</li>
+      </ol>
+      <p class="vars" style="margin-top:10px">Your answers save in this browser, so you can stop at any screen and come back. Each lesson is about <b>2 hours</b>; it is fine to split one across two days. Dark mode is top right.</p>
+      <p class="vars"><b>The links at the very top:</b> the buttons Ref, 0, 1 … 14 are the lessons, <b>Terms</b> is the glossary with photos, <b>Map</b> is your progress page for the whole course, and <b>⌂</b> is the Dashboard, with a Continue button that brings you back to where you stopped.</p>
+    </div>
+    <div>
+      <span class="eq">\[ q = \tfrac12\rho V^2 \qquad\text{(scalar equation)} \]</span>
+      <p class="vars">A shaded box holds an equation. It always says whether it is a <b>vector</b> or a <b>scalar</b> equation.</p>
+      <div class="units">\(\tfrac{\text{kg}}{\text{m}^3}\cdot\tfrac{\text{m}^2}{\text{s}^2} = \tfrac{\text{kg}}{\text{m}\,\text{s}^2} = \text{Pa}\)</div>
+      <p class="vars">A dashed box checks the units of the equation above it.</p>
+      <aside class="link">A box like this ties a physics idea to the math you know, usually Calc BC.</aside>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 2 ============ -->
+<section class="step" id="tags" data-title="Source tags">
+  <h2>2 · Every number says where it came from</h2>
+  <p class="focus">Focus: the seven source tags, and why mixing them up is dangerous.</p>
+  <p class="lead">A number with no source is a guess wearing a lab coat. In this course every number carries a small tag that tells you how much to trust it.</p>
+  <div class="card">
+    <div class="tagrow">
+      <div><span class="ver">constant</span></div><div>A fixed fact of nature or an agreed standard, like \(g\) = <span data-k="g"></span> or the inch being exactly 0.0254 m. Safe to use anywhere.</div>
+      <div><span class="mfr">manufacturer</span></div><div>Printed on the maker's product page (Flightory for the Lark). Usually right, but it describes their build, not necessarily yours.</div>
+      <div><span class="mfr">manual</span></div><div>From the printed build manual. Same trust level as the manufacturer page. When the two disagree, we say so.</div>
+      <div><span class="ver">derived</span></div><div>Calculated from other numbers. The calculation is always shown, so you can redo it. It is only as good as its inputs.</div>
+      <div><span class="assume">assumption</span></div><div>A reasonable placeholder, with the reason written next to it. Example: the Lark's mass of <span data-k="m"></span> until you weigh yours.</div>
+      <div><span class="meas">measured</span></div><div>Something <i>you</i> measured on your own aircraft: a scale reading, a ruler, a flight log. Only your real measurements get this tag.</div>
+      <div><span class="unk">unknown</span></div><div>We don't know it yet. Your motor model and the version of INAV (the open-source flight-control firmware on your board) are examples. Saying "unknown" is better than inventing a value.</div>
+    </div>
+  </div>
+  <div class="grid2" style="margin-top:16px">
+    <div class="card">
+      <h3>Why honesty about sources matters</h3>
+      <svg class="fig" viewBox="0 0 340 170" role="img" aria-label="Three inputs, mass (assumption), wing area (manual) and lift coefficient (assumption), feed one result, stall speed, which is only as certain as its weakest input.">
+        <defs><marker id="r0tg" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="f-mut"/></marker></defs>
+        <rect x="6" y="8" width="130" height="40" rx="7" class="f-card s-line"/><text x="71" y="26" text-anchor="middle">mass m</text><text x="71" y="42" text-anchor="middle" class="mut" style="font-size:12px">assumption</text>
+        <rect x="6" y="64" width="130" height="40" rx="7" class="f-card s-line"/><text x="71" y="82" text-anchor="middle">wing area S</text><text x="71" y="98" text-anchor="middle" class="mut" style="font-size:12px">manual</text>
+        <rect x="6" y="120" width="130" height="40" rx="7" class="f-card s-line"/><text x="71" y="138" text-anchor="middle">lift coefficient</text><text x="71" y="154" text-anchor="middle" class="mut" style="font-size:12px">assumption</text>
+        <line x1="138" y1="28" x2="196" y2="76" class="s-mut" stroke-width="1.5" marker-end="url(#r0tg)"/>
+        <line x1="138" y1="84" x2="196" y2="84" class="s-mut" stroke-width="1.5" marker-end="url(#r0tg)"/>
+        <line x1="138" y1="140" x2="196" y2="92" class="s-mut" stroke-width="1.5" marker-end="url(#r0tg)"/>
+        <rect x="200" y="58" width="134" height="52" rx="8" class="f-soft s-acc" stroke-width="1.5"/><text x="267" y="80" text-anchor="middle" class="b">stall speed</text><text x="267" y="98" text-anchor="middle" class="accT" style="font-size:12px">still an assumption</text>
+      </svg>
+      <p>A result is only as sure as its weakest input. Tags keep that visible.</p>
+      <p>The same rule protects your conclusions. Nobody has established why your three 2025 flights behaved as they did. Until there are logs or controlled tests, simulations of them are illustrations, not reconstructions.</p>
+    </div>
+    <div class="card">
+      <h3>Numbers that update themselves</h3>
+      <p>All the shared numbers live in one file, <code>lark-data.js</code>. Every lesson reads from it, and so does this page. When you weigh your Lark, that one entry changes from <span class="assume">assumption</span> to <span class="meas">measured</span>, and every lesson that uses the mass updates at once.</p>
+      <p>Right now the mass used everywhere is <span data-k="m"></span> <span class="assume">assumption</span>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 3 ============ -->
+<section class="step" id="si" data-title="SI base units">
+  <h2>3 · Five base units build almost everything</h2>
+  <p class="focus">Focus: the five SI base units this course uses, and why we always calculate in them.</p>
+  <p class="lead">The International System of Units (SI) is the metric system scientists and engineers use. It has seven base units. This course needs five. Every other unit is built by multiplying and dividing these.</p>
+  <div class="unitgrid">
+    <div class="u"><b>m</b>meter · length<br><span>Your Lark's wingspan is <span data-k="b"></span>, a bit more than a large step.</span></div>
+    <div class="u"><b>kg</b>kilogram · mass<br><span>A liter of water. The Lark is about <span data-k="m"></span> <span class="assume">assumption</span>.</span></div>
+    <div class="u"><b>s</b>second · time<br><span>At cruise the Lark covers about <span data-k="V"></span> of distance each second.</span></div>
+    <div class="u"><b>A</b>ampere · electric current<br><span>The Lark's maker quotes about <span data-k="I_cruise"></span> in level flight.</span></div>
+    <div class="u"><b>K</b>kelvin · temperature<br><span>Same step size as °C, but starts at absolute zero: K = °C + 273.15.</span></div>
+  </div>
+  <div class="grid2" style="margin-top:16px">
+    <div class="card">
+      <h3>Why always SI inside a calculation</h3>
+      <p>If every input is in base SI units, every output comes out in SI too, with no conversion factors hiding inside the formula. Put meters, kilograms and seconds in, and a force comes out in newtons automatically.</p>
+      <p>So the rule is: <b>convert to SI first, calculate, then convert the answer to whatever unit is handy</b> (km/h, mph, Wh) for display.</p>
+    </div>
+    <div class="card">
+      <h3>Mass is not weight</h3>
+      <p><b>Mass</b> \(m\) [kg] is how much stuff there is. It is the same on Earth and on the Moon.</p>
+      <p><b>Weight</b> \(W\) [N] is the force gravity pulls with: \(W = mg\). The Lark's weight is <span data-c="W"></span> <span class="ver">derived</span>. Kitchen scales show kilograms but they really measure a force, then divide by \(g\) for you.</p>
+    </div>
+  </div>
+  <div class="checkq" data-answer="c"><p class="qq">Quick check · You carry your Lark to the top of a mountain, where gravity is very slightly weaker. What changes?</p>
+    <div class="opts"><label><input type="radio" name="r0k1" value="a"> its mass, in kg</label><label><input type="radio" name="r0k1" value="b"> both its mass and its weight</label><label><input type="radio" name="r0k1" value="c"> its weight, in N, a tiny bit</label><label><input type="radio" name="r0k1" value="d"> nothing, mass and weight are the same thing</label></div>
+    <div class="why">Mass is how much stuff there is, so it stays the same everywhere. Weight is the pull of gravity, \(W = mg\), so if \(g\) gets a little smaller, the weight does too. That's why mass is in kg and weight is in N.</div></div>
+</section>
+
+<!-- ============ 4 ============ -->
+<section class="step" id="derived" data-title="Derived units">
+  <h2>4 · Derived units are base units in disguise</h2>
+  <p class="focus">Focus: what each derived unit is made of, with something you can picture.</p>
+  <div class="predict">
+    <h4>Prediction 1 · What weighs about one newton?</h4>
+    <p>A newton is the unit of force. Which of these presses down on your hand with a force of about 1 N?</p>
+    <div class="opts">
+      <label><input type="radio" name="r0p1" value="a"> a paper clip</label>
+      <label><input type="radio" name="r0p1" value="b"> a small apple</label>
+      <label><input type="radio" name="r0p1" value="c"> a gallon of milk</label>
+      <label><input type="radio" name="r0p1" value="d"> your Lark</label>
+    </div>
+    <button type="button" class="ghost" data-reveal="r0r1">Check</button>
+    <div class="reveal" id="r0r1">A small apple. Weight is \(W = mg\), so the mass that weighs 1 N is \(m = W/g = 1\ \text{N} \,/\, 9.81\ \text{m/s}^2 \approx\) <span data-c="apple"></span>, about one small apple. A paper clip is about 0.01 N. A gallon of milk is around 38 N. Your Lark, at the assumed mass, is <span data-c="W"></span>, so about fifteen apples.</div>
+  </div>
+  <div class="scroll">
+  <table class="stack">
+    <thead><tr><th>Unit</th><th>Measures</th><th>Built from</th><th>In base units</th><th>Picture it</th></tr></thead>
+    <tbody>
+      <tr><td><b>N</b> newton</td><td>force</td><td>mass × acceleration</td><td>\(\text{kg}\cdot\text{m/s}^2\)</td><td>The weight of a small apple.</td></tr>
+      <tr><td><b>Pa</b> pascal</td><td>pressure</td><td>force ÷ area, N/m²</td><td>\(\text{kg/(m}\cdot\text{s}^2)\)</td><td>A sheet of printer paper lying flat presses on the table with about <span data-c="paper"></span> <span class="assume">80 g/m² paper</span>. Air at sea level presses with <span data-k="p0"></span>.</td></tr>
+      <tr><td><b>J</b> joule</td><td>energy, work</td><td>force × distance, N·m</td><td>\(\text{kg}\cdot\text{m}^2/\text{s}^2\)</td><td>Lifting that apple 1 m.</td></tr>
+      <tr><td><b>W</b> watt</td><td>power</td><td>energy ÷ time, J/s</td><td>\(\text{kg}\cdot\text{m}^2/\text{s}^3\)</td><td>At the maker's cruise numbers the Lark draws about <span data-c="P"></span> <span class="ver">derived</span>.</td></tr>
+      <tr><td><b>N·m</b></td><td>torque (moment)</td><td>force × lever arm</td><td>\(\text{kg}\cdot\text{m}^2/\text{s}^2\)</td><td>Pushing with 1 N at the end of a 1 m wrench. Same base units as the joule, different meaning, so we never write torque in J.</td></tr>
+      <tr><td><b>C</b> coulomb</td><td>electric charge</td><td>current × time, A·s</td><td>\(\text{A}\cdot\text{s}\)</td><td>1 A flowing for 1 s.</td></tr>
+      <tr><td><b>V</b> volt</td><td>voltage</td><td>power ÷ current, W/A</td><td>\(\text{kg}\cdot\text{m}^2/(\text{s}^3\text{}\cdot\text{A})\)</td><td>A lithium-polymer (LiPo) cell sits near <span data-k="Vcell_lipo"></span> nominal.</td></tr>
+      <tr><td><b>Ω</b> ohm</td><td>resistance</td><td>voltage ÷ current, V/A</td><td>\(\text{kg}\cdot\text{m}^2/(\text{s}^3\text{}\cdot\text{A}^2)\)</td><td>How hard it is to push current through a wire.</td></tr>
+      <tr><td><b>Wh</b> watt-hour</td><td>energy</td><td>1 W for 1 h</td><td>= 3600 J</td><td>Battery packs are labeled in Wh. Not SI, so convert to J inside calculations.</td></tr>
+      <tr><td><b>mAh</b> milliamp-hour</td><td>charge</td><td>1 mA for 1 h</td><td>= 3.6 C</td><td>Battery capacity labels. Charge, not energy.</td></tr>
+      <tr><td><b>Hz</b> hertz</td><td>frequency</td><td>per second</td><td>\(1/\text{s}\)</td><td>A gyro read 1000 times a second runs at 1000 Hz.</td></tr>
+      <tr><td><b>rad</b> radian</td><td>angle</td><td>arc length ÷ radius, m/m</td><td>dimensionless</td><td>About 57.3°. See the Radians screen.</td></tr>
+    </tbody>
+  </table>
+  </div>
+  <p class="vars" style="margin-top:10px">Check the newton yourself: \(F = ma\) means [N] = [kg]·[m/s²]. Every row above can be checked the same way, by following the "built from" column.</p>
+</section>
+
+<!-- ============ 5 ============ -->
+<section class="step" id="prefixes" data-title="Prefixes">
+  <h2>5 · Prefixes and scientific notation</h2>
+  <p class="focus">Focus: reading µ, m, k, M as powers of ten, and writing very big or small numbers cleanly.</p>
+  <div class="grid2">
+    <div class="card">
+      <h3>Four prefixes cover almost everything</h3>
+      <div class="scroll"><table>
+        <thead><tr><th>Prefix</th><th>Name</th><th>Factor</th><th>Example from your hobby</th></tr></thead>
+        <tbody>
+          <tr><td><b>µ</b></td><td>micro</td><td>\(10^{-6}\)</td><td>A servo's center pulse is 1500 µs = 0.0015 s.</td></tr>
+          <tr><td><b>m</b></td><td>milli</td><td>\(10^{-3}\)</td><td>1500 µs = 1.5 ms. A 2200 mAh pack holds 2.2 Ah.</td></tr>
+          <tr><td><b>k</b></td><td>kilo</td><td>\(10^{3}\)</td><td>Sea-level air pressure is about 101 kPa.</td></tr>
+          <tr><td><b>M</b></td><td>mega</td><td>\(10^{6}\)</td><td>A 4K video frame (3840 × 2160) has about 8.3 million pixels, so 8.3 megapixels.</td></tr>
+        </tbody>
+      </table></div>
+      <p class="vars" style="margin-top:8px">Two more appear in manuals: <b>c</b> (centi, \(10^{-2}\)) and <b>d</b> (deci, \(10^{-1}\)). The Lark manual gives wing area as 24 dm². Careful: a prefix on a squared unit is squared too. 1 dm = 0.1 m, so 1 dm² = 0.01 m², and 24 dm² = <span data-k="S"></span>.</p>
+    </div>
+    <div class="card">
+      <h3>Scientific notation</h3>
+      <p>Write a number as (a number from 1 to 10) × (a power of ten). The power counts how many places the decimal point moved.</p>
+      <span class="eq">\[ 101\,325\ \text{Pa} = 1.01325\times10^{5}\ \text{Pa} \]</span>
+      <span class="eq">\[ 1500\ \mu\text{s} = 1.5\times10^{-3}\ \text{s} \]</span>
+      <p>Multiplying? Add the exponents: \(10^{3}\times10^{-6} = 10^{-3}\). Dividing? Subtract them.</p>
+      <p>Python and calculators write the "× 10 to the" part as <code>e</code>: <code>1.01325e5</code> means \(1.01325\times10^5\), and <code>1.5e-3</code> means \(1.5\times10^{-3}\).</p>
+    </div>
+  </div>
+  <figure class="photo"><img src="img/photos/d08_lipo_pack_3s.jpg" alt="A red shrink-wrapped flat battery pack with a white label reading 11.1 V and 3200 mAh, lying above a metal ruler." loading="lazy">
+  <figcaption>A lithium-polymer (LiPo) battery pack. Read the prefix on the label: 3200 mAh = 3200 × 10⁻³ Ah = 3.2 Ah. The 11.1 V is three cells in series at 3.7 V each. <span class="credit">"Lithium polymer battery (11.1 volts)" by Achimd, Public domain, via Wikimedia Commons (resized).</span></figcaption></figure>
+</section>
+
+<!-- ============ 6 ============ -->
+<section class="step" id="convert" data-title="Converting units">
+  <h2>6 · Converting units is multiplying by 1</h2>
+  <p class="focus">Focus: build every conversion as a chain of fractions that each equal 1, and cancel units like algebra.</p>
+  <p class="lead">Since 1 km = 1000 m, the fraction \(\frac{1000\ \text{m}}{1\ \text{km}}\) equals exactly 1. Multiplying by 1 never changes a quantity, only the units it is written in. Pick the fraction that puts the unit you want to cancel on the opposite side.</p>
+  <div class="two">
+    <div class="card">
+      <h3>km/h → m/s (the Lark's speed range)</h3>
+      <div class="eq chain" data-x="kmh"></div>
+      <p class="vars">Flightory quotes 50–60 km/h. Dividing by 3.6 gives <span data-k="V_opt" data-d="1"></span> <span class="mfr">manufacturer</span>, the range stored in <code>lark-data.js</code>.</p>
+    </div>
+    <div class="card">
+      <h3>inches → meters (propeller size)</h3>
+      <div class="eq chain" data-x="inch"></div>
+      <p class="vars">The inch is defined as exactly 0.0254 m <span class="ver">constant</span>. Propellers are sold in inches: a "7×4" prop is 7 in across.</p>
+      <figure class="photo" style="margin:8px 0 0"><img src="img/photos/d08_propellers_three_sizes.jpg" alt="Three black two-blade propellers of decreasing length lying on a wooden table." loading="lazy">
+      <figcaption>Propellers labeled 12×4.5, 10×4.5 and 8×4.5: the first number is the diameter in inches. <span class="credit">"12x4.5 10x4.5 8x4.5 Propellers" by Jromanch0088, CC BY-SA 3.0, via Wikimedia Commons (resized).</span></figcaption></figure>
+    </div>
+    <div class="card">
+      <h3>mph → m/s (gusts on Flight 1)</h3>
+      <div class="eq chain" data-x="mph"></div>
+      <p class="vars">1 mile = 1609.344 m exactly. Gusts of 12–20 mph were noted for your first 2025 flight; that is <span data-c="gust"></span>, compared with a cruise airspeed near <span data-k="V"></span> <span class="assume">assumption</span>. That comparison is a question to study later, not an explanation of the flight.</p>
+    </div>
+    <div class="card">
+      <h3>mAh → C → Wh (battery)</h3>
+      <div class="eq chain" data-x="mah"></div>
+      <p class="vars">The 2200 mAh pack is an example <span class="assume">assumption</span>; your pack is <span class="unk">unknown</span>. Energy ≈ charge × voltage is a preview of Day 8. A 4S pack (four cells in series) at <span data-k="Vcell_lipo"></span> per cell is <span data-c="Unom"></span> nominal.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 7 ============ -->
+<section class="step" id="converter" data-title="Unit converter">
+  <h2>7 · Unit converter</h2>
+  <p class="focus">Focus: try the conversions you'll meet, and read the "multiply by 1" chain under each answer.</p>
+  <div class="grid2">
+    <div class="card">
+      <h3>Any quantity</h3>
+      <div class="presets" id="cvPresets"></div>
+      <div class="convbox" style="margin-top:10px">
+        <div><label for="cvCat">Quantity</label><select id="cvCat"></select></div>
+        <div><label for="cvVal">Value</label><input type="number" id="cvVal" value="50" step="any"></div>
+        <div><label for="cvFrom">From</label><select id="cvFrom"></select></div>
+        <div><label for="cvTo">To</label><select id="cvTo"></select></div>
+      </div>
+      <div class="bigres" id="cvRes" aria-live="polite"></div>
+      <div class="vars" id="cvChain"></div>
+    </div>
+    <div class="card">
+      <h3>Battery: capacity → charge → energy</h3>
+      <div class="convbox">
+        <div><label for="btMah">Capacity (mAh)</label><input type="number" id="btMah" value="2200" step="100" min="0"></div>
+        <div><label for="btCells">Cells in series</label><input type="number" id="btCells" step="1" min="1" max="12"></div>
+      </div>
+      <div class="readout" id="btOut"></div>
+      <p class="vars">Uses <span data-k="Vcell_lipo"></span> per LiPo cell <span class="ver">constant</span> and the maker's cruise power estimate <span data-c="P"></span> <span class="ver">derived</span>. Flight time here assumes the whole pack is used, which you should never do with a real LiPo; Day 8 explains why.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 8 ============ -->
+<section class="step" id="dims" data-title="Dimensional analysis">
+  <h2>8 · Dimensional analysis: let the units check your work</h2>
+  <p class="focus">Focus: both sides of a correct equation have the same units. If they don't, the equation is wrong.</p>
+  <div class="grid2">
+    <div class="card">
+      <h3>The method</h3>
+      <ol>
+        <li>Replace every symbol by its SI units.</li>
+        <li>Simplify as if the units were algebra letters.</li>
+        <li>Compare with the units the answer must have.</li>
+      </ol>
+      <p>Example, dynamic pressure (Day 1), a scalar equation:</p>
+      <span class="eq">\[ q = \tfrac12\rho V^2 \]</span>
+      <div class="units">\([q] = \tfrac{\text{kg}}{\text{m}^3}\cdot\tfrac{\text{m}^2}{\text{s}^2} = \tfrac{\text{kg}}{\text{m}\,\text{s}^2} = \tfrac{\text{kg}\cdot\text{m/s}^2}{\text{m}^2} = \tfrac{\text{N}}{\text{m}^2} = \text{Pa}\)</div>
+      <p class="vars">Pure numbers like \(\tfrac12\) or \(2\pi\) have no units, so this test can't catch a missing ½. It catches the wrong <i>kind</i> of formula, which is the more dangerous mistake.</p>
+      <p class="vars">At the Lark's cruise airspeed, <span data-x="q"></span></p>
+    </div>
+    <div class="card quiz" id="dimQuiz">
+      <h3>Spot the wrong formula</h3>
+      <p class="vars">For each, decide whether the units work. Symbols: \(m\) mass [kg], \(V\) speed [m/s], \(t\) time [s], \(\rho\) air density [kg/m³], \(S\) area [m²], \(T\) thrust [N], \(\Delta p\) a pressure difference [Pa], \(C_L\) a pure number.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 9 ============ -->
+<section class="step" id="stories" data-title="Unit disasters">
+  <h2>9 · When units go wrong in real aerospace</h2>
+  <p class="focus">Focus: two real accidents where the math was fine but the units were not.</p>
+  <div class="grid2">
+    <div class="card story">
+      <h3>Mars Climate Orbiter, 1999</h3>
+      <p>The National Aeronautics and Space Administration (NASA) launched this spacecraft on December 11, 1998. Contact was lost on September 23, 1999, as it arrived at Mars.</p>
+      <p>The investigation board found that ground software reported small thruster firings in <b>pound-force seconds</b> (lbf·s), while the navigation team's software expected <b>newton seconds</b> (N·s). Since 1 lbf ≈ 4.45 N, each firing's effect was under-counted. The corrected trajectory showed the craft passing about 57 km above Mars, too low to survive.</p>
+      <div class="predict">
+        <h4>Prediction 2 · Which way was the error?</h4>
+        <p>A number in lbf·s was read as if it were in N·s. Was the computed push too big or too small, and by about what factor?</p>
+        <div class="opts">
+          <label><input type="radio" name="r0p2" value="a"> too big, ×4.45</label>
+          <label><input type="radio" name="r0p2" value="b"> too small, ÷4.45</label>
+          <label><input type="radio" name="r0p2" value="c"> too small, ÷2.2</label>
+        </div>
+        <button type="button" class="ghost" data-reveal="r0r2">Check</button>
+        <div class="reveal" id="r0r2">Too small, by a factor of 4.45. "1 lbf·s" is a push of 4.45 N·s. Reading the number 1 as "1 N·s" throws away the factor 4.45. The board's report says the values were "low by a factor of 4.45". It's the same mistake as writing \(\frac{1\ \text{N}\cdot\text{s}}{1\ \text{lbf}\cdot\text{s}}\), a fraction that does <i>not</i> equal 1.</div>
+      </div>
+      <p class="src">Sources: NASA, <a href="https://science.nasa.gov/mission/mars-climate-orbiter/">Mars Climate Orbiter mission page</a>; Mars Climate Orbiter Mishap Investigation Board, <a href="https://llis.nasa.gov/llis_lib/pdf/1009464main1_0641-mr.pdf">Phase I Report</a> (Nov. 1999).</p>
+    </div>
+    <div class="card story">
+      <h3>The "Gimli Glider", 1983</h3>
+      <p>On July 23, 1983, Air Canada Flight 143, a new Boeing 767 with 61 passengers and 8 crew, ran out of fuel in flight. The 767 was one of the airline's first airplanes measured in metric units.</p>
+      <p>To work out how much fuel to add, the crew converted liters of fuel to mass using 1.77, the density in <b>pounds per liter</b>, as if it were <b>kilograms per liter</b>. Since 1 kg ≈ 2.2 lb, the airplane left with less than half the fuel it needed.</p>
+      <p>Both engines stopped. The pilots glided to a former Royal Canadian Air Force field at Gimli, Manitoba. No one died, and the injuries were minor. The investigation faulted the airline's procedures, training and manuals, and recommended moving the whole fleet to SI units, because a mix of systems was the bigger hazard.</p>
+      <p class="src">Sources: Aircraft Owners and Pilots Association (AOPA), <i>AOPA Pilot</i>, <a href="https://www.aopa.org/news-and-media/all-news/2000/july/pilot/the-gimli-glider">"The Gimli Glider"</a> (2000); <a href="https://en.wikipedia.org/wiki/Gimli_Glider">Wikipedia summary</a> of the 1985 Board of Inquiry report.</p>
+    </div>
+  </div>
+  <svg class="fig" viewBox="0 0 360 150" style="max-width:560px;margin:14px auto 0" role="img" aria-label="Bar comparison: a thruster push of 1 pound-force second is really 4.45 newton seconds, but the navigation software counted it as 1 newton second.">
+    <g style="font-size:13px">
+    <text x="4" y="16" class="b">One thruster firing, Mars Climate Orbiter</text>
+    <text x="4" y="42">really pushed</text>
+    <rect x="4" y="50" width="267" height="22" rx="4" class="f-acc"/><text x="278" y="66" class="accT">4.45 N·s</text>
+    <text x="4" y="100">software counted</text>
+    <rect x="4" y="108" width="60" height="22" rx="4" class="f-soft s-acc" stroke-width="1.5"/><text x="72" y="124">1 N·s ("1" with the wrong unit)</text>
+    </g>
+  </svg>
+  <aside class="link">The lesson of both stories is the same habit this course asks of you: write the unit next to every number, and convert to SI before any calculation. A units check takes ten seconds. It protects your mission too: a slip between feet and meters in survey altitude changes how small a piece of trash on a creek bank the camera can see (Day 10).</aside>
+</section>
+
+<!-- ============ 10 ============ -->
+<section class="step" id="scalvec" data-title="Scalars vs vectors">
+  <h2>10 · Scalars and vectors: a first look</h2>
+  <p class="focus">Focus: some quantities need only a size; others need a size and a direction.</p>
+  <div class="grid2">
+    <div class="card">
+      <h3>Everyday example</h3>
+      <p>"It's 18 °C outside" is complete. Temperature is a <b>scalar</b>: one number with a unit.</p>
+      <p>"The wind is 5 m/s" is not complete. From the west, it pushes your plane east; from the east, it pushes it west. Wind is a <b>vector</b>: a size (its <b>magnitude</b>) and a <b>direction</b>, drawn as an arrow.</p>
+      <figure class="photo" style="margin:8px 0 0"><img src="img/photos/d02_windsocks.jpg" alt="Three yellow, red and white windsocks on poles, blowing sideways against a cloudy sky." loading="lazy">
+      <figcaption>Windsocks show the wind vector: they point downwind (direction), and a stronger wind holds them straighter (magnitude). <span class="credit">"Wind socks" by GMAX82, CC0, via Wikimedia Commons (resized).</span></figcaption></figure>
+    </div>
+    <div class="card">
+      <h3>How the course writes them</h3>
+      <ul>
+        <li>A vector always has an arrow on top: \(\vec F\), \(\vec V_a\), \(\vec g\).</li>
+        <li>Its magnitude is the same letter, plain: \(F = |\vec F|\), "the length of \(\vec F\)". <b>Never negative.</b></li>
+        <li>Its components are plain letters with a subscript, and they <b>carry a sign</b>: \(\vec F = (F_x, F_y)\).</li>
+        <li>Example: weight points straight down, so \(\vec W = (0,\,-W)\). Its component \(W_y = -\)<span data-c="W"></span>, but its magnitude is \(W = \)<span data-c="W"></span>.</li>
+      </ul>
+      <p class="vars">How to find components with sine and cosine, add arrows and more is the whole of <a href="Day00_Vectors.html">Day 0 · Vectors</a>, the next lesson.</p>
+    </div>
+  </div>
+  <div class="two" style="margin-top:16px">
+  <svg class="fig" viewBox="0 0 300 250" style="max-width:360px;margin:0 auto" role="img" aria-label="A thermometer reading 18 degrees: a scalar, one number with a unit.">
+    <text x="10" y="22" class="b">Scalar: one number + unit</text>
+    <rect x="70" y="46" width="22" height="140" rx="11" class="s-ink" stroke-width="1.5"/>
+    <circle cx="81" cy="196" r="18" class="f-acc"/>
+    <rect x="76" y="106" width="10" height="90" class="f-acc"/>
+    <text x="115" y="114" class="accT" style="font-size:22px">18 °C</text>
+    <text x="115" y="138" class="mut">no direction to give</text>
+  </svg>
+  <svg class="fig" id="svFig" viewBox="0 0 330 270" style="max-width:400px;margin:0 auto" role="img" aria-label="An arrow F on a grid with its x and y components drawn dashed.">
+    <defs><marker id="d0ahm" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="f-mut"/></marker>
+    <marker id="d0ah" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="f-acc"/></marker></defs>
+    <text x="4" y="22" class="b">Vector: magnitude + direction</text>
+    <line x1="14" y1="210" x2="250" y2="210" class="s-mut" stroke-width="1.3" marker-end="url(#d0ahm)"/>
+    <line x1="30" y1="232" x2="30" y2="40" class="s-mut" stroke-width="1.3" marker-end="url(#d0ahm)"/>
+    <text x="242" y="228" class="mut">x</text><text x="38" y="48" class="mut">y</text>
+    <line x1="30" y1="210" x2="200" y2="210" class="s-ink" stroke-width="2" stroke-dasharray="6 5"/>
+    <line x1="200" y1="210" x2="200" y2="95" class="s-ink" stroke-width="2" stroke-dasharray="6 5"/>
+    <line x1="30" y1="210" x2="197" y2="97" class="s-acc" stroke-width="3.5" marker-end="url(#d0ah)"/>
+    <text x="92" y="148" class="accT vl">F</text><path d="M92 128 h12 m-4 -3 l4 3 l-4 3" class="s-acc" stroke-width="1.4"/>
+    <text x="70" y="232">F<tspan baseline-shift="sub" style="font-size:.75em">x</tspan> (x component)</text>
+    <text x="208" y="150">F<tspan baseline-shift="sub" style="font-size:.75em">y</tspan> (y</text>
+    <text x="208" y="168">component)</text>
+    <text x="4" y="262" class="accT" style="font-size:13.5px">arrow length = magnitude F (never negative)</text>
+  </svg>
+  </div>
+  <div class="checkq" data-answer="b"><p class="qq">Quick check · Which one is a vector?</p>
+    <div class="opts"><label><input type="radio" name="r0k2" value="a"> an airspeed of 15 m/s</label><label><input type="radio" name="r0k2" value="b"> a wind of 5 m/s blowing toward the east</label><label><input type="radio" name="r0k2" value="c"> a battery holding 50 Wh</label><label><input type="radio" name="r0k2" value="d"> an air temperature of 18 °C</label></div>
+    <div class="why">The wind comes with a direction ("toward the east"), so it is a vector. Airspeed sounds like it should be one, but "15 m/s" is only a size: it's the magnitude of the velocity vector \(\vec V_a\). Energy and temperature have no direction at all.</div></div>
+</section>
+
+<!-- ============ 12 ============ -->
+<section class="step" id="classify" data-title="Quantities sorted">
+  <h2>11 · Every course quantity, sorted</h2>
+  <p class="focus">Focus: for each quantity, know whether it is a scalar, a vector, or a vector's magnitude or component.</p>
+  <div class="predict">
+    <h4>Prediction 3 · Is pressure a vector?</h4>
+    <p>Air pressure pushes on your plane's wing. Is pressure \(p\) a vector?</p>
+    <div class="opts">
+      <label><input type="radio" name="r0p3" value="a"> yes, it pushes in a direction</label>
+      <label><input type="radio" name="r0p3" value="b"> no, it's a scalar</label>
+    </div>
+    <button type="button" class="ghost" data-reveal="r0r3">Check</button>
+    <div class="reveal" id="r0r3">A scalar. At a point in the air, pressure pushes equally in every direction, so it has no direction of its own. The <i>force</i> it makes on a surface is a vector: it has magnitude \(pA\) and points straight into that surface. The surface picks the direction, not the pressure. Dynamic pressure \(q\) is also a scalar.</div>
+  </div>
+  <div class="scroll">
+  <table class="qty stack">
+    <thead><tr><th>Quantity</th><th>Symbol</th><th>Type</th><th>SI unit</th><th>Note</th></tr></thead>
+    <tbody>
+      <tr><td>mass</td><td>\(m\)</td><td>scalar</td><td>kg</td><td>never negative</td></tr>
+      <tr><td>time</td><td>\(t\)</td><td>scalar</td><td>s</td><td></td></tr>
+      <tr><td>position</td><td>\(\vec r = (x, y)\)</td><td>vector</td><td>m</td><td>height \(y\) is a component (signed)</td></tr>
+      <tr><td>velocity over the ground</td><td>\(\vec V_g\)</td><td>vector</td><td>m/s</td><td>what GPS (Global Positioning System) measures</td></tr>
+      <tr><td>ground speed</td><td>\(V_g = |\vec V_g|\)</td><td>magnitude</td><td>m/s</td><td>"speed" is the magnitude of "velocity"</td></tr>
+      <tr><td>velocity through the air</td><td>\(\vec V_a\)</td><td>vector</td><td>m/s</td><td>sets lift and drag</td></tr>
+      <tr><td>airspeed</td><td>\(V = |\vec V_a|\)</td><td>magnitude</td><td>m/s</td><td>never negative</td></tr>
+      <tr><td>wind</td><td>\(\vec V_w\)</td><td>vector</td><td>m/s</td><td>never \(W\): that letter is weight</td></tr>
+      <tr><td>acceleration</td><td>\(\vec a\)</td><td>vector</td><td>m/s²</td><td></td></tr>
+      <tr><td>gravity</td><td>\(\vec g\), \(g\)</td><td>vector, magnitude</td><td>m/s²</td><td>points down; \(g\) = <span data-k="g"></span></td></tr>
+      <tr><td>force; weight, lift, drag, thrust</td><td>\(\vec F\); \(\vec W, \vec L, \vec D, \vec T\)</td><td>vectors</td><td>N</td><td>magnitudes \(W, L, D, T\)</td></tr>
+      <tr><td>pressure, dynamic pressure</td><td>\(p\), \(q\)</td><td><b>scalar</b></td><td>Pa</td><td>the force on a surface is the vector</td></tr>
+      <tr><td>air density, temperature</td><td>\(\rho\), \(T_0\)</td><td>scalar</td><td>kg/m³, K</td><td></td></tr>
+      <tr><td>energy, work, power</td><td>\(E\), \(P\)</td><td>scalar</td><td>J, W</td><td>energy has no direction</td></tr>
+      <tr><td>torque (moment)</td><td>\(M\)</td><td>vector; we use one signed component</td><td>N·m</td><td>its vector points along the rotation axis; in pitch only that one component matters</td></tr>
+      <tr><td>pitch angle, flight-path angle, angle of attack</td><td>\(\theta, \gamma, \alpha\)</td><td>signed scalars</td><td>rad</td><td>signs set by convention (Axes and signs screen)</td></tr>
+      <tr><td>pitch rate, angular acceleration</td><td>\(\omega = d\theta/dt\), \(d\omega/dt\)</td><td>signed components</td><td>rad/s, rad/s²</td><td>about the pitch axis; positive nose up. Day 3 writes \(d\omega/dt\) as \(\dot\omega\) ("omega-dot")</td></tr>
+      <tr><td>moment of inertia (pitch)</td><td>\(I_{yy}\)</td><td>scalar</td><td>kg·m²</td><td>about one chosen axis</td></tr>
+      <tr><td>elevator deflection</td><td>\(\delta_e\)</td><td>signed scalar</td><td>rad</td><td>positive = trailing edge up</td></tr>
+      <tr><td>current, voltage, resistance, charge</td><td>\(I_{\text{bat}}, U, R, Q\)</td><td>scalar</td><td>A, V, Ω, C</td><td>current has a sign (charging vs discharging) but no direction in space</td></tr>
+      <tr><td>lift and drag coefficients</td><td>\(C_L, C_D\)</td><td>scalar</td><td>none</td><td>pure numbers</td></tr>
+      <tr><td>magnetic field</td><td>\(\vec B\)</td><td>vector</td><td>T (tesla)</td><td>what a compass senses (Day 2)</td></tr>
+    </tbody>
+  </table>
+  </div>
+</section>
+
+<!-- ============ 14 ============ -->
+<section class="step" id="radians" data-title="Radians">
+  <h2>12 · Angles in radians</h2>
+  <p class="focus">Focus: a radian is arc length divided by radius, and calculus only works cleanly in radians.</p>
+  <div class="grid2">
+    <div>
+      <svg class="fig" viewBox="0 0 330 250" role="img" aria-label="A circle where the arc equal in length to the radius spans one radian">
+        <circle cx="140" cy="140" r="90" class="s-line" stroke-width="2"/>
+        <line x1="140" y1="140" x2="230" y2="140" class="s-ink" stroke-width="2"/>
+        <line x1="140" y1="140" x2="188.6" y2="64.3" class="s-ink" stroke-width="2"/>
+        <path d="M 230 140 A 90 90 0 0 0 188.6 64.3" class="s-acc" stroke-width="5"/>
+        <path d="M 168 140 A 28 28 0 0 0 155.1 116.4" class="s-mut" stroke-width="1.5"/>
+        <text x="172" y="128">φ = 1 rad</text>
+        <text x="180" y="158">r</text>
+        <text x="146" y="100">r</text>
+        <text x="226" y="90" class="accT">arc s = r</text>
+        <circle cx="140" cy="140" r="3" class="f-ink"/>
+        <text x="12" y="236" class="mut">φ = s / r  (length ÷ length: no units)</text>
+      </svg>
+    </div>
+    <div class="card">
+      <h3>The definition</h3>
+      <span class="eq">\[ \varphi = \frac{s}{r}\quad[\text{rad}] \qquad\text{(scalar equation)} \]</span>
+      <p>Here \(\varphi\) is any angle; the course saves \(\theta\) for the pitch angle. Lay the radius along the circle. The angle it covers is 1 radian. A full circle has circumference \(2\pi r\), so a full turn is \(2\pi\) rad = 360°.</p>
+      <span class="eq">\[ \begin{gathered} 1\ \text{rad} = \frac{180^\circ}{\pi} \approx 57.3^\circ \\ 1^\circ = \frac{\pi}{180}\ \text{rad} \approx 0.01745\ \text{rad} \end{gathered} \]</span>
+      <p>Number check: an elevator deflection of 10° is \(10 \times 0.01745 = 0.1745\) rad.</p>
+      <div class="units">\([s/r] = \text{m}/\text{m}\): no units. The radian is a "dimensionless" unit: "rad" is a helpful label, which is why it can appear and disappear in a units check.</div>
+    </div>
+  </div>
+  <div class="predict">
+    <h4>Prediction 4 · Python and degrees</h4>
+    <p>In Python, what does <code>math.sin(30)</code> return?</p>
+    <div class="opts">
+      <label><input type="radio" name="r0p4" value="a"> 0.5, the sine of 30°</label>
+      <label><input type="radio" name="r0p4" value="b"> something else</label>
+    </div>
+    <button type="button" class="ghost" data-reveal="r0r4">Check</button>
+    <div class="reveal" id="r0r4">Something else: −0.988. Python's trig functions, like almost all programming languages, take radians. 30 rad is almost five full turns. Use <code>math.sin(math.radians(30))</code>, which gives 0.5. This is why the course keeps radians inside all equations and code, and uses degrees only for display.</div>
+  </div>
+  <aside class="link">Why calculus insists on radians. The derivative of \(\sin x\) at 0 is the limit of \(\frac{\sin h}{h}\) as \(h \to 0\), and that limit is exactly 1 <i>only</i> when \(h\) is in radians (for a tiny angle, the arc and the triangle's vertical side are almost the same length, so \(\sin h \approx h\)). Measure in degrees and every derivative picks up a stray factor: \(\frac{d}{dx}\sin(x^\circ) = \frac{\pi}{180}\cos(x^\circ)\). In radians, \(\frac{d}{dx}\sin x = \cos x\) and \(\frac{d}{dx}\cos x = -\sin x\), clean, which is what your BC textbook assumes.</aside>
+  <div class="card"><h4 style="margin-top:0">Going further (optional): small angles</h4><p style="margin:0">That same fact, \(\sin x \approx x\) for a small \(x\) in radians, is the first Taylor polynomial of \(\sin x\). At 10° (0.1745 rad) the error is only 0.5%. Day 4 uses it to simplify climb and glide equations; you don't need it before then.</p></div>
+</section>
+
+<!-- ============ 16 ============ -->
+<section class="step" id="axes" data-title="Axes and signs">
+  <h2>13 · Axes and sign conventions for the Lark</h2>
+  <p class="focus">Focus: which way is positive for every angle and rotation the course uses.</p>
+  <div class="scroll"><svg class="fig" id="axLark" style="max-width:820px;min-width:540px;margin:0 auto" role="img" aria-label="Interactive side view of the Lark with pitch angle, flight-path angle, angle of attack, elevator deflection and pitching moment"></svg></div>
+  <p class="vars" style="margin-top:6px">Simplified drawing of the Lark (pusher propeller, carbon boom, conventional tail), nose to the right. Move one slider at a time.</p>
+  <div class="lab">
+    <div class="ctrl" id="axCtl"></div>
+    <div class="readout" id="axOut" style="margin-top:0"></div>
+  </div>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Symbol</th><th>Name</th><th>Positive when…</th><th>Unit</th></tr></thead>
+    <tbody>
+      <tr><td>\(x\), \(y\)</td><td>Earth axes</td><td>\(x\) points forward along the ground, \(y\) points <b>up</b>, like math class</td><td>m</td></tr>
+      <tr><td>\(\theta\)</td><td>pitch angle</td><td>the nose is above the horizon</td><td>rad</td></tr>
+      <tr><td>\(\gamma\)</td><td>flight-path angle</td><td>the velocity through the air points above the horizon (climbing)</td><td>rad</td></tr>
+      <tr><td>\(\alpha\)</td><td>angle of attack (preview, Day 4)</td><td>the nose is above the direction of travel; in still air \(\alpha = \theta - \gamma\)</td><td>rad</td></tr>
+      <tr><td>\(\delta_e\)</td><td>elevator deflection</td><td>the elevator's trailing edge is <b>up</b> (this course's choice; many textbooks use the opposite sign)</td><td>rad</td></tr>
+      <tr><td>\(M\)</td><td>pitching moment</td><td>it tries to raise the nose</td><td>N·m</td></tr>
+      <tr><td>\(\omega\)</td><td>pitch rate, \(d\theta/dt\)</td><td>the nose is rising right now</td><td>rad/s</td></tr>
+      <tr><td>\(d\omega/dt\)</td><td>angular acceleration</td><td>the nose-up rotation is speeding up (or a nose-down one is slowing)</td><td>rad/s²</td></tr>
+    </tbody>
+  </table></div>
+  <div class="grid2" style="margin-top:14px">
+    <figure class="photo" style="margin:0"><img src="img/photos/d01_elevator_cessna172_labeled.jpg" alt="Close-up of the blue horizontal tail of a Cessna 172 with red arrows labeling the elevator, the elevator trim tab and the rudder trim tab." loading="lazy">
+    <figcaption>The elevator: the hinged back part of the horizontal stabilizer (here on a Cessna 172). Its back edge is the trailing edge; trailing edge up means \(\delta_e > 0\) in this course. <span class="credit">"Labeled Cessna 172 trim tab" by Elliebutton408 at English Wikipedia, Public domain, via Wikimedia Commons (resized).</span></figcaption></figure>
+    <div class="card"><h3>A sign convention is an agreement</h3><p style="margin:0">Nature doesn't care whether nose-up is plus or minus. But if one function treats trailing-edge-up as positive and another as negative, each looks right alone and the simulated plane still pitches the wrong way. So the course picks the signs in this table once and never switches.</p></div>
+  </div>
+</section>
+
+<!-- ============ 17 ============ -->
+<section class="step" id="rpy" data-title="Roll, pitch, yaw">
+  <h2>14 · Roll, pitch and yaw, on your Lark and bigger machines</h2>
+  <p class="focus">Focus: the three ways a plane rotates, and which control surface makes each one.</p>
+  <div class="grid3">
+  <svg class="fig" viewBox="0 0 220 230" style="max-width:300px;margin:0 auto" role="img" aria-label="Roll, seen from behind: rotation about the nose-to-tail axis, made by the ailerons">
+    <defs><marker id="r0rp1" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="f-acc"/></marker></defs>
+    <!-- roll: view from behind -->
+    <text x="20" y="24" class="b">Roll</text>
+    <g transform="rotate(-15 110 110)">
+      <line x1="30" y1="110" x2="190" y2="110" class="s-ink" stroke-width="4"/>
+      <circle cx="110" cy="110" r="14" class="f-soft s-ink" stroke-width="1.5"/>
+      <line x1="110" y1="96" x2="110" y2="72" class="s-ink" stroke-width="3"/>
+    </g>
+    <path d="M 58 160 A 62 62 0 0 0 162 160" class="s-acc" stroke-width="2.5" marker-end="url(#r0rp1)"/>
+    <text x="20" y="200" class="mut">about the nose-to-tail axis</text>
+    <text x="20" y="218" class="mut">control: ailerons</text>
+  </svg>
+  <svg class="fig" viewBox="220 0 220 230" style="max-width:300px;margin:0 auto" role="img" aria-label="Pitch, seen from the side: rotation about the wing-to-wing axis, made by the elevator">
+    <defs><marker id="r0rp2" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="f-acc"/></marker></defs>
+    <!-- pitch: side view -->
+    <text x="240" y="24" class="b">Pitch</text>
+    <g transform="rotate(-12 330 110)">
+      <path d="M 270 110 L 385 110 Q 398 110 400 104 L 290 104 Z" class="f-soft s-ink" stroke-width="1.5"/>
+      <line x1="270" y1="107" x2="262" y2="88" class="s-ink" stroke-width="3"/>
+      <line x1="320" y1="103" x2="350" y2="103" class="s-acc" stroke-width="4"/>
+    </g>
+    <path d="M 378 160 A 60 60 0 0 0 392 82" class="s-acc" stroke-width="2.5" marker-end="url(#r0rp2)"/>
+    <text x="240" y="200" class="mut">about the wing-to-wing axis</text>
+    <text x="240" y="218" class="mut">control: elevator</text>
+  </svg>
+  <svg class="fig" viewBox="440 0 220 230" style="max-width:300px;margin:0 auto" role="img" aria-label="Yaw, seen from above: rotation about the vertical axis, made by a rudder, which the Lark does not have">
+    <defs><marker id="r0rp3" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="f-acc"/></marker></defs>
+    <!-- yaw: top view -->
+    <text x="460" y="24" class="b">Yaw</text>
+    <g transform="rotate(14 550 110)">
+      <line x1="550" y1="55" x2="550" y2="170" class="s-ink" stroke-width="4"/>
+      <line x1="485" y1="92" x2="615" y2="92" class="s-ink" stroke-width="6"/>
+      <line x1="528" y1="162" x2="572" y2="162" class="s-ink" stroke-width="4"/>
+    </g>
+    <path d="M 600 160 A 64 64 0 0 0 614 70" class="s-acc" stroke-width="2.5" marker-end="url(#r0rp3)"/>
+    <text x="460" y="200" class="mut">about the vertical axis</text>
+    <text x="460" y="218" class="mut">control: rudder (Lark: none)</text>
+  </svg>
+  </div>
+  <div class="photos" style="margin-top:14px">
+    <figure class="photo"><img src="img/photos/d05_aileron_light_aircraft.jpg" alt="View along the top of a light aircraft wing toward the tip, showing the hinged aileron at the trailing edge." loading="lazy">
+    <figcaption>An aileron, hinged at the back edge near the wingtip. One goes up while the other goes down, which rolls the plane. <span class="credit">"Light aircraft aileron and trim tab" by YSSYguy at English Wikipedia, CC0, via Wikimedia Commons (resized).</span></figcaption></figure>
+    <figure class="photo"><img src="img/photos/d05_rudder_light_aircraft.jpg" alt="The white vertical tail of a small airplane with the hinged rudder at its rear edge and a small trim tab." loading="lazy">
+    <figcaption>A rudder, the hinged back part of the vertical stabilizer (fin). It yaws the nose. Your Lark has none. <span class="credit">"Light aircraft rudder and trim tab" by YSSYguy at English Wikipedia, CC0, via Wikimedia Commons (resized).</span></figcaption></figure>
+  </div>
+  <div class="grid2" style="margin-top:14px">
+    <div class="card">
+      <h3>Your Lark's controls</h3>
+      <p>Two ailerons roll it; one elevator pitches it; there is no rudder. It still yaws, through the way the airflow reacts in turns, but nothing on the plane commands yaw directly.</p>
+      <h4>Going further (optional): body axes</h4>
+      <p style="margin:0">Flight-dynamics textbooks often fix axes to the aircraft: \(x\) out the nose, \(y\) out the right wing, \(z\) <i>down</i>, and call the pitch rate \(q\). This course keeps \(q\) for dynamic pressure, so the pitch rate is \(\omega\).</p>
+    </div>
+    <div class="card">
+      <h3>Same physics, bigger machines</h3>
+      <p><b>Airliners:</b> NASA's Glenn Research Center describes the same three rotations for every airplane, each about an axis through the center of gravity (CG), made by the ailerons, elevator and rudder.</p>
+      <p><b>Rockets:</b> a rocket also rolls, pitches and yaws about its CG. Most large rockets steer pitch and yaw by gimbaling (tilting) the engine nozzle. A small model rocket you build under the National Association of Rocketry (NAR) safety code has no gimbal: its fixed fins keep it pointed (Day 5).</p>
+      <p style="margin:0"><b>For your uncrewed aerial vehicle (UAV):</b> the same axes and signs describe the Lark in every lesson, from the elevator on Day 1 to the survey mission on Day 13.</p>
+      <p class="src">Sources: NASA Glenn, <a href="https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/aircraft-rotations/">Aircraft Rotations</a> and <a href="https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/rocket-rotations/">Rocket Rotations</a>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 18 ============ -->
+<section class="step" id="symbols" data-title="Symbols">
+  <h2>15 · Every symbol in the course</h2>
+  <p class="focus">Focus: a lookup table. Come back here whenever a letter looks unfamiliar.</p>
+  <div class="card" style="margin-bottom:14px">
+    <h3>Choices made on purpose</h3>
+    <ul>
+      <li>\(\alpha\) means <b>only</b> angle of attack. Angular acceleration is written \(d\omega/dt\) (from Day 3 also \(\dot\omega\), "omega-dot"), never \(\alpha\), even though many physics books use \(\alpha\) for it.</li>
+      <li>\(q\) means <b>only</b> dynamic pressure, so the pitch rate is \(\omega\).</li>
+      <li>\(W\) is <b>weight</b>, never wind. Wind is \(\vec V_w\).</li>
+      <li>\(\delta_e > 0\) means the elevator's trailing edge is <b>up</b>. \(M > 0\), \(\theta > 0\) and \(\omega > 0\) all mean nose up.</li>
+      <li>\(T\) is <b>thrust</b>. Motor torque is \(\tau\) (tau). Temperature only appears as \(T_0\), with its subscript.</li>
+      <li>Bare \(V\) is <b>airspeed</b>. Battery voltage is \(U\) or \(V_{\text{bat}}\).</li>
+      <li>\(I\) with a subscript tells you which one: \(I_{yy}\) is moment of inertia, \(I_{\text{bat}}\) is current.</li>
+    </ul>
+  </div>
+  <div class="scroll"><table class="symt stack" id="symTable">
+    <thead><tr><th>Symbol</th><th>Say it</th><th>Meaning</th><th>Unit</th><th>Type</th><th>First used</th></tr></thead>
+    <tbody></tbody>
+  </table></div>
+</section>
+
+<!-- ============ 19 ============ -->
+<section class="step" id="notations" data-title="Same idea, many ways">
+  <h2>16 · Same idea, different ways to write it</h2>
+  <p class="focus">Focus: one idea can be written several ways. Learn to recognize each form and translate between them.</p>
+  <p class="lead">Your Calc BC class, physics textbooks, NASA documents and Python code often write the same idea differently. Pick an idea to see its forms side by side, with which one this course uses.</p>
+  <div class="presets" id="ntTabs" role="group" aria-label="Choose an idea"></div>
+  <div id="ntLive" class="card" style="margin-top:12px"></div>
+  <div id="ntBody"></div>
+</section>
+
+<!-- ============ 20 ============ -->
+<section class="step" id="constants" data-title="Constants">
+  <h2>17 · Constants and Lark numbers</h2>
+  <p class="focus">Focus: every shared number, its source tag, and the reason behind it.</p>
+  <p class="lead">This table is built live from <code>lark-data.js</code>, the same file every lesson reads. When you measure your own aircraft (mass, tail size, center of gravity), the entry changes to <span class="meas">measured</span> and every lesson updates.</p>
+  <div class="card" style="margin-bottom:14px" id="ckCard"></div>
+  <table class="ctab" id="constTable">
+    <thead><tr><th>Symbol</th><th>Name</th><th>Kind</th><th>Value</th><th>Base units</th><th>Source</th><th>Why</th></tr></thead>
+    <tbody></tbody>
+  </table>
+</section>
+
+<!-- ============ 21 ============ -->
+<section class="step" id="parts" data-title="Your parts">
+  <h2>18 · Your aircraft's parts at a glance</h2>
+  <p class="focus">Focus: what each part of your setup does, what you have, and the main alternative engineers weigh it against.</p>
+  <p class="vars">Sources: your own reports and Flightory's recommendations, tagged. Where your exact part isn't known, the table says <span class="unk">unknown</span> and gives what Flightory recommends. Each part gets a full lesson on the day listed.</p>
+  <figure class="photo"><img src="img/lark_table.jpg" alt="Justin's Lark on a table: blue 3D-printed wing with TAM AIR lettering, pusher propeller behind the wing, carbon tail boom and the tail" loading="lazy">
+  <figcaption>Your Lark: the wing and pod, the pusher propeller behind the wing, the carbon boom and the tail with its elevator. The flight controller, receiver and video transmitter sit inside the pod. <span class="credit">Photo: Justin Merlin</span></figcaption></figure>
+  <table class="ctab parts">
+    <thead><tr><th>Part</th><th>What it does</th><th>What you have</th><th>Main alternative · pros and cons</th><th>In depth</th></tr></thead>
+    <tbody>
+      <tr><td data-l="Part"><b>Airframe</b></td><td data-l="What it does">Wing, fuselage, boom and tail. Makes the lift and carries everything else.</td><td data-l="What you have">Flightory Lark, 3D-printed, 1.29 m span, pusher propeller, conventional tail on a carbon boom, no rudder <span class="mfr">manufacturer</span></td><td data-l="Alternative"><b>Flying wing</b> (no separate tail). + fewer parts and servos, compact. − more sensitive to where the center of gravity (CG) sits, less room for error in balance.</td><td data-l="In depth">Days 4–5</td></tr>
+      <tr><td data-l="Part"><b>Flight controller (FC)</b></td><td data-l="What it does">The small computer that reads the sensors (gyro, accelerometer, barometer), runs the control loops and drives the servos.</td><td data-l="What you have">Your SpeedyBee F405 WING APP board, running INAV (version <span class="unk">unknown</span>)</td><td data-l="Alternative"><b>ArduPilot firmware</b> (on a similar board or a Pixhawk-class one). + more mission-planning and vertical takeoff and landing (VTOL) features. − longer, more complex setup.</td><td data-l="In depth">Days 1, 2, 6</td></tr>
+      <tr><td data-l="Part"><b>Radio transmitter (TX) and radio receiver (RX)</b></td><td data-l="What it does">Carries your stick positions from the transmitter in your hands to the receiver on the plane.</td><td data-l="What you have">RadioMaster transmitter and a Team BlackSheep (TBS) Crossfire link (models <span class="unk">unknown</span>)</td><td data-l="Alternative"><b>ExpressLRS (ELRS)</b>, which Flightory recommends. + open-source, inexpensive, very light receivers. − more settings to choose, and transmitter and receiver firmware must match.</td><td data-l="In depth">Days 1–2</td></tr>
+      <tr><td data-l="Part"><b>Servo actuators (servos)</b>, 3</td><td data-l="What it does">Small motors with position feedback that move the two ailerons and the elevator.</td><td data-l="What you have">Models <span class="unk">unknown</span>. Flightory lists EMAX ES08 MAII (product page) or Corona 929MG (manual).</td><td data-l="Alternative"><b>Analog vs digital, plastic vs metal gears.</b> Digital: + faster, holds position more firmly; − draws more current. Metal gears: + survive hard landings; − heavier, cost more.</td><td data-l="In depth">Day 1</td></tr>
+      <tr><td data-l="Part"><b>Brushless direct-current (DC) motor and propeller</b></td><td data-l="What it does">A brushless motor spins the propeller, which pushes air back to make thrust.</td><td data-l="What you have"><span class="unk">unknown</span>. Flightory recommends a T-Motor F90 1300KV with a 7×4 to 7×6 in prop.</td><td data-l="Alternative"><b>Lower KV with a bigger prop</b> (KV = motor speed per volt, in revolutions per minute (rpm) per volt). + moves more air more slowly, often more efficient. − needs more prop clearance and a matching battery voltage.</td><td data-l="In depth">Day 8</td></tr>
+      <tr><td data-l="Part"><b>Electronic speed controller (ESC)</b></td><td data-l="What it does">Turns battery power into the three-phase pulses that spin the brushless motor, as fast as the throttle asks.</td><td data-l="What you have"><span class="unk">unknown</span>. Flightory recommends a BLHeli_S ESC rated 30–40 A.</td><td data-l="Alternative"><b>BLHeli_32 or AM32 ESC.</b> + can report motor rpm and current back to the flight controller. − costs more, more settings.</td><td data-l="In depth">Day 8</td></tr>
+      <tr><td data-l="Part"><b>Lithium-polymer (LiPo) battery pack</b></td><td data-l="What it does">Stores the energy for the whole flight.</td><td data-l="What you have"><span class="unk">unknown</span>. Flightory recommends 4S (four cells in series), LiPo or Li-ion.</td><td data-l="Alternative"><b>6S instead of 4S:</b> + less current for the same power, so less heat in the wires; − needs a different motor KV, a 6S-rated ESC, more weight. <b>Li-ion instead of LiPo:</b> + more energy per kilogram for long, gentle cruise; − can't supply big bursts of current.</td><td data-l="In depth">Day 8</td></tr>
+      <tr><td data-l="Part"><b>GNSS receiver (GPS module)</b></td><td data-l="What it does">Global Navigation Satellite System (GNSS) positioning: gives position and velocity over the ground (not airspeed). Needed for return-to-home and position-hold modes.</td><td data-l="What you have"><span class="unk">unknown</span> whether one is fitted. Flightory recommends a Matek M10Q GPS with compass.</td><td data-l="Alternative"><b>Pitot airspeed sensor</b> (a complement, not a replacement). + measures speed through the air, which sets lift. − says nothing about position; needs calibration.</td><td data-l="In depth">Day 2</td></tr>
+      <tr><td data-l="Part"><b>Video transmitter (VTX) and camera</b></td><td data-l="What it does">Sends live video from the plane to your goggles for first-person view (FPV) flying.</td><td data-l="What you have">Walksnail Avatar HD system with Goggles X (VTX model <span class="unk">unknown</span>)</td><td data-l="Alternative"><b>Analog FPV video.</b> + cheaper, lighter, the picture fades gradually at range. − much lower resolution, so poor for spotting trash.</td><td data-l="In depth">Day 10</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ============ 21 ============ -->
+<section class="step" id="acronyms" data-title="Acronyms">
+  <h2>19 · Acronym glossary</h2>
+  <p class="focus">Focus: look up any acronym from the course. Type to filter.</p>
+  <p class="vars">In each lesson, acronyms are also underlined with a hover explanation and listed at the bottom of the page.</p>
+  <label for="acroFilter" style="font-weight:600">Filter</label>
+  <input type="text" id="acroFilter" placeholder="Type letters or a word, e.g. PID or battery" autocomplete="off">
+  <div class="count" id="acroCount"></div>
+  <dl class="acrogrid" id="acroList"></dl>
+</section>
+
+<!-- ============ 20 ============ -->
+<section class="step" id="keyterms" data-title="Key terms">
+  <h2>20 · Key terms</h2>
+  <p class="focus">Focus: the official names for the ideas on this page. Say each one in your own words.</p>
+  <div class="keyterms" data-terms="scalar,vector,magnitude,component,signed-scalar,radian,mass-weight,force,pressure,dynamic-pressure,airspeed,ground-speed,pitch-angle,flight-path-angle,angle-of-attack,pitching-moment,elevator,aileron,rudder,assumption"></div>
+</section>
+
+<!-- ============ 21 ============ -->
+<section class="step" id="quiz" data-title="Check your understanding">
+  <h2>21 · Check your understanding</h2>
+  <p class="focus">Focus: ten quick questions on this page. Each one locks after you answer and explains itself.</p>
+  <p class="vars">These are to catch mix-ups, not to grade you. Read every explanation, even when you're right.</p>
+  <div class="checkq" data-answer="c"><p class="qq">1 · Which of these is an SI <b>base</b> unit?</p>
+    <div class="opts"><label><input type="radio" name="r0q1" value="a"> the newton (N)</label><label><input type="radio" name="r0q1" value="b"> the watt-hour (Wh)</label><label><input type="radio" name="r0q1" value="c"> the kilogram (kg)</label><label><input type="radio" name="r0q1" value="d"> the kilometer per hour (km/h)</label></div>
+    <div class="why">The kilogram is one of the five base units this course uses (m, kg, s, A, K). The newton is <i>derived</i>: 1 N = 1 kg·m/s². Wh and km/h are handy for labels and displays, but they are not SI base units.</div></div>
+  <div class="checkq" data-answer="b"><p class="qq">2 · A servo's center pulse is 1500 µs. How many seconds is that? (µ means \(10^{-6}\).)</p>
+    <div class="opts"><label><input type="radio" name="r0q2" value="a"> 1.5 s</label><label><input type="radio" name="r0q2" value="b"> 0.0015 s</label><label><input type="radio" name="r0q2" value="c"> 0.15 s</label><label><input type="radio" name="r0q2" value="d"> 1 500 000 s</label></div>
+    <div class="why">\(1500 \times 10^{-6}\ \text{s} = 1.5 \times 10^{-3}\ \text{s} = 0.0015\ \text{s}\), which is also 1.5 ms. Micro is a millionth, so a µs is tiny; the answer must be much smaller than 1 s.</div></div>
+  <div class="checkq" data-answer="d"><p class="qq">3 · Which part is this? It is the hinged panel at the back edge of the wing, near the tip.</p>
+    <figure class="photo" style="max-width:420px;margin:8px 0"><img src="img/photos/d05_aileron_light_aircraft.jpg" alt="View along the top of a light aircraft wing toward the tip, showing a hinged panel at the trailing edge." loading="lazy"><figcaption><span class="credit">"Light aircraft aileron and trim tab" by YSSYguy at English Wikipedia, CC0, via Wikimedia Commons (resized).</span></figcaption></figure>
+    <div class="opts"><label><input type="radio" name="r0q3" value="a"> the elevator, which controls pitch</label><label><input type="radio" name="r0q3" value="b"> the rudder, which controls yaw</label><label><input type="radio" name="r0q3" value="c"> the horizontal stabilizer, which doesn't move</label><label><input type="radio" name="r0q3" value="d"> the aileron, which controls roll</label></div>
+    <div class="why">On the wing, near the tip: that's an aileron. The two ailerons move in opposite directions to roll the plane. The elevator is on the tail and controls pitch, and the rudder is on the vertical fin (your Lark has no rudder).</div></div>
+  <div class="checkq" data-answer="a"><p class="qq">4 · In <code>lark-data.js</code> the Lark's mass of <span data-k="m"></span> carries the tag <span class="assume">assumption</span>. What does that tag mean?</p>
+    <div class="opts"><label><input type="radio" name="r0q4" value="a"> a reasonable placeholder, with its reason written down, until you weigh your own Lark</label><label><input type="radio" name="r0q4" value="b"> a number you measured on your own scale</label><label><input type="radio" name="r0q4" value="c"> a fixed constant of nature, safe to use anywhere</label><label><input type="radio" name="r0q4" value="d"> a value printed by Flightory, the Lark's maker</label></div>
+    <div class="why">An assumption is a sensible stand-in with a stated reason. When you weigh your Lark, the tag changes to <span class="meas">measured</span> and every lesson updates. Tags keep you from treating a guess as a fact.</div></div>
+  <div class="checkq" data-answer="c"><p class="qq">5 · Most flight-dynamics textbooks call the pitch rate \(q\). Why does this course write it as \(\omega\) instead?</p>
+    <div class="opts"><label><input type="radio" name="r0q5" value="a"> \(\omega\) is more accurate than \(q\)</label><label><input type="radio" name="r0q5" value="b"> \(q\) is only used for rockets</label><label><input type="radio" name="r0q5" value="c"> \(q\) is already taken: it means dynamic pressure, and one meaning per symbol prevents mix-ups</label><label><input type="radio" name="r0q5" value="d"> \(\omega\) is measured in degrees</label></div>
+    <div class="why">The trade-off: matching every textbook vs never letting one letter mean two things. The course chose one meaning per symbol, so \(q\) is only dynamic pressure, and in the same way \(\alpha\) is only angle of attack.</div></div>
+  <div class="checkq" data-answer="b"><p class="qq">6 · Which formula <b>must</b> be wrong, because its units don't match? (\(d\) distance in m, \(V\) speed in m/s, \(t\) time in s)</p>
+    <div class="opts"><label><input type="radio" name="r0q6" value="a"> \(d = Vt\)</label><label><input type="radio" name="r0q6" value="b"> \(d = Vt^2\)</label><label><input type="radio" name="r0q6" value="c"> \(t = d/V\)</label><label><input type="radio" name="r0q6" value="d"> \(V = d/t\)</label></div>
+    <div class="why">\(Vt^2\) has units \(\tfrac{\text{m}}{\text{s}}\cdot\text{s}^2 = \text{m}\cdot\text{s}\), not meters. The other three all balance. Both sides of a correct equation must have the same units.</div></div>
+  <div class="checkq" data-answer="d"><p class="qq">7 · While gliding down, your vertical speed is \(V_y = -2\) m/s and your airspeed is \(V = 15\) m/s. Why can \(V_y\) be negative but \(V\) never can?</p>
+    <div class="opts"><label><input type="radio" name="r0q7" value="a"> airspeed is measured by a different sensor</label><label><input type="radio" name="r0q7" value="b"> the minus sign on \(V_y\) is a mistake; speeds are never negative</label><label><input type="radio" name="r0q7" value="c"> \(V_y\) is a scalar like temperature, which can go below zero</label><label><input type="radio" name="r0q7" value="d"> \(V_y\) is a signed component (down is negative because \(y\) points up), while \(V\) is a magnitude, the length of the arrow</label></div>
+    <div class="why">Components carry a sign that says which way along the axis. With \(y\) up, moving down gives a negative \(V_y\). A magnitude is a length, and a length can't be negative.</div></div>
+  <div class="checkq" data-answer="a"><p class="qq">8 · Why does the course keep angles in radians inside equations and code?</p>
+    <div class="opts"><label><input type="radio" name="r0q8" value="a"> in radians \(\tfrac{d}{dx}\sin x = \cos x\) with no extra factor, and Python's <code>math.sin</code> expects radians</label><label><input type="radio" name="r0q8" value="b"> radians are more precise than degrees</label><label><input type="radio" name="r0q8" value="c"> INAV displays angles in radians</label><label><input type="radio" name="r0q8" value="d"> degrees are not allowed in SI</label></div>
+    <div class="why">Calc BC's clean derivative rules for sin and cos only hold in radians; in degrees every derivative picks up a factor \(\pi/180\). Python works in radians too. Degrees are fine for display, so the course shows them with a label.</div></div>
+  <div class="checkq" data-answer="c"><p class="qq">9 · Dynamic pressure is \(q = \tfrac12\rho V^2\). With \(\rho = 1.2\) kg/m³ and \(V = 10\) m/s, what is \(q\)?</p>
+    <div class="opts"><label><input type="radio" name="r0q9" value="a"> 6 Pa</label><label><input type="radio" name="r0q9" value="b"> 120 Pa</label><label><input type="radio" name="r0q9" value="c"> 60 Pa</label><label><input type="radio" name="r0q9" value="d"> 600 Pa</label></div>
+    <div class="why">\(q = \tfrac12 \times 1.2 \times 10^2 = 0.6 \times 100 = 60\) Pa. Square the speed first, then halve. 6 Pa forgets the square, and 120 Pa forgets the ½.</div></div>
+  <div class="checkq" data-answer="b"><p class="qq">10 · On your Lark, the elevator's trailing edge moves <b>up</b> by 5°. In this course's convention, \(\delta_e\) is…</p>
+    <div class="opts"><label><input type="radio" name="r0q10" value="a"> −5°, because trailing edge up is negative</label><label><input type="radio" name="r0q10" value="b"> +5° (about +0.087 rad)</label><label><input type="radio" name="r0q10" value="c"> 0, because \(\delta_e\) only counts downward motion</label><label><input type="radio" name="r0q10" value="d"> +5 rad</label></div>
+    <div class="why">This course defines \(\delta_e > 0\) as trailing edge up, so it's +5°, or \(5 \times \pi/180 \approx 0.087\) rad inside equations. Many textbooks use the opposite sign, which is why the choice is written down once and kept.</div></div>
+  <p><span class="quizscore"></span></p>
+  <button type="button" class="ghost" data-quiz-reset>Try the quiz again</button>
+</section>
+
+<!-- ============ 22 ============ -->
+<section class="step" id="exercise" data-title="Exercise">
+  <h2>22 · Self-check exercise</h2>
+  <p class="focus">Focus: eight short questions. Show the units in every step.</p>
+  <p class="vars">Use the unit converter (screen 7) or a calculator to check, but write the chain yourself first. Your answers save as you type.</p>
+  <div class="q"><label for="q1">1 · Units. Dynamic pressure is \(q = \tfrac12\rho V^2\), with air density \(\rho\) in kg/m³ and airspeed \(V\) in m/s. Show step by step that \(q\) comes out in pascals, written in base units (kg, m, s). <span class="hint">Hint: 1 Pa = 1 N/m² and 1 N = 1 kg·m/s².</span></label><textarea id="q1"></textarea></div>
+  <div class="q"><label for="q2">2 · Conversion, your flights. Gusts of 20 mph were noted on your first 2025 flight. Convert 20 mph to m/s as a chain of fractions that each equal 1 (1 mile = 1609.344 m, 1 h = 3600 s). Then give it as a percentage of the <span data-k="V"></span> cruise airspeed used in the course. <span class="hint">Only the conversion; it doesn't say what happened on that flight.</span></label><textarea id="q2"></textarea></div>
+  <div class="q"><label for="q3">3 · Battery chain. A 4S LiPo pack (four cells in series, <span data-k="Vcell_lipo"></span> nominal per cell) is labeled 3000 mAh. Find its charge in coulombs and its approximate energy in Wh and in J, using energy ≈ charge × voltage. Show each step with units.</label><textarea id="q3"></textarea></div>
+  <div class="q"><label for="q4">4 · Scalar or vector? Classify each as a scalar, a vector, or a vector's magnitude or component, and say why in a few words: air pressure, wind, airspeed, the Lark's weight \(W\), vertical speed \(V_y\), battery energy.</label><textarea id="q4"></textarea></div>
+  <div class="q"><label for="q5">5 · Signs on your Lark. The Lark climbs with its nose 8° above the horizon, moving along a path 3° above the horizon, with the elevator's trailing edge 4° up. Write \(\theta\), \(\gamma\) and \(\delta_e\) with their signs, in degrees and in radians. Then use the preview formula \(\alpha = \theta - \gamma\) to find the angle of attack. <span class="hint">Use the Axes and signs screen. 1° = π/180 rad.</span></label><textarea id="q5"></textarea></div>
+  <div class="q"><label for="q6">6 · Radians and calculus. Convert an elevator deflection of 15° to radians. Then explain in your own words why Python's <code>math.sin(15)</code> does not give the sine of 15°, and why calculus prefers radians.</label><textarea id="q6"></textarea></div>
+  <div class="q"><label for="q7">7 · Code. Write 101 325 Pa and 1500 µs (in seconds) the way Python writes them, with <code>e</code>. Then write one line of Python that turns 10° into radians and takes the sine. About what should it print?</label><textarea id="q7"></textarea></div>
+  <div class="q"><label for="q8">8 · Reflection. Which idea on this page was new to you? What surprised you, and what is still unclear? Which symbol or sign do you think you'll mix up most?</label><textarea id="q8"></textarea></div>
+  <button type="button" data-copy="answers">Copy all my answers</button>
+</section>
+
+<!-- ============ 23 ============ -->
+<section class="step" id="wrap" data-title="Wrap-up">
+  <h2>23 · Wrap-up</h2>
+  <p class="focus">Focus: the toolkit in one picture, and how Day 0 · Vectors uses it.</p>
+  <svg class="fig" viewBox="0 0 360 330" style="max-width:560px;margin:0 auto" role="img" aria-label="Summary map: every number is a value, a unit and a source tag. Units lead to SI and the units check. Direction leads to scalars versus vectors, magnitudes and signed components. Angles lead to radians and sign conventions. All three feed Day 0 Vectors.">
+    <defs><marker id="r0wr" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="f-mut"/></marker></defs>
+    <g style="font-size:13px">
+    <rect x="30" y="4" width="300" height="40" rx="8" class="f-acc"/><text x="180" y="29" text-anchor="middle" style="fill:var(--onacc);font-weight:700">a number = value + unit + source tag</text>
+    <line x1="60" y1="46" x2="60" y2="66" class="s-mut" stroke-width="1.5" marker-end="url(#r0wr)"/>
+    <line x1="180" y1="46" x2="180" y2="66" class="s-mut" stroke-width="1.5" marker-end="url(#r0wr)"/>
+    <line x1="300" y1="46" x2="300" y2="66" class="s-mut" stroke-width="1.5" marker-end="url(#r0wr)"/>
+    <rect x="4" y="70" width="112" height="150" rx="8" class="f-card s-line" stroke-width="1.5"/>
+    <text x="60" y="94" text-anchor="middle" class="b">Units</text><text x="60" y="122" text-anchor="middle">SI first</text><text x="60" y="142" text-anchor="middle">convert by × 1</text><text x="60" y="162" text-anchor="middle">both sides</text><text x="60" y="180" text-anchor="middle">must match</text>
+    <rect x="124" y="70" width="112" height="150" rx="8" class="f-card s-line" stroke-width="1.5"/>
+    <text x="180" y="94" text-anchor="middle" class="b">Direction</text><text x="180" y="122" text-anchor="middle">scalar or</text><text x="180" y="142" text-anchor="middle">vector (arrow)</text><text x="180" y="162" text-anchor="middle">magnitude ≥ 0</text><text x="180" y="180" text-anchor="middle">components ±</text>
+    <rect x="244" y="70" width="112" height="150" rx="8" class="f-card s-line" stroke-width="1.5"/>
+    <text x="300" y="94" text-anchor="middle" class="b">Angles, signs</text><text x="300" y="122" text-anchor="middle">radians in</text><text x="300" y="142" text-anchor="middle">math and code</text><text x="300" y="162" text-anchor="middle">θ, M, ω &gt; 0:</text><text x="300" y="180" text-anchor="middle">nose up</text>
+    <line x1="60" y1="222" x2="140" y2="270" class="s-mut" stroke-width="1.5" marker-end="url(#r0wr)"/>
+    <line x1="180" y1="222" x2="180" y2="266" class="s-mut" stroke-width="1.5" marker-end="url(#r0wr)"/>
+    <line x1="300" y1="222" x2="220" y2="270" class="s-mut" stroke-width="1.5" marker-end="url(#r0wr)"/>
+    <rect x="70" y="272" width="220" height="44" rx="8" class="f-soft s-acc" stroke-width="1.5"/><text x="180" y="299" text-anchor="middle" class="b">next: Day 0 · Vectors</text>
+    </g>
+  </svg>
+  <div class="grid2" style="margin-top:14px">
+    <div class="card">
+      <h3>You should now be able to…</h3>
+      <ul>
+        <li>Break any unit in the course into kg, m, s, A and K, and check an equation's units.</li>
+        <li>Convert km/h, mph, inches, mAh and degrees into SI by multiplying by 1.</li>
+        <li>Tell a scalar from a vector, and a magnitude (never negative) from a component (signed).</li>
+        <li>Use radians in equations and code, and degrees only for display.</li>
+        <li>State the sign of \(\theta\), \(\gamma\), \(\delta_e\), \(M\) and \(\omega\) on your Lark, and say why \(\alpha\) and \(q\) each have only one meaning.</li>
+        <li>Read a source tag and say how far to trust the number.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>What is assumed and what is unknown</h3>
+      <ul>
+        <li>The Lark's mass, inertia and tail size are <span class="assume">assumptions</span> until you measure them.</li>
+        <li>Your motor, propeller, battery, radio models and INAV version are <span class="unk">unknown</span>.</li>
+        <li>No cause has been established for any of your three 2025 flights.</li>
+      </ul>
+      <h3>Next lesson</h3>
+      <p><b>Next time you'll use today's units and arrow notation to answer a real question:</b> if you point the Lark east at 15 m/s while a 5 m/s wind blows north, where are you after a minute? <a href="Day00_Vectors.html">Day 0 · Vectors: the language of direction</a> teaches components, adding arrows and the wind triangle from scratch.</p>
+      <p><b>Before you go:</b> on the Exercise screen, press <b>Copy all my answers</b>, paste the text to Claude for feedback, then open <a href="Day00_Vectors.html">Day 0 · Vectors</a>.</p>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <h3>Explore further</h3>
+    <ul>
+      <li><a href="https://www.nist.gov/pml/owm/metric-si/si-units" target="_blank" rel="noopener">National Institute of Standards and Technology (NIST), SI Units</a>: the U.S. standards agency's own page on the seven base units and how the rest are built.</li>
+      <li><a href="https://www.khanacademy.org/science/physics/one-dimensional-motion/displacement-velocity-time/v/introduction-to-vectors-and-scalars" target="_blank" rel="noopener">Khan Academy, Introduction to vectors and scalars</a>: a short video warm-up for Day 0.</li>
+      <li><a href="https://science.nasa.gov/mission/mars-climate-orbiter/" target="_blank" rel="noopener">NASA, Mars Climate Orbiter</a>: the mission lost to a units mix-up, from screen 9.</li>
+      <li><a href="https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/aircraft-rotations/" target="_blank" rel="noopener">NASA Glenn, Aircraft Rotations</a> and <a href="https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/rocket-rotations/" target="_blank" rel="noopener">Rocket Rotations</a>: roll, pitch and yaw on airplanes and rockets.</li>
+      <li><a href="https://www.epa.gov/trash-free-waters" target="_blank" rel="noopener">U.S. Environmental Protection Agency (EPA), Trash Free Waters</a>: the program on keeping trash out of rivers and coasts, the problem behind your mission.</li>
+    </ul>
+  </div>
+</section>
+
+</main>
+<footer id="lessonfoot" class="wrap"><p>Sources: NASA <a href="https://science.nasa.gov/mission/mars-climate-orbiter/" target="_blank" rel="noopener">Mars Climate Orbiter mission page</a> and the 1999 Mishap Investigation Board <a href="https://llis.nasa.gov/llis_lib/pdf/1009464main1_0641-mr.pdf" target="_blank" rel="noopener">Phase I Report</a>; <a href="https://www.aopa.org/news-and-media/all-news/2000/july/pilot/the-gimli-glider" target="_blank" rel="noopener">AOPA Pilot (2000)</a> and the <a href="https://en.wikipedia.org/wiki/Gimli_Glider" target="_blank" rel="noopener">Wikipedia summary</a> of the 1985 Board of Inquiry report on the Gimli Glider; NASA Glenn Research Center, Beginner's Guide to Aeronautics (<a href="https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/aircraft-rotations/" target="_blank" rel="noopener">aircraft</a> and <a href="https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/rocket-rotations/" target="_blank" rel="noopener">rocket</a> rotations). Lark numbers come from <code>lark-data.js</code> with their tags. Reference page written by Claude (AI) for Justin; numbers tagged by source.</p></footer>
+<script src="lark-data.js"></script>
+<script src="course.js"></script>
+<script src="acronyms.js"></script>
+<script src="vendor/katex/katex.min.js"></script>
+<script src="vendor/katex/contrib/auto-render.min.js"></script>
+<script src="lab.js"></script>
+<script>
+{
+  /* Reference page script. Written by Claude (AI). Every Lark number comes from lark-data.js. */
+  const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
+  const Q = LARK.q, v = k => LARK.v(k);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const num = (x, d) => d == null ? Number(x).toLocaleString("en-US", { maximumSignificantDigits: 6 }) : Lab.fmt(x, d);
+  const sig = (x, n = 4) => { if (!isFinite(x)) return "—"; if (x === 0) return "0"; const a = Math.abs(x);
+    if (a >= 1e6 || a < 1e-4) { const [m, e] = x.toExponential(n - 1).split("e"); return `${m.replace(/\.?0+$/, "")} × 10^${Number(e)}`; }
+    return Number(x.toPrecision(n)).toLocaleString("en-US", { maximumFractionDigits: 10 }); };
+  const TAGS = { constant: ["ver", "constant"], mfr: ["mfr", "manufacturer"], manual: ["mfr", "manual"], derived: ["ver", "derived"], assumption: ["assume", "assumption"], measured: ["meas", "measured"], unknown: ["unk", "unknown"] };
+  const badge = t => { const b = TAGS[t] || ["unk", t]; return `<span class="${b[0]}">${b[1]}</span>`; };
+  /* combining arrows (U+20D7) need a math font; Inter draws a box */
+  const vfix = h => h.replace(/(\S)\u20D7([\u2090-\u209C]?)/g, (m, a, sub) => `<span class="vch">${a}\u20D7${sub}</span>`);
+  const unitOf = e => (e.unit && !e.unit.startsWith("(")) ? " " + e.unit : "";
+  const lv = (k, d) => { const e = Q[k]; const val = Array.isArray(e.value) ? e.value.map(x => num(x, d)).join("–") : num(e.value, d); return val + unitOf(e); };
+
+  /* ---------- derived numbers (all from lark-data.js) ---------- */
+  const g = v("g"), m = v("m"), S = v("S"), rho = v("rho0"), V = v("V"), p0 = v("p0");
+  const W = m * g, Unom = v("cells") * v("Vcell_lipo"), P = Unom * v("I_cruise");
+  const MPH = 1609.344 / 3600, INCH = 0.0254;
+  const qd = 0.5 * rho * V * V;
+  const C = {
+    apple: () => num(1000 / g, 0) + " g",
+    W: () => num(W, 1) + " N",
+    paper: () => num(0.080 * g, 2) + " Pa",
+    P: () => num(P, 0) + " W",
+    Unom: () => num(Unom, 1) + " V",
+    gust: () => `${num(12 * MPH, 1)}–${num(20 * MPH, 1)} m/s`
+  };
+  const R = String.raw;
+  const TEX = {
+    kmh: () => R`\[ 50\,\tfrac{\text{km}}{\text{h}}\times\frac{1000\ \text{m}}{1\ \text{km}}\times\frac{1\ \text{h}}{3600\ \text{s}} = ${num(50 / 3.6, 1)}\ \tfrac{\text{m}}{\text{s}} \]`,
+    inch: () => R`\[ 7\ \text{in}\times\frac{0.0254\ \text{m}}{1\ \text{in}} = ${num(7 * INCH, 4)}\ \text{m} \approx ${num(v("Dprop"), 3)}\ \text{m} \]`,
+    mph: () => R`\[ 20\,\tfrac{\text{mi}}{\text{h}}\times\frac{1609.344\ \text{m}}{1\ \text{mi}}\times\frac{1\ \text{h}}{3600\ \text{s}} = ${num(20 * MPH, 2)}\ \tfrac{\text{m}}{\text{s}} \]`,
+    mah: () => R`\[ \begin{aligned} 2200\ \text{mAh}\times\frac{1\ \text{A}}{1000\ \text{mA}}\times\frac{3600\ \text{s}}{1\ \text{h}} &= ${num(2200 * 3.6, 0)}\ \text{A}\cdot\text{s} = ${num(2200 * 3.6, 0)}\ \text{C}\\ E \approx QU = ${num(2200 * 3.6, 0)}\ \text{C}\times ${num(Unom, 1)}\ \text{V} &= ${num(2200 * 3.6 * Unom / 1000, 1)}\ \text{kJ}\\ ${num(2200 * 3.6 * Unom / 1000, 1)}\times10^{3}\ \text{J}\times\frac{1\ \text{Wh}}{3600\ \text{J}} &= ${num(2200 * 3.6 * Unom / 3600, 1)}\ \text{Wh} \end{aligned} \]`,
+    q: () => R`\(q = \tfrac12\rho_0V^2 = \tfrac12(${rho}\ \tfrac{\text{kg}}{\text{m}^3})(${V}\ \tfrac{\text{m}}{\text{s}})^2 = ${num(qd, 1)}\ \text{Pa}\), about ${num(100 * qd / p0, 2)}% of sea-level air pressure. Small, but it acts on the whole wing.`
+  };
+  $$("[data-k]").forEach(el => { el.textContent = lv(el.dataset.k, el.dataset.d != null ? +el.dataset.d : undefined); });
+  $$("[data-c]").forEach(el => { el.textContent = C[el.dataset.c](); });
+  $$("[data-x]").forEach(el => { el.innerHTML = TEX[el.dataset.x](); Lab.math(el); });
+
+  /* stack tables into cards on phones: copy each column header into data-l */
+  const stackify = root => (root || document).querySelectorAll("table.stack").forEach(t => { const hs = [...t.querySelectorAll("thead th")].map(h => h.textContent.trim()); t.querySelectorAll("tbody tr").forEach(r => [...r.children].forEach((td, i) => { if (hs[i]) td.dataset.l = hs[i]; })); });
+  /* ---------- shared drawing helpers ---------- */
+  const NS = "http://www.w3.org/2000/svg";
+  const mk = (tag, attrs, parent) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (parent) parent.appendChild(e); return e; };
+  const txt = (parent, x, y, s, cls, extra = {}) => { const t = mk("text", Object.assign({ x, y }, extra), parent); if (cls) t.setAttribute("class", cls); t.textContent = s; return t; };
+  /* arrow with a drawn head; color is a CSS variable name like "--acc" so it follows the theme */
+  function arrow(parent, x1, y1, x2, y2, col = "--acc", w = 3, dash) {
+    const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy); if (L < 2) return;
+    const ux = dx / L, uy = dy / L, h = Math.min(10 + w * 1.6, L * 0.6), hw = h * 0.42, bx = x2 - ux * h, by = y2 - uy * h;
+    mk("line", { x1, y1, x2: bx, y2: by, style: `stroke:var(${col});stroke-width:${w}${dash ? ";stroke-dasharray:" + dash : ""}` }, parent);
+    mk("polygon", { points: `${x2},${y2} ${bx - uy * hw},${by + ux * hw} ${bx + uy * hw},${by - ux * hw}`, style: `fill:var(${col})` }, parent);
+  }
+
+  /* ---------- the Lark side view (hero + screen 16) ---------- */
+  function drawLark(el, o) {
+    const Wd = 640, Hd = 310, cx = 370, cy = 160, K = 1.3; el.setAttribute("viewBox", `0 0 ${Wd} ${Hd}`); el.innerHTML = "";
+    const D = Math.PI / 180, th = o.th * D, ga = o.ga * D, de = o.de * D;
+    const rot = (x, y, a) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
+    const P = (x, y) => { const r = rot(x * K, y * K, th); return [cx + r[0], cy - r[1]]; };
+    const hx = -203, hy = 0;
+    const PE = (x, y) => { const r = rot(x - hx, y - hy, -de); return P(r[0] + hx, r[1] + hy); };
+    const tp = (d, f = P) => d.replace(/(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)/g, (mm, a, b) => f(+a, +b).map(n => n.toFixed(1)).join(" "));
+    const sty = (fill, stroke, w = 1.4) => `fill:${fill};stroke:${stroke};stroke-width:${w}`;
+    /* horizon and Earth axes */
+    mk("line", { x1: 40, y1: cy, x2: Wd - 14, y2: cy, style: "stroke:var(--mut);stroke-width:1.2;stroke-dasharray:6 6" }, el);
+    txt(el, 44, cy - 8, "horizon", "mut");
+    const ox = 492, oy = Hd - 22; arrow(el, ox, oy, ox + 62, oy, "--ink", 2); arrow(el, ox, oy, ox, oy - 62, "--ink", 2);
+    txt(el, ox + 66, oy + 5, "x (forward)"); txt(el, ox + 6, oy - 64, "y (up)");
+    /* body line */
+    const b1 = P(-260, 0), b2 = P(190, 0);
+    mk("line", { x1: b1[0], y1: b1[1], x2: b2[0], y2: b2[1], style: "stroke:var(--mut);stroke-width:1;stroke-dasharray:10 4 2 4" }, el);
+    /* airframe */
+    mk("line", { x1: P(-48, -5)[0], y1: P(-48, -5)[1], x2: P(-206, -1)[0], y2: P(-206, -1)[1], style: "stroke:var(--ink);stroke-width:3.2;stroke-linecap:round" }, el);
+    mk("path", { d: tp("M -192 2 L -199 34 L -211 34 L -214 2 Z"), style: sty("var(--acc2)", "var(--ink)") }, el);
+    mk("path", { d: tp("M 112 2 C 104 16 70 21 30 21 L -38 18 C -52 15 -58 6 -56 -2 C -54 -10 -40 -13 -20 -14 L 60 -13 C 90 -12 108 -6 112 2 Z"), style: sty("var(--acc2)", "var(--ink)", 1.6) }, el);
+    mk("path", { d: tp("M 26 22 C 22 31 2 33 -20 30 L -48 23 L -20 25.5 C 0 26.5 18 25 26 22 Z"), style: sty("var(--acc)", "var(--acc)") }, el);
+    mk("path", { d: tp("M -56 8 L -64 8"), style: "stroke:var(--ink);stroke-width:5" }, el);
+    mk("path", { d: tp("M -66 -18 L -66 36"), style: "stroke:var(--mut);stroke-width:3;stroke-linecap:round" }, el);
+    mk("path", { d: tp("M -180 0 C -183 3 -194 3 -203 1.6 L -203 -1.6 C -194 -2.2 -185 -2 -180 0 Z"), style: sty("var(--acc)", "var(--acc)") }, el);
+    mk("path", { d: tp("M -203 1.6 L -220 0.4 L -220 -0.4 L -203 -1.6 Z", PE), style: sty("var(--acc)", "var(--ink)", 1.2) }, el);
+    /* CG symbol */
+    mk("circle", { cx, cy, r: 6, style: "fill:var(--card);stroke:var(--ink);stroke-width:1.5" }, el);
+    mk("path", { d: `M ${cx} ${cy - 6} A 6 6 0 0 1 ${cx + 6} ${cy} L ${cx} ${cy} Z M ${cx} ${cy + 6} A 6 6 0 0 1 ${cx - 6} ${cy} L ${cx} ${cy} Z`, style: "fill:var(--ink)" }, el);
+    /* angle arcs */
+    const arc = (r, a1, a2, lab, cls) => {
+      if (Math.abs(a2 - a1) < 0.6 * D) return;
+      const p1 = [cx + r * Math.cos(a1), cy - r * Math.sin(a1)], p2 = [cx + r * Math.cos(a2), cy - r * Math.sin(a2)];
+      mk("path", { d: `M ${p1[0].toFixed(1)} ${p1[1].toFixed(1)} A ${r} ${r} 0 0 ${a2 > a1 ? 0 : 1} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`, style: "fill:none;stroke:var(--ink);stroke-width:1.5" }, el);
+      const am = Math.max(a1, a2) + 4 * D; txt(el, cx + (r + 4) * Math.cos(am), cy - (r + 4) * Math.sin(am) + 4, lab, cls, { "text-anchor": "middle", style: "font-size:15px" });
+    };
+    arc(165, 0, th, "θ", "b"); arc(200, 0, ga, "γ", "b"); if (!o.hero) arc(232, ga, th, "α", "accT");
+    /* velocity vector */
+    const Lv = 245, vx = cx + Lv * Math.cos(ga), vy = cy - Lv * Math.sin(ga);
+    arrow(el, cx, cy, vx, vy, "--acc", 3.4);
+    { const lx = vx - 30, ly = vy + 28; const t = txt(el, lx, ly, "V", "accT vl"); mk("tspan", { "baseline-shift": "sub", style: "font-size:.7em" }, t).textContent = "a";
+      mk("path", { d: `M ${lx} ${ly - 17} h 13 m -4 -3 l 4 3 l -4 3`, style: "fill:none;stroke:var(--acc);stroke-width:1.4" }, el); }
+    /* legend (top left): moment / pitch-rate sign and elevator sign */
+    if (!o.hero) {
+      const lx = 44, ly = 44, r = 20, a1 = -100 * D, a2 = 120 * D;
+      const p1 = [lx + r * Math.cos(a1), ly - r * Math.sin(a1)], p2 = [lx + r * Math.cos(a2), ly - r * Math.sin(a2)];
+      mk("path", { d: `M ${p1[0]} ${p1[1]} A ${r} ${r} 0 1 0 ${p2[0]} ${p2[1]}`, style: "fill:none;stroke:var(--ink);stroke-width:1.8" }, el);
+      const tx = -Math.sin(a2), ty = -Math.cos(a2); /* screen tangent for counterclockwise travel */
+      mk("polygon", { points: `${p2[0] + tx * 9},${p2[1] + ty * 9} ${p2[0] - ty * 5},${p2[1] + tx * 5} ${p2[0] + ty * 5},${p2[1] - tx * 5}`, style: "fill:var(--ink)" }, el);
+      mk("circle", { cx: lx, cy: ly, r: 3, style: "fill:var(--ink)" }, el);
+      txt(el, lx + 32, ly - 2, "M > 0 and ω > 0: nose up");
+      txt(el, lx + 32, ly + 16, "(counterclockwise in this view)", "mut");
+      txt(el, lx - 20, ly + 48, `δₑ = ${o.de > 0 ? "+" : o.de < 0 ? "−" : ""}${Math.abs(o.de)}°: ${o.de > 0 ? "trailing edge up" : o.de < 0 ? "trailing edge down" : "elevator neutral"}`);
+    }
+  }
+  drawLark($("#heroLark"), { th: 12, ga: 5, de: 0, hero: true }); $("#heroLark").setAttribute("viewBox", "30 92 610 206");
+
+  const axOut = $("#axOut");
+  Lab.sliders($("#axCtl"), [
+    { id: "th", label: "Pitch angle \\(\\theta\\)", min: -20, max: 30, step: 1, value: 10, unit: "°", note: "nose above the horizon is positive" },
+    { id: "ga", label: "Flight-path angle \\(\\gamma\\)", min: -20, max: 20, step: 1, value: 4, unit: "°", note: "direction of \\(\\vec V_a\\) above the horizon is positive" },
+    { id: "de", label: "Elevator \\(\\delta_e\\)", min: -20, max: 20, step: 1, value: 5, unit: "°", note: "trailing edge up is positive (this course)" }
+  ], s => {
+    drawLark($("#axLark"), s);
+    const a = s.th - s.ga, rd = x => Lab.fmt(x * Math.PI / 180, 3);
+    axOut.innerHTML = `<div><b>${Lab.fmt(a, 0)}°</b><span>α = θ − γ (still air, preview) = ${rd(a)} rad</span></div>
+      <div><b>${rd(s.th)} rad</b><span>θ in radians, as code uses it</span></div>
+      <div><b>${s.ga > 0 ? "climbing" : s.ga < 0 ? "descending" : "level"}</b><span>set by γ, not by θ</span></div>`;
+  }, [{ label: "Climb", values: { th: 12, ga: 8, de: 4 } }, { label: "Nose up, not climbing", values: { th: 10, ga: 0, de: 6 } }, { label: "Glide down", values: { th: -2, ga: -6, de: 0 } }]);
+
+  /* ---------- unit converter ---------- */
+  const CONV = {
+    length: { label: "Length", si: "m", u: { "m": 1, "mm": 1e-3, "cm": 1e-2, "km": 1e3, "in": INCH, "ft": 0.3048, "mi": 1609.344, "nmi (nautical mile)": 1852 } },
+    speed: { label: "Speed", si: "m/s", u: { "m/s": 1, "km/h": 1 / 3.6, "mph": MPH, "kn (knot)": 1852 / 3600, "ft/s": 0.3048 } },
+    mass: { label: "Mass", si: "kg", u: { "kg": 1, "g": 1e-3, "lb": 0.45359237, "oz": 0.028349523125 } },
+    force: { label: "Force", si: "N", u: { "N": 1, "mN": 1e-3, "lbf": 4.4482216152605 } },
+    impulse: { label: "Impulse (force × time)", si: "N·s", u: { "N·s": 1, "lbf·s": 4.4482216152605 } },
+    pressure: { label: "Pressure", si: "Pa", u: { "Pa": 1, "hPa": 100, "kPa": 1e3, "psi": 6894.757293168, "atm (standard sea level)": p0 } },
+    energy: { label: "Energy", si: "J", u: { "J": 1, "kJ": 1e3, "Wh": 3600, "kWh": 3.6e6 } },
+    charge: { label: "Charge", si: "C", u: { "C": 1, "mAh": 3.6, "Ah": 3600 } },
+    angle: { label: "Angle", si: "rad", u: { "rad": 1, "° (degree)": Math.PI / 180, "rev (full turn)": 2 * Math.PI } },
+    time: { label: "Time", si: "s", u: { "s": 1, "µs": 1e-6, "ms": 1e-3, "min": 60, "h": 3600 } },
+    area: { label: "Area", si: "m²", u: { "m²": 1, "dm²": 0.01, "cm²": 1e-4, "in²": 0.00064516 } }
+  };
+  const cvCat = $("#cvCat"), cvFrom = $("#cvFrom"), cvTo = $("#cvTo"), cvVal = $("#cvVal");
+  cvCat.innerHTML = Object.entries(CONV).map(([k, c]) => `<option value="${k}">${esc(c.label)}</option>`).join("");
+  const short = u => u.split(" (")[0];
+  function setUnits(cat, from, to) {
+    const us = Object.keys(CONV[cat].u); const opts = us.map(u => `<option value="${esc(u)}">${esc(u)}</option>`).join("");
+    cvFrom.innerHTML = opts; cvTo.innerHTML = opts; cvFrom.value = from || us[1] || us[0]; cvTo.value = to || us[0];
+  }
+  function convert() {
+    const c = CONV[cvCat.value], x = Number(cvVal.value), f = c.u[cvFrom.value], t = c.u[cvTo.value];
+    if (!isFinite(x) || cvVal.value === "") { $("#cvRes").textContent = "—"; $("#cvChain").textContent = ""; return; }
+    const y = x * f / t, F = short(cvFrom.value), T = short(cvTo.value), si = c.si;
+    $("#cvRes").textContent = `${sig(x, 6)} ${F} = ${sig(y, 5)} ${T}`;
+    const steps = [];
+    if (F !== si) steps.push(`× (${sig(f, 6)} ${si} / 1 ${F})`);
+    if (T !== si) steps.push(`× (1 ${T} / ${sig(t, 6)} ${si})`);
+    $("#cvChain").innerHTML = steps.length ? `Multiply by 1: ${sig(x, 6)} ${esc(F)} ${steps.map(esc).join(" ")} = ${sig(y, 5)} ${esc(T)}. Each bracket equals 1, so the quantity is unchanged; only the unit changes.` : "Same unit: nothing to convert.";
+  }
+  cvCat.addEventListener("change", () => { setUnits(cvCat.value); convert(); });
+  [cvFrom, cvTo, cvVal].forEach(e => e.addEventListener("input", convert));
+  const CVP = [
+    ["Lark speed 50 km/h", "speed", 50, "km/h", "m/s"], ["Gust 20 mph", "speed", 20, "mph", "m/s"], ["Prop 7 in", "length", 7, "in", "m"],
+    ["1 lbf·s (Mars orbiter)", "impulse", 1, "lbf·s", "N·s"], ["Servo 1500 µs", "time", 1500, "µs", "ms"], ["Elevator 10°", "angle", 10, "° (degree)", "rad"],
+    ["2200 mAh", "charge", 2200, "mAh", "C"], ["Wing 24 dm²", "area", 24, "dm²", "m²"], ["41,000 ft", "length", 41000, "ft", "m"]
+  ];
+  CVP.forEach(p => { const b = document.createElement("button"); b.type = "button"; b.textContent = p[0];
+    b.addEventListener("click", () => { cvCat.value = p[1]; setUnits(p[1], p[3], p[4]); cvVal.value = p[2]; convert(); }); $("#cvPresets").appendChild(b); });
+  cvCat.value = "speed"; setUnits("speed", "km/h", "m/s"); convert();
+
+  /* battery */
+  const btCells = $("#btCells"); btCells.value = v("cells");
+  function battery() {
+    const mah = Number($("#btMah").value), n = Number(btCells.value), Vc = v("Vcell_lipo");
+    if (!(mah >= 0) || !(n >= 1)) { $("#btOut").innerHTML = ""; return; }
+    const Qc = mah * 3.6, U = n * Vc, E = Qc * U, Wh = E / 3600, tmin = 60 * Wh / P;
+    $("#btOut").innerHTML = `<div><b>${sig(Qc, 4)} C</b><span>charge = mAh × 3.6</span></div>
+      <div><b>${sig(U, 3)} V</b><span>nominal pack voltage = ${n} × ${Vc} V</span></div>
+      <div><b>${sig(E / 1000, 4)} kJ</b><span>energy ≈ charge × voltage</span></div>
+      <div><b>${sig(Wh, 3)} Wh</b><span>energy ÷ 3600 J/Wh</span></div>
+      <div><b>${sig(tmin, 3)} min</b><span>ideal time at ${num(P, 0)} W (whole pack)</span></div>`;
+  }
+  ["#btMah", "#btCells"].forEach(s => $(s).addEventListener("input", battery)); battery();
+
+  /* ---------- spot the wrong formula ---------- */
+  const DQ = [
+    { f: R`L = \tfrac12\rho V^2 S C_L`, ok: true, why: R`\(\tfrac{\text{kg}}{\text{m}^3}\cdot\tfrac{\text{m}^2}{\text{s}^2}\cdot\text{m}^2 = \tfrac{\text{kg}\cdot\text{m}}{\text{s}^2} = \text{N}\). A force, as lift should be. (This is the lift equation, Day 4.)` },
+    { f: R`d = V t^2`, ok: false, why: R`\(\tfrac{\text{m}}{\text{s}}\cdot\text{s}^2 = \text{m}\cdot\text{s}\), not meters. Distance at constant speed is \(d = Vt\).` },
+    { f: R`E = \tfrac12 m V`, ok: false, why: R`\(\text{kg}\cdot\tfrac{\text{m}}{\text{s}}\) is momentum's unit, not energy's (J = kg·m²/s²). Kinetic energy is \(\tfrac12 mV^2\).` },
+    { f: R`V = \sqrt{2\Delta p/\rho}`, ok: true, why: R`\(\sqrt{\tfrac{\text{kg}}{\text{m}\cdot\text{s}^2}\cdot\tfrac{\text{m}^3}{\text{kg}}} = \sqrt{\tfrac{\text{m}^2}{\text{s}^2}} = \tfrac{\text{m}}{\text{s}}\). A speed. (How a pitot tube measures airspeed, Day 2.)` },
+    { f: R`P = T / V`, ok: false, why: R`\(\text{N}\div\tfrac{\text{m}}{\text{s}} = \tfrac{\text{N}\cdot\text{s}}{\text{m}} = \tfrac{\text{kg}}{\text{s}}\), not watts. Power is force × speed, \(P = TV\): N·m/s = J/s = W.` },
+    { f: R`a = g\sin\gamma`, ok: true, why: R`\(\sin\gamma\) is a pure number, so \(a\) has the units of \(g\), m/s². Units can't tell you if sin should be cos; only the physics can.` }
+  ];
+  const dq = $("#dimQuiz");
+  DQ.forEach((it, i) => {
+    const d = document.createElement("div"); d.className = "item";
+    d.innerHTML = `<div>\\(${it.f}\\)</div><div class="btns"><button type="button" class="ghost" data-a="1">Units work</button><button type="button" class="ghost" data-a="0">Units are wrong</button></div><div class="fb"></div>`;
+    d.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+      const right = (b.dataset.a === "1") === it.ok, fb = d.querySelector(".fb");
+      fb.innerHTML = `<b class="ok">${right ? "Right." : "Not quite."}</b> ${it.ok ? "The units work." : "The units are wrong."} ${it.why}`; fb.classList.add("on"); Lab.math(fb);
+    }));
+    dq.appendChild(d);
+  });
+  Lab.math(dq);
+
+  /* ---------- symbols table ---------- */
+  const SY = [
+    [R`\vec F,\ F`, "F (vector), F", "force; its magnitude", "N", "vector; magnitude", "Day 1"],
+    [R`m`, "m", "mass", "kg", "scalar", "Day 1"],
+    [R`\vec g,\ g`, "g", `gravitational acceleration, ${lv("g")} down`, "m/s²", "vector; magnitude", "Day 1"],
+    [R`\vec W,\ W`, "W", "weight, \\(\\vec W = m\\vec g\\)", "N", "vector; magnitude", "Day 1"],
+    [R`\vec L,\ \vec D,\ \vec T`, "L, D, T", "lift, drag, thrust", "N", "vectors", "Days 3–4"],
+    [R`\vec V_a,\ V`, "V-a, V", "velocity through the air; airspeed", "m/s", "vector; magnitude", "Day 1"],
+    [R`\vec V_g,\ V_g`, "V-g", "velocity over the ground; ground speed", "m/s", "vector; magnitude", "Day 2"],
+    [R`\vec V_w`, "V-w", "wind velocity", "m/s", "vector", "Day 2"],
+    [R`\vec a`, "a", "acceleration", "m/s²", "vector", "Day 3"],
+    [R`\vec r,\ x,\ y`, "r, x, y", "position and its components", "m", "vector; components", "Day 0 · Vectors"],
+    [R`\hat x,\ \hat y`, "x-hat, y-hat", "unit vectors along the axes", "none", "vectors of length 1", "Day 0 · Vectors"],
+    [R`t,\ \Delta t`, "t, delta-t", "time; time step", "s", "scalar", "Day 3"],
+    [R`\dot x,\ \ddot x`, "x-dot, x-double-dot", "\\(dx/dt\\), \\(d^2x/dt^2\\)", "unit of x per s, per s²", "same as x", "Day 3"],
+    [R`p,\ p_0`, "p", "pressure; sea-level pressure", "Pa", "scalar", "Day 1"],
+    [R`q`, "q", "dynamic pressure \\(\\tfrac12\\rho V^2\\) (only this)", "Pa", "scalar", "Day 1"],
+    [R`S,\ b,\ \bar c`, "S, b, c-bar", "wing area, span, mean chord", "m², m, m", "scalar", "Day 1"],
+    [R`AR`, "A-R", "aspect ratio \\(b^2/S\\)", "none", "scalar", "Day 4"],
+    [R`C_L,\ C_D,\ C_{D0}`, "C-L, C-D, C-D-zero", "lift, drag, zero-lift drag coefficients", "none", "scalar", "Days 1, 4"],
+    [R`k,\ e`, "k, e", "induced-drag factor; Oswald efficiency", "none", "scalar", "Day 4"],
+    [R`M`, "M", "pitching moment, positive nose up", "N·m", "signed component", "Day 1"],
+    [R`I_{yy}`, "I-y-y", "pitch moment of inertia", "kg·m²", "scalar", "Day 1"],
+    [R`E,\ P`, "E, P", "energy; power", "J; W", "scalar", "Day 3"],
+    [R`U,\ V_{bat}`, "U, V-bat", "voltage", "V", "scalar", "Day 8"],
+    [R`I_{bat},\ R,\ Q`, "I-bat, R, Q", "current, resistance, charge", "A, Ω, C", "scalar", "Day 8"],
+    [R`K_V`, "K-V", "motor speed per volt (KV)", "rpm/V", "scalar", "Day 8"],
+    [R`\alpha`, "alpha", "angle of attack (only this)", "rad", "signed scalar", "Day 4"],
+    [R`\gamma`, "gamma", "flight-path angle, positive climbing", "rad", "signed scalar", "Day 4"],
+    [R`\theta`, "theta", "pitch angle, positive nose up", "rad", "signed scalar", "Day 1"],
+    [R`\omega,\ d\omega/dt`, "omega; d-omega d-t (omega-dot from Day 3)", "pitch rate \\(d\\theta/dt\\); angular acceleration (never \\(\\alpha\\))", "rad/s, rad/s²", "signed components", "Day 1"],
+    [R`\delta_e`, "delta-e", "elevator deflection, positive trailing edge up", "rad", "signed scalar", "Day 1"],
+    [R`\Delta`, "delta (capital)", "\"change in\", as in \\(\\Delta t\\), \\(\\Delta p\\)", "same as the quantity", "—", "Day 1"],
+    [R`\rho,\ \rho_0`, "rho", "air density; sea-level density", "kg/m³", "scalar", "Day 1"],
+    [R`\tau`, "tau", "motor torque", "N·m", "signed component", "Day 8"],
+    [R`\omega_m`, "omega-m", "motor angular speed", "rad/s", "scalar", "Day 8"],
+    [R`\omega_n,\ \zeta`, "omega-n, zeta", "natural frequency; damping ratio", "rad/s; none", "scalar", "Day 5"],
+    [R`\eta`, "eta", "efficiency (Day 8); learning rate (Day 11)", "none", "scalar", "Days 8, 11"],
+    [R`\varphi`, "phi", "a direction angle from +x (this page and the vectors lesson)", "rad", "scalar", "Reference"],
+    [R`\pi`, "pi", "3.14159…, half a turn in radians", "none", "constant", "Reference"],
+    [R`\Sigma`, "sigma (capital)", "\"sum of\", as in \\(\\sum\\vec F = m\\vec a\\)", "—", "—", "Day 3"],
+    [R`\mu`, "mu", "the prefix micro, \\(10^{-6}\\) (as in µs)", "—", "—", "Reference"]
+  ];
+  $("#symTable tbody").innerHTML = SY.map(r => `<tr><td>\\(${r[0]}\\)</td><td class="say">${esc(r[1])}</td><td>${r[2]}</td><td>${esc(r[3])}</td><td>${esc(r[4])}</td><td>${esc(r[5])}</td></tr>`).join("");
+  Lab.math($("#symTable"));
+
+
+  /* ---------- same idea, different ways to write it ---------- */
+  const OK = "<b>✓ this course</b>", REC = "recognize it";
+  const code = c => `<code>${esc(c)}</code>`;
+  const NT = {
+    vectors: { title: "Vectors", ex: "Example: the Lark's velocity through the air, set with the sliders above.", rows: (vx, vy, Vm, gd) => [
+      [R`\(\vec V_a = (${vx},\ ${vy})\ \text{m/s}\)`, "V-a vector equals (…, …)", "physics textbooks, this course", OK],
+      [R`\(\mathbf{V}_a\)`, "bold V-a", "college physics and engineering books, NASA reports", REC + " (bold = arrow)"],
+      [R`\(V_{a,x} = ${vx},\ V_{a,y} = ${vy}\)`, "the x component is …", "everywhere", OK],
+      [R`\(\begin{bmatrix} ${vx} \\ ${vy} \end{bmatrix}\ \text{m/s}\)`, "column vector", "linear algebra, control-theory and NASA documents", "Day 2 (matrices)"],
+      [R`\(${vx}\,\hat x + ${vy}\,\hat y\)`, "… x-hat plus … y-hat", "physics, this course", OK + " from Day 0 · Vectors"],
+      [R`\(${vx}\,\hat\imath + ${vy}\,\hat\jmath\)`, "… i-hat plus … j-hat", "Calc BC vector functions, physics textbooks", REC + R` (\(\hat\imath = \hat x,\ \hat\jmath = \hat y\))`],
+      [R`\((${Vm}\ \text{m/s},\ ${gd}^\circ)\) or \(${Vm}\angle${gd}^\circ\)`, "… at … degrees", "navigation, engineering, Calc BC polar form", "display only"],
+      [code(`va = (${vx}, ${vy})`) + "<br>" + code(`np.array([${vx}, ${vy}])`), "a tuple; a numpy array", "Python code", "tuples Day 2, numpy Day 11"] ] },
+    derivatives: { title: "Derivatives", ex: R`Example: height \(y(t)\) of the Lark. Its rate of change is the climb rate (m/s); its second derivative is the vertical acceleration (m/s²).`, rows: () => [
+      [R`\(\dfrac{dy}{dt}\)`, "d-y d-t (Leibniz)", "Calc BC, physics", OK],
+      [R`\(y'(t)\), \(f'(x)\)`, "y prime of t (Lagrange)", "Calc BC", REC],
+      [R`\(\dot y\)`, "y-dot (Newton; time only)", "physics, aerospace and NASA documents", OK + " from Day 3"],
+      [R`\(D_t\,y\)`, "D-t of y (operator)", "some math books", REC],
+      [R`\(\dfrac{\Delta y}{\Delta t}\)`, "delta y over delta t", "physics labs, average rate", OK + " (numerical)"],
+      [code("(y[i+1] - y[i]) / dt"), "finite difference", "Python code", OK + " from Day 3"],
+      [R`\(\dfrac{d^2y}{dt^2},\ y'',\ \ddot y\)`, "second derivative; y double-prime; y double-dot", "Calc BC; physics", R`\(\ddot\theta\) from Day 3`],
+      [R`\(\dfrac{\partial L}{\partial w}\)`, "partial L partial w (preview)", "multivariable calculus, AI training", "Day 11"] ] },
+    integrals: { title: "Integrals", ex: R`Example: distance flown in 10 s at a steady ${num(V)} m/s is ${num(10 * V)} m.`, rows: () => [
+      [R`\(\displaystyle\int_0^{10} V\,dt = ${num(10 * V)}\ \text{m}\)`, "integral from 0 to 10 of V d-t", "Calc BC, physics", OK],
+      [R`\(\displaystyle\sum_{i} V(t_i)\,\Delta t\)`, "Riemann sum: sum of V at t-i times delta t", "Calc BC", OK + " (Day 3 links it to Euler's method)"],
+      ["area under the speed-time curve", "words", "physics class", OK],
+      [code("total += v * dt"), "a running sum in a loop", "Python code", OK + " from Day 3"] ] },
+    dot: { title: "Dot product", ex: R`Example (a preview in Day 0 · Vectors; taught fully on Day 11): \(\vec a = (3, 4)\), \(\vec b = (2, 0)\). All four forms give 6. In physics, power is a dot product: \(P = \vec F\cdot\vec V\).`, rows: () => [
+      [R`\(\vec a\cdot\vec b\)`, "a dot b", "physics, Calc BC vectors", OK],
+      [R`\(a_xb_x + a_yb_y = 3\cdot2 + 4\cdot0 = 6\)`, "multiply matching components, add", "everywhere; how you compute it", OK],
+      [R`\(|\vec a|\,|\vec b|\cos\varphi = 5\cdot2\cdot0.6 = 6\)`, "lengths times cosine of the angle between", "physics (work, power)", OK],
+      [code("np.dot(a, b)") + " or " + code("a @ b"), "numpy dot product", "Python code", "Day 11"] ] },
+    compose: { title: "Function composition", ex: "Example from Day 1: stick position → servo angle → elevator force. Each arrow is a function.", rows: () => [
+      [R`\(f(g(x))\)`, "f of g of x", "Calc BC", OK],
+      [R`\((f\circ g)(x)\)`, "f composed with g, of x", "precalculus, math books", REC],
+      ["x → [g] → [f] → y", "block diagram", "engineering, control and NASA documents", OK],
+      [R`\(\dfrac{dy}{dx} = \dfrac{dy}{du}\,\dfrac{du}{dx}\)`, "chain rule, Leibniz form", "Calc BC, physics", OK],
+      [R`\((f\circ g)'(x) = f'(g(x))\,g'(x)\)`, "chain rule, Lagrange form", "Calc BC", REC],
+      [code("force = f(g(stick))"), "nested function calls", "Python code", OK + " Day 1"] ] },
+    ode: { title: "Differential equations", ex: R`Example (Day 5): pitch angle \(\theta\) with inertia \(I\), damping \(c\), stiffness \(k\) and moment \(M(t)\).`, rows: () => [
+      [R`\(I\ddot\theta + c\dot\theta + k\theta = M(t)\)`, "one second-order equation", "physics, Calc BC style", OK + " Day 5"],
+      [R`\(\dot\theta = \omega,\quad \dot\omega = \dfrac{M - c\,\omega - k\theta}{I}\)`, "two first-order equations (state form)", "engineering, NASA simulation documents", OK + " (what code needs)"],
+      [R`\(\dot{\vec s} = A\vec s + B\,u\)`, "state-space matrix form", "control theory, NASA documents", REC],
+      [code("theta += omega*dt") + "<br>" + code("omega += (M - c*omega - k*theta)/I*dt"), "Euler update", "Python code", OK + " Day 5"] ] },
+    sci: { title: "Units and scientific notation", ex: "Example: 1200 newtons, and the units of density.", rows: () => [
+      [R`\(1.2\times10^{3}\ \text{N}\)`, "one point two times ten to the third", "math and physics class", OK],
+      [code("1.2e3"), "1.2 e 3", "Python, calculators (E key)", OK + " in code"],
+      [R`\(1.2\ \text{kN}\)`, "1.2 kilonewtons", "engineering, spec sheets", OK],
+      ["kg/m³, kg·m⁻³, kg m^-3", "kilograms per cubic meter", "textbooks; NASA papers; plain text", OK + " (kg/m³)"],
+      [`${num(V)} m/s, ${num(V * 3.6, 0)} km/h, ${num(V / MPH, 1)} mph, ${num(V * 3600 / 1852, 1)} kn`, "the same speed in four units", "physics; Flightory; U.S. weather; pilots", "SI inside calculations"] ] },
+    angles: { title: "Degrees vs radians", ex: "Example: an elevator deflection of 30°.", rows: () => [
+      [R`\(30^\circ\)`, "thirty degrees", "everyday, INAV settings, displays", "display only"],
+      [R`\(\tfrac{\pi}{6}\ \text{rad}\)`, "pi over six radians", "Calc BC", OK],
+      [R`\(0.5236\ \text{rad}\)`, "0.5236 radians", "physics, NASA documents", OK],
+      [code("math.radians(30)") + "<br>" + code("math.degrees(0.5236)"), "convert in Python", "Python code", OK],
+      ["RAD / DEG mode", "your calculator's angle mode", "Calc BC exams", "keep it in RAD"] ] }
+  };
+  const ntTabs = $("#ntTabs"), ntLive = $("#ntLive"), ntBody = $("#ntBody");
+  let ntCur = "vectors", ntVals = { V: v("V"), ga: 0 };
+  const ntTable = k => {
+    const n = NT[k], vx = Lab.fmt(ntVals.V * Math.cos(ntVals.ga * Math.PI / 180), 1), vy = Lab.fmt(ntVals.V * Math.sin(ntVals.ga * Math.PI / 180), 1).replace("−", "-");
+    const rows = n.rows(vx, vy, Lab.fmt(ntVals.V, 1), Lab.fmt(ntVals.ga, 0));
+    return `<p class="vars">${n.ex}</p><div class="scroll"><table class="nt stack"><thead><tr><th>Written as</th><th>Say it</th><th>Where you'll meet it</th><th>This course</th></tr></thead><tbody>${rows.map(r => `<tr><td class="f">${r[0]}</td><td class="say">${r[1]}</td><td>${r[2]}</td><td class="use">${r[3]}</td></tr>`).join("")}</tbody></table></div>`;
+  };
+  function ntRender() {
+    ntTabs.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", b.dataset.k === ntCur));
+    ntLive.style.display = (ntCur === "vectors" || ntCur === "all") ? "" : "none";
+    ntBody.innerHTML = ntCur === "all" ? `<div class="ntall">${Object.keys(NT).map(k => `<h3>${NT[k].title}</h3>${ntTable(k)}`).join("")}</div>` : `<h3>${NT[ntCur].title}</h3>${ntTable(ntCur)}`;
+    Lab.math(ntBody); stackify(ntBody);
+  }
+  [...Object.keys(NT), "all"].forEach(k => {
+    const b = document.createElement("button"); b.type = "button"; b.dataset.k = k; b.className = "ghost";
+    b.textContent = k === "all" ? "Show all eight" : NT[k].title;
+    b.addEventListener("click", () => { ntCur = k; ntRender(); }); ntTabs.appendChild(b);
+  });
+  ntLive.innerHTML = `<h4 style="margin-top:0">Vector example: \\(\\vec V_a\\) for the Lark</h4><div class="ctrl" id="ntCtl"></div>`;
+  Lab.sliders($("#ntCtl"), [
+    { id: "ntV", label: "Airspeed \\(V = |\\vec V_a|\\)", min: 0, max: 25, step: 0.5, value: v("V"), unit: "m/s", digits: 1 },
+    { id: "ntG", label: "Direction above the horizon \\(\\gamma\\)", min: -20, max: 20, step: 1, value: 0, unit: "°" }
+  ], s => { ntVals = { V: s.ntV, ga: s.ntG }; ntRender(); });
+  Lab.math(ntLive);
+
+  /* ---------- constants table (from lark-data.js) ---------- */
+  $("#constTable tbody").innerHTML = Object.entries(Q).map(([k, e]) => {
+    const val = Array.isArray(e.value) ? e.value.map(x => num(x)).join("–") : num(e.value);
+    return `<tr><td class="sym" data-l="Symbol">\\(${e.sym}\\)</td><td data-l="Name"><b>${esc(e.name)}</b><br><code style="font-size:12px;color:var(--mut)">LARK.v("${esc(k)}")</code></td><td data-l="Kind">${esc(e.kind)}</td><td class="val" data-l="Value">${esc(val)}${esc(unitOf(e))}</td><td data-l="Base units">${esc(e.base)}</td><td data-l="Source">${badge(e.tag)}</td><td class="why" data-l="Why">${vfix(esc(e.why))}</td></tr>`;
+  }).join("");
+  Lab.math($("#constTable"));
+  const rhoCheck = v("p0") / (v("R_air") * v("T0")), arCheck = v("b") ** 2 / S;
+  $("#ckCard").innerHTML = `<h3>Two derived numbers, recomputed live</h3>
+    <p>Air density from the ideal-gas law (a scalar equation): \\(\\rho_0 = \\dfrac{p_0}{R\\,T_0} = \\dfrac{${num(v("p0"))}}{${num(v("R_air"))}\\times${num(v("T0"))}} = ${num(rhoCheck, 4)}\\ \\text{kg/m}^3\\), matching the stored ${num(rho)} kg/m³.</p>
+    <div class="units">\\(\\dfrac{\\text{Pa}}{\\text{J/(kg}\\cdot\\text{K)}\\cdot\\text{K}} = \\dfrac{\\text{kg/(m}\\cdot\\text{s}^2)}{\\text{m}^2/\\text{s}^2}\\cdot\\dfrac{1}{1} = \\dfrac{\\text{kg}}{\\text{m}^3}\\)</div>
+    <p>Aspect ratio: \\(AR = b^2/S = ${num(v("b"))}^2 / ${num(S)} = ${num(arCheck, 2)}\\). The Lark manual prints 5.8, and that mismatch is still an open question. A table that shows its work lets you catch things like this.</p>`;
+  Lab.math($("#ckCard"));
+
+  /* ---------- acronym glossary (from acronyms.js) ---------- */
+  const AC = window.ACRONYMS || {};
+  const akeys = Object.keys(AC).sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base" }) || a.localeCompare(b));
+  const acroList = $("#acroList"), acroCount = $("#acroCount");
+  function acro() {
+    const f = ($("#acroFilter").value || "").trim().toLowerCase();
+    const ks = akeys.filter(k => !f || k.toLowerCase().includes(f) || AC[k].toLowerCase().includes(f));
+    acroList.innerHTML = ks.map(k => `<dt>${esc(k)}</dt><dd>${esc(AC[k])}</dd>`).join("");
+    acroCount.textContent = f ? `${ks.length} of ${akeys.length} acronyms match "${f}".` : `${akeys.length} acronyms, A to Z.`;
+  }
+  $("#acroFilter").addEventListener("input", acro); acro();
+  stackify();
+}
+</script>
+</body>
+</html>

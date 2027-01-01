@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" href="../../images/logo.png">
+<script src="../firebase-config.js"></script>
+<script src="../cloud.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Key terms · TamAir Lab</title>
+<link rel="stylesheet" href="vendor/fonts/fonts.css">
+<link rel="stylesheet" href="lab.css">
+<style>
+.filters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:18px 0 6px}
+.filters input{max-width:320px}
+.chip{background:transparent;color:var(--acc);border:1px solid var(--acc);border-radius:999px;padding:6px 12px;min-height:36px;font-size:14px}
+.chip[aria-pressed=true]{background:var(--acc);color:var(--onacc)}
+.term .tday{font-size:12.5px;margin-top:6px}
+.cathead{margin:26px 0 4px;font-size:22px}
+.quiz{border:2px solid var(--acc);border-radius:12px;padding:16px 18px;margin:24px 0;background:var(--card)}
+.quiz img{max-width:360px;width:100%;border-radius:8px;display:block;margin:8px 0}
+.quiz .opts label{min-height:40px}
+.quiz .res{font-weight:600;margin-top:8px}
+</style>
+</head>
+<body data-glossary="1">
+<header class="lesson-head"><div class="hero" style="grid-template-columns:minmax(0,1fr)">
+<div>
+<div id="coursepath"></div>
+<span class="tag">TamAir Research Lab · Key terms</span>
+<h1>Key terms, with real photos</h1>
+<p>The official names engineers use for every part and idea in the course. Learn the official name first. You'll also see the nicknames people use online and at the field, and what's on your own aircraft.</p>
+</div></div></header>
+<main class="wrap">
+<div class="quiz" id="quiz">
+<h3 style="margin-top:0">Quick quiz: name that part</h3>
+<p class="mut" id="qInfo">Look at the photo or read the description, then pick the official name.</p>
+<div id="qBody"></div>
+<div class="row" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button type="button" id="qNext">Next question</button><span class="res" id="qRes" aria-live="polite"></span></div>
+</div>
+<div class="filters"><label for="q" class="mut">Search</label><input type="text" id="q" placeholder="e.g. servo, ESC, airspeed"><span id="chips"></span></div>
+<p class="mut" id="count"></p>
+<div id="list"></div>
+</main>
+<footer class="wrap" style="padding:30px 18px 60px;color:var(--mut);font-size:14px"><p>Photo credits appear under each photo. Terms by Claude (AI) for Justin. Official names follow common aerospace and RC-industry usage.</p><p><a href="../Dashboard.html">← Back to the dashboard</a></p></footer>
+<script src="course.js"></script>
+<script src="glossary.js"></script>
+<script>
+{
+const root=document.documentElement;
+let th='light';try{th=localStorage.getItem('tamair-theme')||'light'}catch(e){}root.dataset.theme=th;
+const head=document.querySelector('header.lesson-head');const tb=document.createElement('button');tb.type='button';tb.className='themebtn';tb.textContent=th==='dark'?'Light mode':'Dark mode';
+tb.onclick=()=>{const t=root.dataset.theme==='dark'?'light':'dark';root.dataset.theme=t;tb.textContent=t==='dark'?'Light mode':'Dark mode';try{localStorage.setItem('tamair-theme',t)}catch(e){}};head.appendChild(tb);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const C=window.COURSE||[],NM=window.COURSE_NAME,LB=window.COURSE_LABEL,G=window.GLOSSARY||{};
+document.getElementById('coursepath').innerHTML=C.map(c=>`<a href="${esc(c.file)}" title="${esc(NM(c))}: ${esc(c.title)}">${esc(LB(c))}</a>`).join('')+'<a href="Glossary.html" class="cur" title="Key terms">Terms</a><a href="../Curriculum.html" title="Curriculum &amp; progress">Map</a><a href="../Dashboard.html" title="Dashboard">⌂</a>';
+const ids=Object.keys(G);const cats=[...new Set(ids.map(i=>G[i].cat))];
+let cat='All';
+document.getElementById('chips').innerHTML=['All',...cats].map(c=>`<button type="button" class="chip" aria-pressed="${c==='All'}" data-c="${esc(c)}">${esc(c)}</button>`).join(' ');
+const lessonOf=d=>{const c=C.find(x=>x.day===d);return c?`<a href="${esc(c.file)}">${esc(NM(c))}: ${esc(c.title)}</a>`:''};
+const card=(id)=>{const g=G[id];return `<div class="term" id="t-${esc(id)}">${g.photo?`<img src="img/photos/${esc(g.photo)}" alt="${esc(g.alt||g.term)}" loading="lazy">`:''}<div class="tbody"><div class="tname">${esc(g.term)}${g.abbr?` <span class="tabbr">${esc(g.abbr)}</span>`:''}</div>${g.aka?`<div class="taka">Also called: ${esc(g.aka)}</div>`:''}<p>${esc(g.def)}</p>${g.justin?`<div class="tyours"><b>On your aircraft:</b> ${esc(g.justin)}</div>`:''}<div class="tday">Taught in ${lessonOf(g.day)}</div>${g.credit?`<span class="credit">${esc(g.credit)}</span>`:''}</div></div>`};
+function draw(){const q=document.getElementById('q').value.trim().toLowerCase();
+  const match=id=>{const g=G[id];return (cat==='All'||g.cat===cat)&&(!q||[g.term,g.abbr,g.aka,g.def,g.justin].join(' ').toLowerCase().includes(q))};
+  let n=0;document.getElementById('list').innerHTML=cats.filter(c=>cat==='All'||c===cat).map(c=>{const its=ids.filter(i=>G[i].cat===c&&match(i));n+=its.length;return its.length?`<h2 class="cathead">${esc(c)}</h2><div class="keyterms">${its.map(card).join('')}</div>`:''}).join('');
+  document.getElementById('count').textContent=`${n} term${n===1?'':'s'}`;}
+document.getElementById('q').addEventListener('input',draw);
+document.getElementById('chips').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;cat=b.dataset.c;document.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed',x===b));draw()});
+draw();
+/* quiz */
+let score=0,asked=0;
+function quiz(){const pool=ids.filter(i=>G[i].def);const id=pool[Math.floor(Math.random()*pool.length)],g=G[id];
+  const others=pool.filter(i=>i!==id&&G[i].cat===g.cat).concat(pool.filter(i=>i!==id&&G[i].cat!==g.cat)).slice(0,30).sort(()=>Math.random()-.5).slice(0,3);
+  const opts=[id,...others].sort(()=>Math.random()-.5);
+  document.getElementById('qBody').innerHTML=`${g.photo?`<img src="img/photos/${esc(g.photo)}" alt="Photo to identify">`:''}<p><b>Which official term matches?</b> ${esc(g.def.replace(new RegExp(g.term.split(' ')[0],'ig'),'____'))}</p><div class="opts">${opts.map(o=>`<label><input type="radio" name="gq" value="${esc(o)}"> ${esc(G[o].term)}${G[o].abbr?' ('+esc(G[o].abbr)+')':''}</label>`).join('')}</div>`;
+  document.getElementById('qRes').textContent=asked?`Score: ${score}/${asked}`:'';
+  document.querySelectorAll('#qBody input').forEach(r=>r.addEventListener('change',()=>{asked++;if(r.value===id){score++;document.getElementById('qRes').textContent=`Correct! Score: ${score}/${asked}`}else{document.getElementById('qRes').textContent=`Not quite: it's the ${G[id].term}. Score: ${score}/${asked}`}document.querySelectorAll('#qBody input').forEach(x=>x.disabled=true)},{once:true}));}
+document.getElementById('qNext').addEventListener('click',quiz);quiz();
+}
+</script>
+</body>
+</html>
